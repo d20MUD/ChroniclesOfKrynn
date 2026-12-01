@@ -11,6 +11,8 @@
 #define __COMM_C__
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
+#include "epic_destiny_runtime.h"
 #include "sysdep.h"
 #include "clan_buff_runtime.h"
 #include "clan_expedition_enrollment.h"
@@ -1423,9 +1425,12 @@ void heartbeat(int heart_pulse)
     }
     clan_buff_runtime_tick((int64_t)time(NULL));
     clan_source_tick((int64_t)time(NULL));
+    epic_destiny_earnings_tick();
     clan_expedition_restore((int64_t)time(NULL));
     legendary_earnings_maintenance();
     legendary_effects_pulse();
+    epic_destiny_undead_pulse();
+    epic_destiny_effects_pulse();
   }
 
   PERF_PROF_ENTER(pr_event_process_, "event_process");
@@ -3529,9 +3534,10 @@ static void extract_linkdead_player(struct char_data *ch)
       stop_fighting(ch);
     }
     act("$n fades away after being linkdead too long.", TRUE, ch, 0, 0, TO_ROOM);
-    char_from_room(ch);
   }
-  char_to_room(ch, 3);
+  /* Keep the real room through the final save and extraction. */
+  if (IN_ROOM(ch) == NOWHERE)
+    char_to_room(ch, 3);
 
   cleanup_supply_slots(ch);
   save_char_pets(ch);
@@ -3565,8 +3571,10 @@ static void check_linkdead_players(void)
 
 void close_socket(struct descriptor_data *d)
 {
-  if (d->character)
+  if (d->character) {
     legendary_effects_cancel(d->character);
+    epic_destiny_effects_cancel(d->character);
+  }
   struct descriptor_data *temp;
   int keep_desc_for_save = FALSE;
 

@@ -11,6 +11,7 @@
  */
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
 #include "sysdep.h"
 #include "legendary_foundations.h"
 #include "legendary_techniques.h"
@@ -4636,9 +4637,10 @@ bool char_has_ultra(struct char_data *ch)
     return TRUE;
   if (GET_RACE(ch) == RACE_TRELUX)
     return TRUE;
-  if (GET_RACE(ch) == RACE_LICH)
+  if (IS_LICH(ch))
     return TRUE;
-  if (GET_RACE(ch) == RACE_VAMPIRE)
+  if (GET_RACE(ch) == RACE_VAMPIRE ||
+      (!IS_NPC(ch) && epic_destiny_undead_level(ch, DESTINY_VAMPIRE) > 0))
     return TRUE;
 
   return FALSE;
@@ -5707,6 +5709,8 @@ void new_affect(struct affected_type *af)
   af->epic_source=0;af->epic_cl=af->epic_ward=af->epic_save_dc=af->epic_save_type=af->epic_flags=0;af->epic_baseline=0;af->epic_cast_serial=0;
   af->legendary_flags = 0;
   af->legendary_expiry = 0;
+  af->destiny_source=af->destiny_pool=af->destiny_variant=af->destiny_tier=0;
+  af->destiny_expiry=af->destiny_next_tick=0;
   af->next = NULL; /* CRITICAL: Must initialize next pointer to prevent heap corruption */
 
   for (i = 0; i < AF_ARRAY_MAX; i++)
@@ -5831,6 +5835,7 @@ void set_alignment(struct char_data *ch, int alignment)
   default:
     break;
   }
+  epic_destiny_alignment_refresh(ch);
 }
 /* return colored two-letter string referring to alignment */
 
@@ -5934,6 +5939,7 @@ int get_feat_value(struct char_data *ch, int featnum)
     }
   }
 
+  featval=MAX(featval,epic_destiny_undead_feat(ch,featnum));
   return featval;
 }
 
@@ -9387,6 +9393,7 @@ void calculate_max_hp(struct char_data *ch, bool display)
   }
 
   max_hp += religion_blessing_value(ch, CHURCH_HP);
+  max_hp += epic_destiny_bonus(ch,ED_HP,0);
 
   // Clamp to minimum 1 HP
   if (max_hp < 1)
@@ -10738,11 +10745,12 @@ int vampire_last_feeding_adjustment(struct char_data *ch)
 {
   if (IS_VAMPIRE(ch))
   {
-    if (TIME_SINCE_LAST_FEEDING(ch) <= 50)
+    int feeding=epic_destiny_undead_level(ch,DESTINY_VAMPIRE) ? (int)ch->player_specials->saved.epic_destiny.feeding:TIME_SINCE_LAST_FEEDING(ch);
+    if (feeding <= 50)
     {
       return 2;
     }
-    else if (TIME_SINCE_LAST_FEEDING(ch) >= 150)
+    else if (feeding >= 150)
     {
       return -2;
     }

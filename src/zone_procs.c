@@ -8,6 +8,7 @@
 
 #include "conf.h"
 #include "sysdep.h"
+#include "epic_destiny_effects.h"
 #include "structs.h"
 #include "utils.h"
 #include "comm.h"
@@ -1116,7 +1117,7 @@ SPECIAL(tia_rapier)
     act("$n's \tcrapier \tCglows brightly\tL as it steals some \trlifeforce\tn "
         "\tLfrom you and transfers it back to $m.\tn",
         FALSE, ch, (struct obj_data *)me, vict, TO_VICT);
-    damage(ch, vict, dice(5, 5), -1, DAM_ENERGY, FALSE); // type -1 = no dam message
+    epic_destiny_hostile_packet(ch, vict, dice(5, 5), -1, DAM_ENERGY, FALSE); // type -1 = no dam message
     process_healing(vict, ch, -1, (dice(5, 5) + GET_DEX_BONUS(ch)), 0, 0);
     return 1;
   }
@@ -1141,7 +1142,7 @@ SPECIAL(tia_rapier)
           "\tbclaw \tn\r\n"
           "\tWand \tBsavagely \tbbite \tWat \tn$N's \tWbody.\tn",
           FALSE, ch, 0, vict, TO_ROOM);
-      damage(ch, vict, rand_number(120, 200), -1, DAM_ENERGY, FALSE); // type -1 = no dam message
+      epic_destiny_hostile_packet(ch, vict, rand_number(120, 200), -1, DAM_ENERGY, FALSE); // type -1 = no dam message
       return 1;
     }
 
@@ -1358,7 +1359,7 @@ void prisoner_on_death(struct char_data *ch)
       if (GET_POS(tch) >= POS_SLEEPING)
         change_position(tch, POS_STUNNED);
 
-      damage(prisoner, tch, rand_number(600, 900), TYPE_UNDEFINED, DAM_MENTAL, FALSE);
+      epic_destiny_hostile_packet(prisoner, tch, rand_number(600, 900), TYPE_UNDEFINED, DAM_MENTAL, FALSE);
     }
   }
 
@@ -1815,7 +1816,7 @@ SPECIAL(prisoner_dracolich)
     /* added a way to reduce the effectiveness of this attack -zusuk */
     if (AFF_FLAGGED(vict, AFF_DEATH_WARD) && !rand_number(0, 2))
     {
-      hitpoints = damage(ch, vict, rand_number(120, 650), -1, DAM_UNHOLY,
+      hitpoints = epic_destiny_hostile_packet(ch, vict, rand_number(120, 650), -1, DAM_UNHOLY,
                          FALSE); // type -1 = no dam message
     }
     else

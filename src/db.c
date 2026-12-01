@@ -11,12 +11,15 @@
 #define __DB_C__
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
 #include "sysdep.h"
 #include "legendary_effects.h"
 #include "legendary_foundations.h"
 #include "legendary_commands.h"
 #include "legendary_equipment.h"
 #include "structs.h"
+#include "epic_destiny.h"
+#include "epic_destiny_runtime.h"
 #include "deities.h"
 #include "religion.h"
 #include "restring.h"
@@ -220,7 +223,7 @@ static void parse_simple_mob(FILE *mob_f, int i, int nr);
 static void interpret_espec(const char *keyword, const char *value, int i, int nr);
 static void parse_espec(char *buf, int i, int nr);
 static void parse_enhanced_mob(FILE *mob_f, int i, int nr);
-static void get_one_line(FILE *fl, char *buf);
+static int get_one_line(FILE *fl, char *buf);
 static void check_start_rooms(void);
 static void renum_zone_table(void);
 static void log_zone_error(zone_rnum zone, int cmd_no, const char *message);
@@ -1607,16 +1610,16 @@ static int count_alias_records(FILE *fl)
   int total_keywords = 0;
 
   /* get the first keyword line */
-  get_one_line(fl, key);
+  if (!get_one_line(fl, key))
+    return -1;
 
   while (*key != '$')
   {
     /* skip the text */
     do
     {
-      get_one_line(fl, line);
-      if (feof(fl))
-        goto ackeof;
+      if (!get_one_line(fl, line))
+        return -1;
     } while (*line != '#');
 
     /* now count keywords */
@@ -1629,18 +1632,11 @@ static int count_alias_records(FILE *fl)
     } while (*next_key);
 
     /* get next keyword line (or $) */
-    get_one_line(fl, key);
-
-    if (feof(fl))
-      goto ackeof;
+    if (!get_one_line(fl, key))
+      return -1;
   }
 
-  return (total_keywords);
-
-  /* No, they are not evil. -gg 6/24/98 */
-ackeof:
-  log("SYSERR: Unexpected end of help file.");
-  exit(1); /* Some day we hope to handle these things better... */
+  return total_keywords;
 }
 
 /* function to count how many hash-mark delimited records exist in a file */
@@ -1740,7 +1736,13 @@ void index_boot(int mode)
       if (mode == DB_BOOT_ZON)
         rec_count++;
       else if (mode == DB_BOOT_HLP)
-        rec_count += count_alias_records(db_file);
+      {
+        int count = count_alias_records(db_file);
+        if (count < 0)
+          log("SYSERR: Invalid help file '%s': missing entry or file terminator; skipping", buf2);
+        else
+          rec_count += count;
+      }
       else
         rec_count += count_hash_records(db_file);
     }
@@ -1846,7 +1848,12 @@ void index_boot(int mode)
       load_zones(db_file, buf2);
       break;
     case DB_BOOT_HLP:
-      load_help(db_file, buf2);
+      /* Validate again so malformed files never reach the loader. */
+      if (count_alias_records(db_file) >= 0)
+      {
+        rewind(db_file);
+        load_help(db_file, buf2);
+      }
       break;
     case DB_BOOT_SHP:
       boot_the_shops(db_file, buf2, rec_count);
@@ -4576,15 +4583,17 @@ static void load_zones(FILE *fl, char *zonename)
 }
 #undef Z
 
-static void get_one_line(FILE *fl, char *buf)
+static int get_one_line(FILE *fl, char *buf)
 {
-  if (fgets(buf, READ_SIZE, fl) == NULL)
-  {
-    log("SYSERR: error reading help file: not terminated with $?");
-    exit(1);
-  }
+  size_t len;
 
-  buf[strlen(buf) - 1] = '\0'; /* take off the trailing \n */
+  if (fgets(buf, READ_SIZE, fl) == NULL)
+    return 0;
+
+  len = strlen(buf);
+  if (len && buf[len - 1] == '\n')
+    buf[len - 1] = '\0';
+  return 1;
 }
 
 void free_help_table(void)
@@ -6618,6 +6627,8 @@ static void free_followers(struct follow_type *k)
 void free_char(struct char_data *ch)
 {
   clan_source_forget(ch);
+  epic_destiny_source_forget(ch);
+  epic_destiny_effects_cancel(ch);
   legendary_effects_free(ch);
   legendary_loadout_free(ch);
   legendary_foundations_free(ch);
@@ -7200,6 +7211,16 @@ void init_char(struct char_data *ch)
   if (ch->player_specials == NULL)
     CREATE(ch->player_specials, struct player_special_data, 1);
 
+  epic_destiny_init(&ch->player_specials->saved.epic_destiny);
+  ch->player_specials->saved.destiny_feats_spent = 0;
+    memset(ch->player_specials->saved.destiny_feat_picks,0,sizeof(ch->player_specials->saved.destiny_feat_picks));
+    ch->player_specials->saved.destiny_respec_ack=0;
+    ch->player_specials->saved.destiny_archmage_slot_ack=0;
+    ch->player_specials->saved.destiny_archmage_slot_class=0;
+    ch->player_specials->saved.destiny_archmage_slot_mask=0;
+  memset(&ch->player_specials->saved.destiny_earnings,0,sizeof(ch->player_specials->saved.destiny_earnings));
+  ch->player_specials->destiny_load_failed = false;
+
   /* Preferences must be chosen explicitly, never inherited from calloc's
    * class-zero (Wizard) value on newly created characters. */
   GET_PREFERRED_ARCANE(ch) = CLASS_UNDEFINED;
@@ -7252,7 +7273,8 @@ void init_char(struct char_data *ch)
     newbieEquipment(ch);
   }
 #if !defined(CAMPAIGN_DL) && !defined(CAMPAIGN_FR)
-  set_title(ch, NULL);
+  if (!GET_TITLE(ch))
+    set_title(ch, NULL);
 #endif
   ch->player.short_descr = NULL;
   ch->player.long_descr = NULL;
@@ -8435,6 +8457,14 @@ struct char_data *new_char()
   CREATE(ch, struct char_data, 1);
   clear_char(ch);
   CREATE(ch->player_specials, struct player_special_data, 1);
+  epic_destiny_init(&ch->player_specials->saved.epic_destiny);
+  ch->player_specials->saved.destiny_feats_spent = 0;
+    memset(ch->player_specials->saved.destiny_feat_picks,0,sizeof(ch->player_specials->saved.destiny_feat_picks));
+    ch->player_specials->saved.destiny_respec_ack=0;
+    ch->player_specials->saved.destiny_archmage_slot_ack=0;
+    ch->player_specials->saved.destiny_archmage_slot_class=0;
+    ch->player_specials->saved.destiny_archmage_slot_mask=0;
+  memset(&ch->player_specials->saved.destiny_earnings,0,sizeof(ch->player_specials->saved.destiny_earnings));
   CREATE(ch->bags, struct bag_data, 1);
 
   /* Set all required NULL pointers and variables */

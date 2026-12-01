@@ -9,6 +9,7 @@
  **************************************************************************/
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
 #include "sysdep.h"
 #include "legendary_foundations.h"
 #include "legendary_techniques.h"
@@ -181,8 +182,9 @@ int compute_spell_res(struct char_data *ch, struct char_data *vict, int modifier
   /* === CREATURE TYPE SPELL RESISTANCE === */
 
   /* Liches are powerful undead with strong spell resistance */
-  if (IS_LICH(vict))
+  if (IS_LICH(vict) && !epic_destiny_undead_level(vict,DESTINY_LICH))
     resist = MAX(resist, 15 + GET_LEVEL(vict));
+  resist=MAX(resist,epic_destiny_undead_sr(vict));
 
   /* Dragons naturally have spell resistance
    * Base dragon SR is a flat 25 (powerful but doesn't scale) */
@@ -292,6 +294,7 @@ int mag_resistance(struct char_data *ch, struct char_data *vict, int modifier)
   if (!IS_NPC(ch) && HAS_FEAT(ch, FEAT_EPIC_SPELL_PENETRATION))
     challenge += 4;
   challenge += get_spell_penetration_bonus(ch);
+  challenge += epic_destiny_cast_bonus(ch,ED_PENETRATION,ch->epic_spell_context);
   /* Blackguard: Warding Malice - reduce caster's penetration vs blackguard */
   if (!IS_NPC(vict) && has_blackguard_warding_malice(vict) && ch)
   {
@@ -479,6 +482,8 @@ int compute_mag_saves(struct char_data *vict, int type, int modifier)
   saves += bloodline_affect_bonus(vict, AFFECT_TOUCH_OF_DESTINY);
   saves += class_rally_save(vict, type);
   if (type == SAVING_REFL) saves += final_batch_bonus(vict, APPLY_SAVING_REFL);
+  /* No originating attack is known here: include only unconditional bonuses. */
+  saves += epic_destiny_save_bonus(vict,type,0,-1);
   return MIN(99, saves);
 }
 
@@ -523,8 +528,14 @@ const char *save_names[NUM_SAVINGS] = {"Fort", "Refl", "Will", "Poison", "Death"
 /* TRUE = resisted
    FALSE = Failed to resist
      modifier applies to victim, higher the better (for the victim) */
-int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int modifier,
-                     int casttype, int level, int school, int spellnum)
+static int savingthrow_resolve(struct char_data *,struct char_data *,int,int,int,int,int,int,int);
+int savingthrow_full(struct char_data *ch,struct char_data *vict,int type,int modifier,
+    int casttype,int level,int school,int spellnum)
+{ return savingthrow_resolve(ch,vict,type,modifier,casttype,level,school,spellnum,0); }
+int savingthrow_destiny(struct char_data *ch,struct char_data *vict,int type,int dc,int spell)
+{ return savingthrow_resolve(ch,vict,type,0,CAST_INNATE,dc-10,NOSCHOOL,spell,dc); }
+static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int type, int modifier,
+                     int casttype, int level, int school, int spellnum,int explicit_dc)
 {
   int challenge = 10, // 10 is base DC
       diceroll = bloodline_conviction_roll(vict, d20(vict), BLOODLINE_ROLL_SAVE), stat_bonus = 0, savethrow = 0;
@@ -774,6 +785,10 @@ int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int
     }
     break;
   }
+
+  if(ch && !explicit_dc && (casttype==CAST_SPELL ||
+      (casttype==CAST_INNATE && ch->epic_spell_context==WARLOCK_ELDRITCH_BLAST)))
+    challenge+=epic_destiny_cast_bonus(ch,ED_DC,spellnum ? spellnum:ch->epic_spell_context);
 
   if (ch && casttype == CAST_WEAPON_SPELL && CLASS_LEVEL(ch, CLASS_SPELLSWORD) > 0)
   {
@@ -1106,6 +1121,10 @@ int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int
         (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_FRIGHTFUL_BLAST ||
          GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BEWITCHING_BLAST))
       epic_spell = GET_ELDRITCH_ESSENCE(ch);
+    int destiny_casttype=casttype;
+    if(ch && !explicit_dc && casttype==CAST_INNATE && ch->epic_spell_context==WARLOCK_ELDRITCH_BLAST &&
+        epic_destiny_ordinary_cast(ch,spellnum ? spellnum:ch->epic_spell_context)) destiny_casttype=CAST_SPELL;
+    savethrow += epic_destiny_save_bonus(vict,type,epic_spell,destiny_casttype)-epic_destiny_save_bonus(vict,type,0,-1);
     savethrow += epic_mind_save_bonus(vict, type, epic_spell);
     savethrow += epic_planar_save_bonus(vict, type, epic_spell);
   }
@@ -1130,6 +1149,7 @@ int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int
     }
   }
 
+  if(explicit_dc>0) challenge=explicit_dc; /* Snapshot DC: never add caster stats twice. */
   savethrow = MAX(1, savethrow);
 
     /* Inquisitor Legendary Resilience: 10% chance to auto-succeed, once per 5 minutes */
@@ -1179,7 +1199,7 @@ int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int
       trigger_blackguard_reprisal_on_save(vict, casttype);
 
     /* Persistent Spell perk - target must succeed on TWO saves to resist */
-    if (ch && is_persistent_spell_active(ch))
+    if (!explicit_dc && ch && is_persistent_spell_active(ch))
     {
       static bool in_persistent_save = FALSE;
 
@@ -1201,7 +1221,7 @@ int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int
       }
     }
 
-    if (HAS_FEAT(vict, FEAT_EATER_OF_MAGIC) && affected_by_spell(vict, SKILL_RAGE))
+    if (!explicit_dc && HAS_FEAT(vict, FEAT_EATER_OF_MAGIC) && affected_by_spell(vict, SKILL_RAGE))
     {
       GET_HIT(vict) += 2 * CLASS_LEVEL(vict, CLASS_BERSERKER) + 10 + GET_STR_BONUS(vict) +
                        GET_DEX_BONUS(vict) + GET_CON_BONUS(vict);
@@ -1209,7 +1229,7 @@ int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int
     }
 
     /* Overwhelm perk - force a second save if victim passes first one */
-    if (ch && type == SAVING_WILL && psionic_powers[spellnum].power_type == TELEPATHY &&
+    if (!explicit_dc && ch && type == SAVING_WILL && psionic_powers[spellnum].power_type == TELEPATHY &&
         has_overwhelm(ch) && !overwhelm_used_this_combat(ch))
     {
       static bool in_overwhelm_save = FALSE;
@@ -1240,7 +1260,7 @@ int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int
     }
 
     /* Mental Backlash perk - chip damage even on successful save */
-    if (ch && vict && vict != ch && is_spellnum_psionic(spellnum) &&
+    if (!explicit_dc && ch && vict && vict != ch && is_spellnum_psionic(spellnum) &&
         psionic_powers[spellnum].power_type == TELEPATHY && has_psionic_mental_backlash(ch))
     {
       int backlash = get_psionic_mental_backlash_damage(ch, level);
@@ -4143,6 +4163,8 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
   }
 
   dam = dam * get_spell_potency_bonus(ch) / 100;
+  dam = epic_destiny_cast_amount(ch,spellnum,dam,false);
+  dam = epic_destiny_energy_amount(ch,spellnum,element,dam);
 
   /* Check for Spell Critical - arcane casters with Evoker perk */
   if (!IS_NPC(ch) && dam > 0)
@@ -4179,8 +4201,10 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
   if (element == DAM_NEGATIVE && IS_UNDEAD(victim))
   {
     // Undead are healed by negative energy
-    const int heal_amount = MIN(GET_MAX_HIT(victim) - GET_HIT(victim), dam);
+    const int heal_amount = MIN(MAX(0, GET_MAX_HIT(victim) - GET_HIT(victim)), MAX(0, dam));
     GET_HIT(victim) += heal_amount;
+    if (heal_amount > 0)
+      update_pos(victim);
     return (0);
   }
   else
@@ -14000,14 +14024,17 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
    in - ch is causing the heal, victim is receiving the heal, healing is the amount of HP restored, move is the amount of movement points restored
    out - TRUE if successful, FALSE if failed
    */
-static bool process_healing_internal(struct char_data *,struct char_data *,int,int,int,int,bool);
+static bool process_healing_internal(struct char_data *,struct char_data *,int,int,int,int,bool,bool);
 bool process_construct_repair(struct char_data *ch,struct char_data *victim,int amount)
-{ return process_healing_internal(ch,victim,0,amount,0,0,TRUE); }
+{ return process_healing_internal(ch,victim,0,amount,0,0,TRUE,FALSE); }
 bool process_healing(struct char_data *ch, struct char_data *victim, int spellnum, int healing,
                      int move, int psp)
-{ return process_healing_internal(ch,victim,spellnum,healing,move,psp,FALSE); }
-static bool process_healing_internal(struct char_data *ch,struct char_data *victim,int spellnum,int healing,int move,int psp,bool repair)
+{ return process_healing_internal(ch,victim,spellnum,healing,move,psp,FALSE,FALSE); }
+bool process_destiny_healing(struct char_data *ch,struct char_data *victim,int healing,int move,int psp)
+{ return process_healing_internal(ch,victim,0,healing,move,psp,FALSE,TRUE); }
+static bool process_healing_internal(struct char_data *ch,struct char_data *victim,int spellnum,int healing,int move,int psp,bool repair,bool fixed)
 {
+  healing=epic_destiny_cast_amount(ch,spellnum,healing,true);
   int start_hp = GET_HIT(victim);
   int start_mv = GET_MOVE(victim);
   int start_psp = GET_PSP(victim);
@@ -14021,13 +14048,14 @@ static bool process_healing_internal(struct char_data *ch,struct char_data *vict
     healing = (float)healing * 0.8;
 
   /* healing domain */
-  if (!repair && HAS_FEAT(ch, FEAT_EMPOWERED_HEALING))
+  if (!repair && !fixed && HAS_FEAT(ch, FEAT_EMPOWERED_HEALING))
     healing = (float)healing * 1.50;
 
   // vampire bonuses / penalties for feeding
-  // vampire bonuses / penalties for feeding
-  healing = healing * (10 + vampire_last_feeding_adjustment(ch)) / 10;
-  move = move * (10 + vampire_last_feeding_adjustment(ch)) / 10;
+  if(!fixed) {
+    healing = healing * (10 + vampire_last_feeding_adjustment(ch)) / 10;
+    move = move * (10 + vampire_last_feeding_adjustment(ch)) / 10;
+  }
 
   /* message to ch / victim */
   if (healing)
@@ -14072,10 +14100,12 @@ static bool process_healing_internal(struct char_data *ch,struct char_data *vict
   }
 
   /* this is for movement */
-  GET_MOVE(victim) = MIN(GET_MAX_MOVE(victim), GET_MOVE(victim) + move);
+  if (!fixed || (move > 0 && GET_MOVE(victim) < GET_MAX_MOVE(victim)))
+    GET_MOVE(victim) = MIN(GET_MAX_MOVE(victim), GET_MOVE(victim) + move);
 
   /* this is for PSP */
-  GET_PSP(victim) = MIN(GET_MAX_PSP(victim), GET_PSP(victim) + psp);
+  if (!fixed || (psp > 0 && GET_PSP(victim) < GET_MAX_PSP(victim)))
+    GET_PSP(victim) = MIN(GET_MAX_PSP(victim), GET_PSP(victim) + psp);
 
   clan_source_support(ch,victim,CLAN_COMBAT_HEAL,
       MAX(0, MIN(GET_MAX_HIT(victim), GET_HIT(victim)) - start_hp));

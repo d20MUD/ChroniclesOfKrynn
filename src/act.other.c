@@ -3564,9 +3564,6 @@ ACMDU(do_gain)
         send_to_char(ch, "You rise a level!\r\n");
       else
         send_to_char(ch, "You rise %d levels!\r\n", num_levels);
-#if !defined(CAMPAIGN_DL) && !defined(CAMPAIGN_FR)
-      set_title(ch, NULL);
-#endif
       if (GET_LEVEL(ch) >= LVL_IMMORT && !PLR_FLAGGED(ch, PLR_NOWIZLIST))
         run_autowiz();
 
@@ -4285,7 +4282,7 @@ void set_bonus_stats(struct char_data *ch, int str, int con, int dex, int ac)
   int hp_bonus = 0;
 
   /* Calculate HP bonus from druid perks when wildshaped */
-  if (!IS_NPC(ch) && CLASS_LEVEL(ch, CLASS_DRUID) > 0)
+  if (!ch->destiny_form && !IS_NPC(ch) && CLASS_LEVEL(ch, CLASS_DRUID) > 0)
   {
     hp_bonus = get_druid_wild_shape_hp_bonus(ch);
     hp_bonus += get_druid_elemental_hp_bonus(ch);
@@ -4704,6 +4701,7 @@ void assign_wildshape_feats(struct char_data *ch)
 /* function for clearing wildshape */
 void wildshape_return(struct char_data *ch)
 {
+  bool destiny_form=ch->destiny_form;
   if (!AFF_FLAGGED(ch, AFF_WILD_SHAPE) && !GET_DISGUISE_RACE(ch))
     return;
 
@@ -4721,10 +4719,10 @@ void wildshape_return(struct char_data *ch)
 
   FIRING(ch) = FALSE; /*just in case*/
 
-  /* affect total, and save */
+  /* Destiny forms are transient and must not trigger a recursive save. */
+  ch->destiny_form=0;
   affect_total(ch);
-  save_char(ch, 0);
-  Crash_crashsave(ch);
+  if(!destiny_form) { save_char(ch, 0);Crash_crashsave(ch); }
 
   return;
 }
@@ -4834,14 +4832,11 @@ bool wildshape_engine(struct char_data *ch, const char *argument, int mode)
 
   FIRING(ch) = FALSE; /*just in case*/
 
-  /* minor healing */
-  GET_HIT(ch) += GET_LEVEL(ch);
-  GET_HIT(ch) = MIN(GET_HIT(ch), GET_MAX_HIT(ch));
-
-  IS_MORPHED(ch) = race_list[GET_DISGUISE_RACE(ch)].family;
+  /* Native class forms keep their healing/save behavior. Destiny forms do not. */
+  if(!ch->destiny_form) { GET_HIT(ch)=MIN(GET_HIT(ch)+GET_LEVEL(ch),GET_MAX_HIT(ch)); }
+  IS_MORPHED(ch)=race_list[GET_DISGUISE_RACE(ch)].family;
   affect_total(ch);
-  save_char(ch, 0);
-  Crash_crashsave(ch);
+  if(!ch->destiny_form) { save_char(ch,0);Crash_crashsave(ch); }
 
   snprintf(buf, sizeof(buf), "$n changes shape into a %s.", race_list[i].name);
   act(buf, true, ch, 0, 0, TO_ROOM);
@@ -5674,7 +5669,8 @@ void perform_player_quit(struct char_data *ch)
   mudlog(NRM, LVL_STAFF, TRUE, "%s has quit the game.", GET_NAME(ch));
   send_to_char(ch, "Goodbye, friend.. Come back soon!\r\n");
 
-  GET_LOADROOM(ch) = GET_ROOM_VNUM(IN_ROOM(ch));
+  if (!PLR_FLAGGED(ch, PLR_LOADROOM))
+    GET_LOADROOM(ch) = GET_ROOM_VNUM(IN_ROOM(ch));
 
   /* Stop snooping so you can't see passwords during deletion or change. */
   if (ch->desc->snoop_by)
@@ -5724,7 +5720,6 @@ void perform_save(struct char_data *ch, int mode)
   Crash_crashsave(ch);
   if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_HOUSE_CRASH))
     House_crashsave(GET_ROOM_VNUM(IN_ROOM(ch)));
-  GET_LOADROOM(ch) = GET_ROOM_VNUM(IN_ROOM(ch));
 }
 
 ACMD(do_save)

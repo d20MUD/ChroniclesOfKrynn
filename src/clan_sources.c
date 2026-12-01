@@ -6,6 +6,7 @@
 #include "db.h"
 #include "mysql.h"
 #include "clan_sources.h"
+#include "epic_destiny_runtime.h"
 #include "clan_objective_runtime.h"
 #include "clan_expedition_enrollment.h"
 #include "clan_awards.h"
@@ -92,6 +93,7 @@ void clan_source_action(struct char_data *ch,struct char_data *v,
     enum clan_combat_action_kind kind,struct char_data *ally,int amount)
 {
   struct encounter *e;struct char_data *p,*o=owner(ch);int a,b=-1;int64_t now=time(NULL);
+  epic_destiny_source_action(ch,v,kind,ally,amount);
   if(!collecting()||amount<=0||!o||!real_victim(v)||IN_ROOM(v)==NOWHERE||IN_ROOM(ch)!=IN_ROOM(v))return;
   if(!(e=find(v,true))||e->overflow)return;
   /* Include engaged outsiders for the difficulty ceiling even without membership. */
@@ -125,6 +127,7 @@ void clan_source_support(struct char_data *ch,struct char_data *ally,
     enum clan_combat_action_kind kind,int amount)
 {
   struct char_data *v;
+  epic_destiny_source_support(ch,ally,kind,amount);
   if(!collecting()||!ally||IN_ROOM(ally)==NOWHERE||amount<=0)return;
   for(v=world[IN_ROOM(ally)].people;v;v=v->next_in_room)
     if(real_victim(v))clan_source_action(ch,v,kind,ally,amount);
@@ -211,9 +214,12 @@ void clan_source_death(struct char_data *v,struct char_data *killer)
       a->account_id=ch->desc->account->id;a->accepted=true;
     }
   }
-  if (clan_buff_runtime_policy()->controls.expeditions)
+  epic_destiny_bind_death(connection->conn,v,e->facts.encounter_uid);
+  if (clan_buff_runtime_policy()->controls.expeditions) {
     clan_expedition_combat(connection->conn,&e->facts,zone_table[world[IN_ROOM(v)].zone].number,
                           now,clan_buff_runtime_policy());
+    epic_destiny_reserve_expedition(connection->conn,v,e->facts.encounter_uid);
+  }
   if(clan_combat_query(clan_buff_runtime_policy(),&e->facts,results,CLAN_COMBAT_MAX_ACTORS))
     for(i=0;i<e->facts.actor_count;i++)if(!results[i].reasons) {
       struct clan_reward_event event={0};struct json_object *receipt=NULL;

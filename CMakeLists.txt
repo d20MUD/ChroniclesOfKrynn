@@ -598,6 +598,18 @@ set(SRC_C_FILES
     src/legendary_commands.c
     src/legendary_earnings.c
     src/legendary_transaction.c
+    src/epic_destiny.c
+    src/epic_destiny_persistence.c
+    src/epic_destiny_earnings.c
+    src/epic_destiny_ui.c
+    src/epic_destiny_catalog.c
+    src/epic_destiny_runtime.c
+    src/epic_destiny_undead.c
+    src/epic_destiny_effects.c
+    src/epic_destiny_commands.c
+    src/epic_destiny_feats.c
+    src/epic_destiny_mysql.c
+    src/epic_destiny_player.c
     src/durable_file.c
     src/legendary_store.c
     src/legendary_identity.c

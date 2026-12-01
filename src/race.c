@@ -269,6 +269,8 @@ bool race_is_available(struct char_data *ch, int race_num)
   if (race_num < 0 || race_num >= NUM_EXTENDED_RACES)
     return FALSE;
 
+  if(race_num==RACE_LICH || race_num==RACE_VAMPIRE) return FALSE; /* Epic destinies, not new PC races. */
+
   // is this race pc (playable) race?
   if (!race_list[race_num].is_pc)
     return FALSE;
@@ -294,7 +296,7 @@ void display_pc_races(struct char_data *ch)
 
   for (counter = 0; counter < NUM_EXTENDED_RACES; counter++)
   {
-    if (race_list[counter].is_pc)
+    if (race_list[counter].is_pc && counter!=RACE_LICH && counter!=RACE_VAMPIRE)
     {
       write_to_output(d, "%s%-20.20s %s", race_is_available(ch, counter) ? " " : "*",
                       race_list[counter].type, !(++columns % 3) ? "\r\n" : "");
@@ -317,6 +319,9 @@ bool display_race_info(struct char_data *ch, const char *racename)
 
   skip_spaces_c(&racename);
   race = parse_race_long(racename);
+  if(race==RACE_LICH || race==RACE_VAMPIRE) {
+    send_to_char(ch,"%s is an epic destiny, not a new character race. Use 'destiny inspect %s' for its complete progression. Legacy racial characters are preserved until migration.\r\n",race==RACE_LICH ? "Lich":"Vampire",race==RACE_LICH ? "lich":"vampire");return TRUE;
+  }
 
   if (race == -1 || race >= NUM_EXTENDED_RACES)
   {
@@ -6734,7 +6739,7 @@ ACMD(do_listraces)
   for (sortpos = 0; sortpos < NUM_EXTENDED_RACES; sortpos++)
   {
     i = race_sort_info[sortpos];
-    if (race_list[i].is_pc)
+    if (race_list[i].is_pc && i!=RACE_LICH && i!=RACE_VAMPIRE)
     {
       send_to_char(ch, " %4.4s - %s\r\n", race_list[i].abbrev, race_list[i].type);
     }

@@ -36,6 +36,7 @@ int hit_gain(struct char_data *ch);
 int move_gain(struct char_data *ch);
 void set_title(struct char_data *ch, char *title);
 void set_imm_title(struct char_data *ch, char *title);
+bool ensure_default_imm_title(struct char_data *ch);
 void run_autowiz(void);
 int gain_exp(struct char_data *ch, int gain, int mode);
 /* Actual NPC damage only; casting XP keeps the context-free entry point. */

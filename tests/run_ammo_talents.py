@@ -48,6 +48,6 @@ int main(void) {
 '''
 with tempfile.TemporaryDirectory(prefix='ammo-talents-') as tmp:
  p=Path(tmp)/'test.c';binary=Path(tmp)/'test';p.write_text(code)
- subprocess.run(['cc','-std=gnu99','-g','-fsanitize=address,undefined','-fno-pie','-no-pie','-Wno-unused-parameter','-I'+str(root/'src'),str(p),'-o',str(binary)],check=True)
+ subprocess.run(['cc','-include',str(root/'tests/epic_destiny_disabled_stubs.h'),'-std=gnu99','-g','-fsanitize=address,undefined','-fno-pie','-no-pie','-Wno-unused-parameter','-I'+str(root/'src'),str(p),'-o',str(binary)],check=True)
  subprocess.run([str(binary)],check=True)
 print('Ammo talents: actual woodworking/weaponsmithing mappings, all five talent types, unrelated-skill isolation and Insightful XP stacking passed.')

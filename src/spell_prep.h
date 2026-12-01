@@ -1107,6 +1107,14 @@ ACMD_DECL(do_consign_to_oblivion);
 #define MAX_PREP_QUEUE_SIZE 125   /* Maximum spells in preparation queue per class */
 #define MAX_COLLECTION_SIZE 250   /* Maximum spells in collection per class */
 #define MAX_INNATE_QUEUE_SIZE 125 /* Maximum spell slots in recovery per class */
+
+/* Stage spent Archmage reserves in the native queue. Call exactly once per
+ * durable acquisition intent, then checkpoint queue and acknowledgement
+ * together. Mask bits 0-2 correspond to circles 1-3. */
+bool spell_prep_archmage_spent_slots(struct char_data *,int,int);
+/* Reconcile the at-most-one lost prepared slot in each masked circle. The
+ * Archmage capacity must already be disabled; checkpoint with the respec ack. */
+bool spell_prep_archmage_revoke_slots(struct char_data *,int,int);
 #define MAX_KNOWN_SPELLS 250      /* Maximum known spells per class */
 
 /* MACRO DEFINITIONS

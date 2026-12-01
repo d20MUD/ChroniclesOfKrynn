@@ -48,6 +48,7 @@ int main(void) {
   ch.player_specials = &ps;
   for (i = 0; i < 5; i++) {
     ability_names[skills[i]] = names[i];
+    SET_ABILITY(&ch,skills[i],5);
     expected_talent = talents[i];
     for (rank = 0; rank <= 5; rank++) {
       assert(get_insightful_talent_bonus(&ch, skills[i]) == rank * 20);
@@ -87,7 +88,7 @@ with tempfile.TemporaryDirectory(prefix='insightful-harvesting-') as tmp:
     path = Path(tmp) / 'check.c'
     path.write_text(headers + stubs + code + checks)
     binary = Path(tmp) / 'check'
-    subprocess.run([os.environ.get('CC', 'cc'), '-std=gnu99', '-Wall', '-Wextra',
+    subprocess.run([os.environ.get('CC', 'cc'), '-include',str(root/'tests/epic_destiny_disabled_stubs.h'),'-std=gnu99', '-Wall', '-Wextra',
                     '-Wno-unused-parameter', '-I' + str(root / 'src'),
                     str(path), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)

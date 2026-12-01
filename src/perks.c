@@ -5123,6 +5123,9 @@ ACMD(do_cataclysmsmite)
 
     /* Deal profane damage (3d10) */
     dam = dice(3, 10);
+    if (GET_HIT(vict) > 0 && dam >= GET_HIT(vict) &&
+        combat_death_knight_survive_execution(ch, vict, DAM_UNHOLY))
+      continue;
     GET_HIT(vict) -= dam;
 
     send_to_char(vict, "\tRYou are engulfed in a burst of profane energy, taking %d damage!\tn\r\n",

@@ -964,7 +964,21 @@ static void test_restrings(struct char_data *ch,struct char_data *admin)
  }
  edit_field(admin,3,"body");edit_field(admin,4,"armor 0");
  edit_field(admin,5,"robe vestment");edit_field(admin,6,"a blue service robe");
- edit_field(admin,7,"A blue service robe lies here.");edit_field(admin,8,"Fine blue stitching surrounds a plain emblem.");
+ edit_field(admin,7,"A blue service robe lies here.");
+ {
+  struct json_object *buffer=NULL;char near_limit[2045];const char *value;
+  memset(near_limit,'x',sizeof(near_limit)-1);near_limit[sizeof(near_limit)-1]='\0';
+  edit_input(admin,"8");
+  json_object_object_add(admin->player_specials->restring_editor,"inspection_buffer",json_object_new_string(near_limit));
+  edit_input(admin,"y");
+  assert(json_object_object_get_ex(admin->player_specials->restring_editor,"inspection_buffer",&buffer));
+  value=json_object_get_string(buffer);assert(strlen(value)==2047 && !strcmp(value+2044,"y\r\n"));
+  edit_input(admin,"z");
+  assert(json_object_object_get_ex(admin->player_specials->restring_editor,"inspection_buffer",&buffer));
+  assert(strlen(json_object_get_string(buffer))==2047 && !strcmp(json_object_get_string(buffer)+2044,"y\r\n"));
+  edit_input(admin,"-");
+ }
+ edit_field(admin,8,"Fine blue stitching surrounds a plain emblem.");
  edit_input(admin,"s");assert(scalar("SELECT COUNT(*) FROM restring_catalogue WHERE draft IS NOT NULL AND published IS NULL")==1);
  edit_input(admin,"p");assert(scalar("SELECT COUNT(*) FROM restring_catalogue WHERE published IS NOT NULL AND draft IS NULL")==1);
  /* A draft edit keeps the published revision and player text intact. */

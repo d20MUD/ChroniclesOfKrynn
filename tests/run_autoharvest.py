@@ -97,5 +97,5 @@ assert 'ONOFF(PREFEDIT_FLAGGED(PRF_AUTOHARVEST))' in prefs
 assert 'TOGGLE_BIT_AR(PREFEDIT_GET_FLAGS, PRF_AUTOHARVEST)' in prefs
 with tempfile.TemporaryDirectory(prefix='autoharvest-') as directory:
  p=Path(directory);(p/'test.c').write_text(code)
- subprocess.run(['cc','-std=gnu11','-g','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+str(root/'src'),str(p/'test.c'),'-o',str(p/'test')],check=True)
+ subprocess.run(['cc','-include',str(root/'tests/epic_destiny_disabled_stubs.h'),'-std=gnu11','-g','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+str(root/'src'),str(p/'test.c'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],check=True)

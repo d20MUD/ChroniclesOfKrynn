@@ -36,6 +36,7 @@ const char *ability_names[NUM_ABILITIES+1];
 const char *extra_bits[NUM_ITEM_FLAGS];
 static int die=10, skill_value=30, xp, xp_skill, checks;
 static char output[32768];
+int get_craft_production_bonus(struct char_data *ch,int skill) { return 0; }
 int MIN(int a,int b) { return a<b?a:b; }
 int MAX(int a,int b) { return a>b?a:b; }
 int is_abbrev(const char *a,const char *b) { return *a && !strncasecmp(a,b,strlen(a)); }
@@ -162,7 +163,7 @@ int main(void) {
 with tempfile.TemporaryDirectory(prefix='batch-smelting-') as tmp:
     path=Path(tmp)/'check.c'; path.write_text(headers+stubs+code+checks)
     binary=Path(tmp)/'check'
-    subprocess.run([os.environ.get('CC','cc'),'-std=gnu99','-Wall','-Wextra','-Wno-unused-parameter','-Wno-sign-compare',
+    subprocess.run([os.environ.get('CC','cc'),'-include',str(root/'tests/epic_destiny_disabled_stubs.h'),'-std=gnu99','-Wall','-Wextra','-Wno-unused-parameter','-Wno-sign-compare',
                     '-I'+str(root/'src'),str(path),'-o',str(binary)],check=True)
     subprocess.run([str(binary)],check=True)
 print('Batch refining: quantities/all, multi-word names, station/readiness checks, reservations/refunds, yields/XP, failures, dragonmetal, every recipe/station, and one-command catalyst batches passed.')

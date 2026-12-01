@@ -1197,6 +1197,22 @@ void set_imm_title(struct char_data *ch, char *title)
   }
 }
 
+/* Preserve custom staff titles, but do not leave a blank title at login or
+ * after a character first reaches immortal level. */
+bool ensure_default_imm_title(struct char_data *ch)
+{
+  const unsigned char *p;
+  if (!ch || IS_NPC(ch) || GET_LEVEL(ch) < LVL_IMMORT)
+    return false;
+  p = (const unsigned char *)GET_IMM_TITLE(ch);
+  if (p) {
+    while (*p && isspace(*p)) ++p;
+    if (*p) return false;
+  }
+  set_imm_title(ch, "Staff");
+  return true;
+}
+
 void run_autowiz(void)
 {
 #if defined(CIRCLE_UNIX) || defined(CIRCLE_WINDOWS)
@@ -1546,15 +1562,13 @@ int gain_exp_regardless(struct char_data *ch, int gain, bool is_ress)
 
       if (is_altered)
       {
+        ensure_default_imm_title(ch);
         mudlog(BRF, MAX(LVL_IMMORT, GET_INVIS_LEV(ch)), TRUE, "%s advanced %d level%s to level %d.",
                GET_NAME(ch), num_levels, num_levels == 1 ? "" : "s", GET_LEVEL(ch));
         if (num_levels == 1)
           send_to_char(ch, "You rise a level!\r\n");
         else
           send_to_char(ch, "You rise %d levels!\r\n", num_levels);
-#if !defined(CAMPAIGN_FR) && !defined(CAMPAIGN_DL)
-        set_title(ch, NULL);
-#endif
       }
     }
   }
@@ -1640,9 +1654,17 @@ void check_idling(struct char_data *ch)
       }
       else
         Crash_idlesave(ch);
-      if (IN_ROOM(ch) != NOWHERE)
-        char_from_room(ch);
-      char_to_room(ch, 3);
+      /* Leave the idle void before the final save so room and housing
+       * persistence see the location where the player actually idled. */
+      if (VALID_ROOM_RNUM(GET_WAS_IN(ch)))
+      {
+        if (IN_ROOM(ch) != NOWHERE)
+          char_from_room(ch);
+        char_to_room(ch, GET_WAS_IN(ch));
+        GET_WAS_IN(ch) = NOWHERE;
+      }
+      else if (IN_ROOM(ch) == NOWHERE)
+        char_to_room(ch, 3);
       if (ch->desc)
       {
         STATE(ch->desc) = CON_DISCONNECT;
@@ -2958,6 +2980,8 @@ void vamp_blood_drain(struct char_data *ch, struct char_data *vict)
 {
   struct affected_type af;
 
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) return; /* Dedicated bounded window, never legacy free ticks. */
+
   // struct affected_type *af2;
 
   // for (af2 = ch->affected; af2; af2 = af2->next)
@@ -3088,7 +3112,7 @@ void update_damage_and_effects_over_time(void)
       vamp_blood_drain(ch, FIGHTING(ch));
     }
 
-    if (IS_VAMPIRE(ch) && TIME_SINCE_LAST_FEEDING(ch) <= 100)
+    if (IS_VAMPIRE(ch) && !epic_destiny_undead_level(ch,DESTINY_VAMPIRE) && TIME_SINCE_LAST_FEEDING(ch) <= 100)
     {
       TIME_SINCE_LAST_FEEDING(ch)++;
     }

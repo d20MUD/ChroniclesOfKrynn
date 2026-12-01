@@ -13,6 +13,7 @@
 #include "legendary_equipment.h"
 #include "structs.h"
 #include "utils.h"
+#include "epic_destiny_effects.h"
 #include "comm.h"
 #include "interpreter.h"
 #include "handler.h"
@@ -867,6 +868,100 @@ ACMD(do_vnum)
 
   if (!good_arg)
     send_to_char(ch, "Usage: vnum { obj | mob | r/room | trig | q } <name>\r\n");
+}
+
+/* vnumreview uses each zone's configured bounds, not zone number * 100.
+ * Indexes are gathered and sorted so large, sparsely populated zones do not
+ * require a lookup for every possible vnum (quests in particular are linear). */
+enum vnumreview_type { VR_ROOM, VR_MOB, VR_OBJ, VR_SHOP, VR_TRIGGER, VR_QUEST };
+static int vnumreview_compare(const void *a, const void *b)
+{
+  int64_t left=*(const int64_t *)a, right=*(const int64_t *)b;
+  return (left>right)-(left<right);
+}
+static void vnumreview_line(struct char_data *ch, const char *name,
+                            int64_t bottom, int64_t top, enum vnumreview_type type)
+{
+  size_t total=0, capacity=0, count=0, i;
+  int64_t *used=NULL, cursor=bottom;
+  bool first=true;
+  switch(type) {
+    case VR_ROOM: if(world && top_of_world!=NOWHERE) total=(size_t)top_of_world+1; break;
+    case VR_MOB: if(mob_index && top_of_mobt!=NOBODY) total=(size_t)top_of_mobt+1; break;
+    case VR_OBJ: if(obj_index && top_of_objt!=NOTHING) total=(size_t)top_of_objt+1; break;
+    case VR_SHOP: if(shop_index && top_shop>=0) total=(size_t)top_shop+1; break;
+    case VR_TRIGGER: if(trig_index && top_of_trigt>0) total=(size_t)top_of_trigt; break;
+    case VR_QUEST: if(aquest_table && total_quests>0) total=(size_t)total_quests; break;
+  }
+  for(i=0;i<total;++i) {
+    int64_t vnum;
+    switch(type) {
+      case VR_ROOM: vnum=world[i].number; break;
+      case VR_MOB: vnum=mob_index[i].vnum; break;
+      case VR_OBJ: vnum=obj_index[i].vnum; break;
+      case VR_SHOP: vnum=SHOP_NUM(i); break;
+      case VR_TRIGGER: if(!trig_index[i]) continue; vnum=trig_index[i]->vnum; break;
+      case VR_QUEST: vnum=QST_NUM(i); break;
+      default: continue;
+    }
+    if(vnum<bottom || vnum>top) continue;
+    if(count==capacity) {
+      size_t next=capacity ? capacity*2:64;
+      int64_t *grown;
+      if(next<capacity || next>SIZE_MAX/sizeof(*used) || !(grown=realloc(used,next*sizeof(*used)))) {
+        free(used);
+        send_to_char(ch,"%s: unable to allocate the vnum list.\r\n",name);
+        return;
+      }
+      used=grown;capacity=next;
+    }
+    used[count++]=vnum;
+  }
+  if(count>1) qsort(used,count,sizeof(*used),vnumreview_compare);
+  send_to_char(ch,"%s: ",name);
+  for(i=0;i<count;++i) {
+    if(used[i]<cursor) continue;
+    if(used[i]>cursor) {
+      if(!first) send_to_char(ch,", ");
+      if(cursor==used[i]-1) send_to_char(ch,"%lld",(long long)cursor);
+      else send_to_char(ch,"%lld-%lld",(long long)cursor,(long long)(used[i]-1));
+      first=false;
+    }
+    cursor=used[i]+1;
+  }
+  if(cursor<=top) {
+    if(!first) send_to_char(ch,", ");
+    if(cursor==top) send_to_char(ch,"%lld",(long long)cursor);
+    else send_to_char(ch,"%lld-%lld",(long long)cursor,(long long)top);
+    first=false;
+  }
+  if(first) send_to_char(ch,"none");
+  send_to_char(ch,"\r\n");
+  free(used);
+}
+
+ACMD(do_vnumreview)
+{
+  zone_rnum zone;
+  int64_t bottom,top;
+  if(IS_NPC(ch) || GET_LEVEL(ch)<LVL_IMMORT || !ch->desc) return;
+  if(!world || top_of_world==NOWHERE || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)>top_of_world ||
+      !zone_table || top_of_zone_table==NOWHERE ||
+      (zone=world[IN_ROOM(ch)].zone)==NOWHERE || zone>top_of_zone_table) {
+    send_to_char(ch,"Your current room has no valid zone.\r\n");
+    return;
+  }
+  if(!can_edit_zone(ch,zone)) { send_cannot_edit(ch,zone_table[zone].number);return; }
+  bottom=genolc_zone_bottom(zone);top=zone_table[zone].top;
+  if(bottom<0 || top<bottom) { send_to_char(ch,"This zone has invalid vnum bounds.\r\n");return; }
+  send_to_char(ch,"Available vnums in zone %d (%lld-%lld):\r\n",zone_table[zone].number,
+               (long long)bottom,(long long)top);
+  vnumreview_line(ch,"Rooms",bottom,top,VR_ROOM);
+  vnumreview_line(ch,"Mobs",bottom,top,VR_MOB);
+  vnumreview_line(ch,"Objs",bottom,top,VR_OBJ);
+  vnumreview_line(ch,"Shops",bottom,top,VR_SHOP);
+  vnumreview_line(ch,"Triggers",bottom,top,VR_TRIGGER);
+  vnumreview_line(ch,"Quests",bottom,top,VR_QUEST);
 }
 
 #define ZOCMD zone_table[zrnum].cmd[subcmd]
@@ -2365,6 +2460,7 @@ ACMD(do_advance)
   }
 
   gain_exp_regardless(victim, level_exp(victim, newlevel) - GET_EXP(victim), FALSE);
+  ensure_default_imm_title(victim);
   save_char(victim, 0);
 }
 
@@ -4724,8 +4820,14 @@ static int perform_set(struct char_data *ch, struct char_data *vict, int mode, c
     vict->player.time.birth = time(0) - ((value - 17) * SECS_PER_MUD_YEAR);
     break;
   case 3: /* align */
+    if (!IS_NPC(vict))
+    {
+      send_to_char(ch, "Players choose alignment at creation or change it through the account shop.\r\n");
+      return (0);
+    }
     GET_ALIGNMENT(vict) = RANGE(-1000, 1000);
     affect_total(vict);
+    epic_destiny_alignment_refresh(vict);
     break;
   case 4: /* bank */
     GET_BANK_GOLD(vict) = RANGE(0, 100000000);
@@ -4889,6 +4991,7 @@ static int perform_set(struct char_data *ch, struct char_data *vict, int mode, c
     }
     RANGE(1, LVL_IMPL);
     GET_LEVEL(vict) = value;
+    ensure_default_imm_title(vict);
     break;
   case 28: /* loadroom */
     if (!str_cmp(val_arg, "off"))

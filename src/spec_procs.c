@@ -9,6 +9,7 @@
  **************************************************************************/
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
 #include "sysdep.h"
 #include "legendary_foundations.h"
 #include "legendary_techniques.h"
@@ -1373,6 +1374,7 @@ int compute_ability_full(struct char_data *ch, int abilityNum, bool recursive)
 
   if (abilityNum == ABILITY_ATHLETICS && epic_feat_rank(ch, FEAT_LEGENDARY_ATHLETE))
     competence = MAX(competence, 6);
+  competence=MAX(competence,epic_destiny_bonus(ch,ED_SKILL,abilityNum));
   value += high_eq + competence;
 
   /* Check for crafting tool bonuses */
@@ -1438,7 +1440,7 @@ int compute_ability_full(struct char_data *ch, int abilityNum, bool recursive)
       value += 2;
     if (GET_RACE(ch) == RACE_HALFLING)
       value += 2;
-    if (IS_LICH(ch))
+    if (IS_LICH(ch) && !epic_destiny_undead_level(ch,DESTINY_LICH))
       value += 8;
     if (AFF_FLAGGED(ch, AFF_REFUGE))
       value += 15;
@@ -1536,7 +1538,7 @@ int compute_ability_full(struct char_data *ch, int abilityNum, bool recursive)
       value--;
     if (AFF_FLAGGED(ch, AFF_DEAF))
       value -= 4;
-    if (IS_LICH(ch))
+    if (IS_LICH(ch) && !epic_destiny_undead_level(ch,DESTINY_LICH))
       value += 8;
     if (HAS_FEAT(ch, FEAT_VAMPIRE_SKILL_BONUSES) && CAN_USE_VAMPIRE_ABILITY(ch))
       value += 8;
@@ -1831,7 +1833,7 @@ int compute_ability_full(struct char_data *ch, int abilityNum, bool recursive)
       /* Unnamed bonus */
       value += MAX(1, CLASS_LEVEL(ch, CLASS_INQUISITOR) / 2);
     }
-    if (IS_LICH(ch))
+    if (IS_LICH(ch) && !epic_destiny_undead_level(ch,DESTINY_LICH))
       value += 8;
     if (HAS_FEAT(ch, FEAT_VAMPIRE_SKILL_BONUSES) && CAN_USE_VAMPIRE_ABILITY(ch))
       value += 8;
@@ -1904,9 +1906,9 @@ int compute_ability_full(struct char_data *ch, int abilityNum, bool recursive)
         value += 10;
     }
     if (AFF_FLAGGED(ch, AFF_SPIDER_CLIMB))
-      value += 30;
+      value += MAX(0,30-epic_destiny_bonus(ch,ED_SKILL,ABILITY_CLIMB));
     else if (HAS_FEAT(ch, FEAT_VAMPIRE_SPIDER_CLIMB) && CAN_USE_VAMPIRE_ABILITY(ch))
-      value += 30;
+      value += MAX(0,30-epic_destiny_bonus(ch,ED_SKILL,ABILITY_CLIMB));
     return value;
   case ABILITY_USE_MAGIC_DEVICE:
     if (HAS_FEAT(ch, FEAT_MAGICAL_APTITUDE))
@@ -2556,7 +2558,7 @@ void yan_maelstrom(struct char_data *ch)
           "pelted by \twgusts\tc of wind.\tn",
           FALSE, ch, 0, vict, TO_NOTVICT);
     }
-    damage(ch, vict, dam, -1, DAM_AIR, FALSE); // type -1 = no dam msg
+    epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_AIR, FALSE); // type -1 = no dam msg
   }
 }
 
@@ -2588,7 +2590,7 @@ void yan_windgust(struct char_data *ch)
       act("\tw$N is blasted by $n's \tcgust\tw of wind, and suddenly keels over from\r\n"
           "\twthe damage.\tn",
           FALSE, ch, 0, vict, TO_NOTVICT);
-      damage(ch, vict, dam, -1, DAM_AIR, FALSE); // type -1 = no dam msg
+      epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_AIR, FALSE); // type -1 = no dam msg
     }
     else
     {
@@ -2596,7 +2598,7 @@ void yan_windgust(struct char_data *ch)
           FALSE, ch, 0, vict, TO_VICT);
       act("\tw$N is blasted by a \tCf\tci\twer\tcc\tCe\tc gust\tw of wind hurled by $n.\tn", FALSE,
           ch, 0, vict, TO_NOTVICT);
-      damage(ch, vict, dam, -1, DAM_AIR, FALSE); //-1 type = no dam mess
+      epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_AIR, FALSE); //-1 type = no dam mess
       if (dice(1, 40) > GET_CON(vict) && can_stun(vict))
       {
         new_affect(&af);
@@ -4345,14 +4347,14 @@ SPECIAL(dracolich_mob)
     /* added a way to reduce the effectiveness of this attack -zusuk */
     if (AFF_FLAGGED(vict, AFF_DEATH_WARD) && !rand_number(0, 2))
     {
-      hitpoints = damage(ch, vict, rand_number(100, MAX(100, GET_LEVEL(ch) * 20)), -1, DAM_UNHOLY,
+      hitpoints = epic_destiny_hostile_packet(ch, vict, rand_number(100, MAX(100, GET_LEVEL(ch) * 20)), -1, DAM_UNHOLY,
                          FALSE); // type -1 = no dam message
     }
     else
     {
       if (GET_HIT(vict) <= 20)
       { /* try to finish the victim */
-        hitpoints = damage(ch, vict, rand_number(100, MAX(100, GET_LEVEL(ch) * 20)), -1, DAM_UNHOLY,
+        hitpoints = epic_destiny_hostile_packet(ch, vict, rand_number(100, MAX(100, GET_LEVEL(ch) * 20)), -1, DAM_UNHOLY,
                            FALSE); // type -1 = no dam message
       }
       else
@@ -4468,7 +4470,7 @@ SPECIAL(vampire_mob)
       act("$n sinks $s fangs into $N!", 1, ch, 0, vict, TO_NOTVICT);
       act("$n sinks $s fangs into you!", 1, ch, 0, vict, TO_VICT);
       call_magic(ch, vict, 0, SPELL_POISON, 0, GET_LEVEL(ch), CAST_INNATE);
-      damage(ch, vict, rand_number(6, MAX(6, GET_LEVEL(ch))), -1, DAM_POISON, FALSE);
+      epic_destiny_hostile_packet(ch, vict, rand_number(6, MAX(6, GET_LEVEL(ch))), -1, DAM_POISON, FALSE);
 
       return 1;
     }
@@ -4775,6 +4777,9 @@ SPECIAL(shar_heart)
   affect_join(vict, &af, FALSE, FALSE, FALSE, FALSE);
 
   dam = dice(6, 3) + 4;
+  if (GET_HIT(vict) > 0 && dam >= GET_HIT(vict) &&
+      combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+    return TRUE;
   GET_HIT(vict) -= dam;
   return TRUE;
 }
@@ -5391,6 +5396,9 @@ int perform_lichdrain(struct char_data *ch)
 
   act("\tWYou reach out and suck the life force away from $N!", TRUE, ch, 0, vict, TO_CHAR);
   dam = GET_HIT(vict) + 5;
+  if (GET_HIT(vict) > 0 && dam >= GET_HIT(vict) &&
+      combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+    return TRUE;
   if (GET_HIT(ch) + dam < GET_MAX_HIT(ch))
     GET_HIT(ch) += dam;
   GET_HIT(vict) -= dam;
@@ -5793,6 +5801,9 @@ SPECIAL(naga)
     dam = GET_HIT(vict);
   if (dam < 0)
     dam = 0;
+  if (GET_HIT(vict) > 0 && dam >= GET_HIT(vict) &&
+      combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+    return TRUE;
   GET_HIT(vict) -= dam;
   stop_fighting(vict);
   change_position(vict, POS_SLEEPING);
@@ -6796,7 +6807,7 @@ SPECIAL(monk_glove)
                  "$n\tw's $p\tw \tWsparks\tw as $e hits $N causing $M to shudder violently from "
                  "the \tYshock\tw!\tn",
                  ch, vict, (struct obj_data *)me, 0);
-  damage(ch, vict, dice(2, 8), -1, DAM_ELECTRIC, FALSE);
+  epic_destiny_hostile_packet(ch, vict, dice(2, 8), -1, DAM_ELECTRIC, FALSE);
 
   return TRUE;
 }
@@ -6824,7 +6835,7 @@ SPECIAL(monk_glove_cold)
                  "$n\tw's $p\tw \tWfrosts\tw as $e hits $N causing $M to shudder violently from "
                  "the \tBcold\tw!\tn",
                  ch, vict, (struct obj_data *)me, 0);
-  damage(ch, vict, dice(2, 8), -1, DAM_COLD, FALSE);
+  epic_destiny_hostile_packet(ch, vict, dice(2, 8), -1, DAM_COLD, FALSE);
 
   return TRUE;
 }
@@ -6874,7 +6885,7 @@ SPECIAL(spikeshield)
         "\tLfrom $N\tL.\tn",
         ACT_CONDENSE_VALUE, ch, (struct obj_data *)me, vict, TO_NOTVICT);
 
-    damage(ch, vict, 15, -1, DAM_ENERGY, FALSE); // type -1 = no dam message
+    epic_destiny_hostile_packet(ch, vict, 15, -1, DAM_ENERGY, FALSE); // type -1 = no dam message
     call_magic(ch, ch, 0, SPELL_CURE_LIGHT, 0, 1, CAST_WEAPON_SPELL);
     return TRUE;
   }
@@ -6905,7 +6916,7 @@ SPECIAL(spikeshield)
         "\tLcausing the rows of \trspikes\tL to drive into $S body.\tn",
         ACT_CONDENSE_VALUE, ch, (struct obj_data *)me, vict, TO_NOTVICT);
 
-    damage(ch, vict, (dice(3, 8) + 4), -1, DAM_PUNCTURE,
+    epic_destiny_hostile_packet(ch, vict, (dice(3, 8) + 4), -1, DAM_PUNCTURE,
            FALSE); // type -1 = no dam message
 
     return TRUE;
@@ -7016,7 +7027,7 @@ SPECIAL(ches)
           "\tLcausing $S hair to stand on end.\tn\tn\r\n",
           ACT_CONDENSE_VALUE, ch, (struct obj_data *)me, vict, TO_NOTVICT);
 
-      damage(ch, vict, 20 + dice(2, 8), -1, DAM_ELECTRIC, FALSE); // type -1 = no dam message
+      epic_destiny_hostile_packet(ch, vict, 20 + dice(2, 8), -1, DAM_ELECTRIC, FALSE); // type -1 = no dam message
 
       return TRUE;
     }
@@ -7142,7 +7153,7 @@ SPECIAL(flamingwhip)
                  "\tr$n\tr's $p \trlashes out with infernal \tRfire\tr, burning $N\tr badly!\tn",
                  ch, vict, (struct obj_data *)me, 0);
 
-  damage(ch, vict, dice(6, 4), -1, DAM_FIRE, FALSE); // type -1 = no dam message
+  epic_destiny_hostile_packet(ch, vict, dice(6, 4), -1, DAM_FIRE, FALSE); // type -1 = no dam message
 
   return TRUE;
 }
@@ -7484,12 +7495,17 @@ SPECIAL(xvim_normal)
         dam = rand_number(100, 200);
         if (dam > GET_HIT(vict))
         {
+          if (combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+            return TRUE;
           GET_HIT(vict) = -13;
           change_position(vict, POS_DEAD);
           update_pos(vict);
         }
         else
         {
+          if (GET_HIT(vict) > 0 && dam >= GET_HIT(vict) &&
+              combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+            return TRUE;
           GET_HIT(vict) -= dam;
           change_position(vict, POS_SITTING);
         }
@@ -7590,11 +7606,16 @@ SPECIAL(xvim_artifact)
         dam = rand_number(100, 200) + 50;
         if (dam > GET_HIT(vict))
         {
+          if (combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+            return TRUE;
           GET_HIT(vict) = -13;
           change_position(vict, POS_DEAD);
         }
         else
         {
+          if (GET_HIT(vict) > 0 && dam >= GET_HIT(vict) &&
+              combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+            return TRUE;
           GET_HIT(vict) -= dam;
           change_position(vict, POS_SITTING);
         }
@@ -7763,7 +7784,7 @@ SPECIAL(dorfaxe)
                  "\tWand strikes with great power into \tn$M.\tn",
                  ch, vict, (struct obj_data *)me, 0);
 
-  damage(ch, vict, dam, -1, DAM_HOLY, FALSE); // type -1 = no dam message
+  epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_HOLY, FALSE); // type -1 = no dam message
   return TRUE;
 }
 
@@ -7930,7 +7951,7 @@ SPECIAL(purity)
     call_magic(ch, vict, 0, SPELL_BLINDNESS, 0, GET_LEVEL(ch), CAST_WEAPON_SPELL);
   }
 
-  damage(ch, vict, dam, -1, DAM_HOLY, FALSE); // type -1 = no dam message
+  epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_HOLY, FALSE); // type -1 = no dam message
 
   return TRUE;
 }
@@ -8055,7 +8076,7 @@ SPECIAL(greatsword)
                  "burn $N\tC who screams in pain.\tn",
                  ch, vict, (struct obj_data *)me, 0);
 
-  damage(ch, vict, dam, -1, DAM_ENERGY, FALSE); // type -1 = no dam message
+  epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_ENERGY, FALSE); // type -1 = no dam message
 
   return TRUE;
 }
@@ -8298,7 +8319,7 @@ SPECIAL(sparksword)
                  "$n\tw's $p\tw's blade \tWsparks\tw as $e hits $N "
                  "\twwith $s slash, causing $M to shudder violently from the \tYshock\tw!\tn",
                  ch, vict, (struct obj_data *)me, 0);
-  damage(ch, vict, dice(9, 3), -1, DAM_ELECTRIC, FALSE);
+  epic_destiny_hostile_packet(ch, vict, dice(9, 3), -1, DAM_ELECTRIC, FALSE);
 
   return TRUE;
 }
@@ -9214,6 +9235,9 @@ SPECIAL(bloodaxe)
 
   int dam = rand_number(8, 8);
 
+  if (GET_HIT(vict) > 0 && dam >= GET_HIT(vict) &&
+      combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+    return TRUE;
   GET_HIT(vict) -= dam;
 
   if (dam < GET_HIT(vict))
@@ -9328,6 +9352,9 @@ SPECIAL(acidsword)
 
   dam = dice(4, 3);
 
+  if (GET_HIT(vict) > 0 && dam >= GET_HIT(vict) &&
+      combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+    return TRUE;
   GET_HIT(vict) -= dam;
 
   if (GET_HIT(vict) > -9)
@@ -9486,7 +9513,7 @@ SPECIAL(rune_scimitar)
         "\trlifeforce\tn "
         "\tLfrom $N\tL.\tn",
         FALSE, ch, scimitar, vict, TO_NOTVICT);
-    damage(ch, vict, dice(10, 5), -1, DAM_ENERGY, FALSE); // type -1 = no dam message
+    epic_destiny_hostile_packet(ch, vict, dice(10, 5), -1, DAM_ENERGY, FALSE); // type -1 = no dam message
     call_magic(ch, ch, 0, SPELL_CURE_CRITIC, 0, 1, CAST_WEAPON_SPELL);
     return TRUE;
   }
@@ -9505,7 +9532,7 @@ SPECIAL(rune_scimitar)
         "\trlifeforce\tn "
         "\tLfrom $N\tL.\tn",
         FALSE, ch, scimitar, vict, TO_NOTVICT);
-    damage(ch, vict, dice(10, 5), -1, DAM_ENERGY, FALSE); // type -1 = no dam message
+    epic_destiny_hostile_packet(ch, vict, dice(10, 5), -1, DAM_ENERGY, FALSE); // type -1 = no dam message
     call_magic(ch, ch, 0, SPELL_CURE_CRITIC, 0, 1, CAST_WEAPON_SPELL);
     return TRUE;
   }
@@ -9562,6 +9589,9 @@ SPECIAL(snakewhip)
 
   dam = dice(GET_LEVEL(ch), 3);
 
+  if (GET_HIT(vict) > 0 && dam >= GET_HIT(vict) &&
+      combat_death_knight_survive_execution(ch, vict, DAM_FORCE))
+    return TRUE;
   GET_HIT(vict) -= dam;
 
   if (GET_HIT(vict) > -9)
@@ -9721,7 +9751,7 @@ SPECIAL(air_sphere)
         "\tbSuddenly the \tYglow \tWintensifies\tb and a \tB\tfbolt of lightning\r\n"
         "\tbshoots forth from the sphere band strikes $N \tbdead on!\tn",
         FALSE, ch, 0, vict, TO_ROOM);
-    damage(ch, vict, dam, -1, DAM_ELECTRIC, FALSE); // type -1 = no message
+    epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_ELECTRIC, FALSE); // type -1 = no message
     return TRUE;
   }
 
@@ -9840,7 +9870,7 @@ SPECIAL(bolthammer)
         ch, vict, (struct obj_data *)me, 0);
   }
 
-  damage(ch, vict, dam, -1, DAM_ELECTRIC, FALSE); // type -1 = no message
+  epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_ELECTRIC, FALSE); // type -1 = no message
   return TRUE;
 }
 
@@ -9896,7 +9926,7 @@ SPECIAL(rughnark)
       "\tLthe flesh in a gory display of blood, tearing huge chunks of meat out of $s\tn\r\n"
       "\tLopponent as $E screams in agony and pain.\tn",
       ch, vict, (struct obj_data *)me, 0);
-  damage(ch, vict, dam, -1, DAM_SLICE, FALSE); // type -1 = no message
+  epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_SLICE, FALSE); // type -1 = no message
   return TRUE;
 }
 
@@ -9959,7 +9989,7 @@ SPECIAL(speed_gaunts)
                    "drawing the lifeforce "
                    "out of you!\tn",
                    ch, vict, gaunts, 0);
-    damage(ch, vict, dam, -1, DAM_SLICE, FALSE); // type -1 = no message
+    epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_SLICE, FALSE); // type -1 = no message
     process_healing(ch, ch, -1, dam, 0, 0);
 
     return TRUE;
@@ -10033,7 +10063,7 @@ SPECIAL(magma)
       "\tLAs $n\tL's hands \twimpact\tL with $s opponent, the \trflowing m\tRagm\tra\tn\r\n"
       "\trignites\tL and emits a \twburst\tL of \tRf\tYi\tRr\tre\tL and \tyr\tLo\tyck\tL.\tn",
       ch, vict, (struct obj_data *)me, 0);
-  damage(ch, vict, dam, -1, DAM_FIRE, FALSE); // type -1 = no message
+  epic_destiny_hostile_packet(ch, vict, dam, -1, DAM_FIRE, FALSE); // type -1 = no message
   return TRUE;
 }
 
@@ -10115,7 +10145,7 @@ SPECIAL(halberd)
         "\tc$n\tn $p \tcravenously slashes deep into \tn$N\tc\r\n"
         "\tcinflicting life-threatening wounds causing $M to convulse and \tRbleed profusely.\tn",
         ch, vict, (struct obj_data *)me, SPELL_SLOW);
-    damage(ch, vict, 10 + dice(2, 4), -1, DAM_POISON, FALSE); // type -1 = no message
+    epic_destiny_hostile_packet(ch, vict, 10 + dice(2, 4), -1, DAM_POISON, FALSE); // type -1 = no message
     return TRUE;
     break;
 

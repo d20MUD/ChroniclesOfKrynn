@@ -4,7 +4,8 @@
 struct char_data;
 /* These origins are packet-local, never mutable character-wide flags. */
 enum legendary_origin { LEG_ORIGIN_NORMAL=0, LEG_ORIGIN_BONUS=1,
-  LEG_ORIGIN_REDIRECT=2, LEG_ORIGIN_NO_TRIGGER=4 };
+  LEG_ORIGIN_REDIRECT=2, LEG_ORIGIN_NO_TRIGGER=4,
+  LEG_ORIGIN_DESTINY=8 }; /* Independent destiny damage; no legendary offense budget. */
 enum legendary_budget { LEG_BUDGET_OFFENSE=0, LEG_BUDGET_PREVENTION=1,
   LEG_BUDGET_HEALING=2, LEG_BUDGET_RESOURCE=3 };
 enum legendary_target { LEG_TARGET_SELF=0, LEG_TARGET_ALLY=1, LEG_TARGET_ENEMY=2 };

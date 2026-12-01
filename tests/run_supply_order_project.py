@@ -70,6 +70,7 @@ for sig in ['int craft_recipe_by_type(int type)',
     code += function(sig)
 # Compile the actual normal-craft entry point, stubbing only its unrelated normal-item dependencies.
 code += r'''
+int epic_craft_seconds(struct char_data *ch,int base,int other,int category,bool efficient) { assert(0); return base; }
 bool is_craft_ready(struct char_data *ch, bool verbose) { assert(0); return FALSE; }
 int get_rapid_talent_bonus(struct char_data *ch, int skill) { assert(0); return 0; }
 static bool artificer_efficient_crafter_applies(struct char_data *ch) { assert(0); return FALSE; }
@@ -141,7 +142,7 @@ with tempfile.TemporaryDirectory(prefix='supply-order-') as tmp:
     path = Path(tmp) / 'check.c'
     path.write_text(headers + code)
     binary = Path(tmp) / 'check'
-    subprocess.run([os.environ.get('CC', 'cc'), '-std=gnu99', '-Wno-unused-parameter',
+    subprocess.run([os.environ.get('CC', 'cc'), '-include',str(root/'tests/epic_destiny_disabled_stubs.h'),'-std=gnu99', '-Wno-unused-parameter',
                     '-I' + str(root / 'src'), str(path), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
 print('Supply orders: four item types, seven skills, saved-order repair, craft-start dispatch, progress, XP, and completion passed.')

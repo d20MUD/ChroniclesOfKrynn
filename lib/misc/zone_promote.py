@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 KINDS = ('wld', 'mob', 'obj', 'zon', 'trg', 'shp', 'qst', 'hlq')
+OPTIONAL_KINDS = frozenset(('trg', 'shp', 'qst', 'hlq'))
 MAX_FILE = 32 * 1024 * 1024
 
 
@@ -124,8 +125,6 @@ def plan_zone(build, live, zone):
         relative = Path(kind) / f'{zone}.{kind}'
         source[relative] = read_file(build / relative)
         previous[relative] = read_file(live / relative)
-        desired[relative] = (source[relative][0], previous[relative][1] if previous[relative] is not None
-                             else source[relative][1]) if source[relative] is not None else None
         if source[relative] is not None:
             data = source[relative][0]
             if not data.rstrip().endswith((b'$', b'$~')):
@@ -134,10 +133,26 @@ def plan_zone(build, live, zone):
         previous[index] = read_file(live / index)
         # Validate saved source membership as well as target indexes.
         source[index] = read_file(build / index)
-        source_updated = index_update(source[index], zone, kind, source[relative] is not None, label='Build')
+        source_present = source[relative] is not None
+        # Some world trees retain a terminator-only optional file after its
+        # index entry was removed. It contains no records and is not loaded.
+        # Keep the actual file in the source snapshot for concurrent-change
+        # detection, but treat this one case as logically absent.
+        empty_placeholder = (source_present and kind in OPTIONAL_KINDS and
+                             source[relative][0].strip() in (b'$', b'$~') and
+                             index_update(source[index], zone, kind, False, label='Build') == source[index][0])
+        if empty_placeholder:
+            source_present = False
+        source_updated = index_update(source[index], zone, kind, source_present, label='Build')
         if source_updated != source[index][0]:
             raise PromotionError(f'Build {kind}/index disagrees with {relative}; save/repair it first.')
-        updated = index_update(previous[index], zone, kind, source[relative] is not None)
+        updated = index_update(previous[index], zone, kind, source_present)
+        if empty_placeholder and updated == previous[index][0]:
+            # Neither side loads this file; preserve any live orphan untouched.
+            desired[relative] = previous[relative]
+        else:
+            desired[relative] = (source[relative][0], previous[relative][1] if previous[relative] is not None
+                                 else source[relative][1]) if source_present else None
         desired[index] = updated, previous[index][1]
     for kind in ('zon', 'wld'):
         if source[Path(kind) / f'{zone}.{kind}'] is None:

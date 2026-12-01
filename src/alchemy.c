@@ -6,6 +6,7 @@
 #include "structs.h"
 #include "utils.h"
 #include "epic_feats2.h"
+#include "epic_destiny_effects.h"
 #include "legendary_effects.h"
 #include "comm.h"
 #include "spells.h"
@@ -509,6 +510,8 @@ void list_bomb_types_known(struct char_data *ch)
   return;
 }
 
+/* Volatile Catalyst recursively throws an automatic bomb; it is a proc, not a manual activation. */
+static int destiny_bomb_chain_depth;
 static void perform_bomb_effect_epic(struct char_data *,struct char_data *,int,int);
 static void perform_bomb_direct_damage_epic(struct char_data *,struct char_data *,int,int);
 
@@ -1099,7 +1102,9 @@ static void perform_bomb_effect_epic(struct char_data *ch, struct char_data *vic
         }
 
         /* Execute the bomb effect (non-recursively - volatile catalyst only triggers once per throw) */
+        ++destiny_bomb_chain_depth;
         perform_bomb_effect(ch, victim, chain_bomb_type);
+        --destiny_bomb_chain_depth;
       }
     }
   }
@@ -1286,6 +1291,9 @@ static void perform_bomb_direct_damage_epic(struct char_data *ch, struct char_da
     if (IS_NEUTRAL(victim))
       dam /= 2;
   }
+
+  if (!destiny_bomb_chain_depth)
+    dam = epic_destiny_energy_ability_amount(ch, damType, dam);
 
   if (savingthrow(ch, victim, saveType, 0, CAST_BOMB, GET_LEVEL(ch), SCHOOL_NOSCHOOL))
   {
@@ -1479,6 +1487,9 @@ void perform_bomb_splash_damage(struct char_data *ch, struct char_data *victim, 
     if (IS_NEUTRAL(victim))
       dam /= 2;
   }
+
+  if (!destiny_bomb_chain_depth)
+    dam = epic_destiny_energy_ability_amount(ch, damType, dam);
 
   if (savingthrow(ch, victim, saveType, 0, CAST_BOMB, GET_LEVEL(ch), SCHOOL_NOSCHOOL))
   {

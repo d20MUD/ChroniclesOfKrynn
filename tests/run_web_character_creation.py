@@ -21,12 +21,15 @@ code=r'''
 #define FALSE false
 #define TRUE true
 #define eMSDP_CHARACTER_CREATION 0
-#define NUM_EXTENDED_RACES 3
+#define NUM_EXTENDED_RACES 5
+#define RACE_LICH 3
+#define RACE_VAMPIRE 4
 #define NUM_CLASSES 5
 #define NUM_ALIGNMENTS 3
 #define STATE(d) ((d)->state)
 #define GET_PREMADE_BUILD_CLASS(ch) ((ch)->premade)
 #define GET_REAL_RACE(ch) ((ch)->race)
+#define GET_LEVEL(ch) ((ch)->level)
 #define GET_CLASS(ch) ((ch)->classnum)
 #define CLSLIST_LOCK(i) (class_list[i].locked)
 #define CLSLIST_NAME(i) (class_list[i].name)
@@ -34,11 +37,13 @@ code=r'''
 struct output_capture { char *text; bool truncated; };
 struct variable { bool bReport,bDirty; };
 struct protocol { bool bMSDP;struct variable **pVariables; };
-struct char_data { struct { char *name; } player;int premade,race,classnum,background,region,clan,hometown,deity; };
+struct fixture_player { struct { long religion_devote_after; } saved;int religion_pending_deity; };
+static struct fixture_player fixture_player={.religion_pending_deity=-1};
+struct char_data { struct fixture_player *player_specials;int level;struct { char *name; } player;int premade,race,classnum,background,region,clan,hometown,deity; };
 struct descriptor_data { int state;void *account;char **str;char *backstr;size_t max_str;bool web_editor_uploading,web_editor_failed;struct protocol *pProtocol;struct output_capture *output_capture;bool web_character_creation,forced_short_desc_setup;struct char_data *character; };
-static struct { bool is_pc,locked,unlocked;const char *name,*type,*descrip; } race_list[3]={
- {true,false,false,"human","Human","Versatile"},{true,true,false,"irda","Irda","Ancient magic"},{false,false,false,"dragon","Dragon","Not playable"}};
-static int race_sort_info[]={0,1,2};
+static struct { bool is_pc,locked,unlocked;const char *name,*type,*descrip; } race_list[5]={
+ {true,false,false,"human","Human","Versatile"},{true,true,false,"irda","Irda","Ancient magic"},{false,false,false,"dragon","Dragon","Not playable"},{true,false,true,"lich","Lich","Undead"},{true,false,true,"vampire","Vampire","Undead"}};
+static int race_sort_info[]={0,1,2,3,4};
 static struct { bool in_game,prestige_class,locked,unlocked,valid;const char *name; } class_list[5]={
  {true,false,false,false,true,"Warrior"},{true,true,false,false,true,"Assassin"},{true,false,true,false,true,"Wizard"},{false,false,false,false,true,"Unavailable"},{true,false,false,false,false,"Restricted"}};
 static const char *class_short_descriptions[]={"Martial training","Prestige","Magic","Hidden","Restricted"};
@@ -135,7 +140,7 @@ static struct json_object *snapshot(struct descriptor_data *d,int state){
 }
 int main(void){
  struct variable var={.bReport=true};struct variable *variables[]={&var};struct protocol protocol={.bMSDP=true,.pVariables=variables};
- struct char_data ch={.player={.name=strdup("Newname")},.premade=-1};
+ struct char_data ch={.player_specials=&fixture_player,.player={.name=strdup("Newname")},.premade=-1};
  struct descriptor_data d={.state=CON_ACCOUNT_MENU,.account=&var,.pProtocol=&protocol,.character=&ch};
  struct output_capture capture={0};
  var.bReport=false;assert(!web_creation_begin(&d,"c",&capture));var.bReport=true;
@@ -261,15 +266,15 @@ int main(void){
  assert(!strcmp(json_object_get_string(field(json_object_array_get_idx(choices,2),"alignmentGroup")),"neutral"));
  assert(!strcmp(json_object_get_string(field(json_object_array_get_idx(choices,0),"value")),"1"));
  assert(!strcmp(json_object_get_string(field(json_object_array_get_idx(choices,0),"alignment")),"Lawful Good"));json_object_put(event);
- ch.deity=2;event=snapshot(&d,CON_CHARACTER_DEITY_CONFIRM);struct json_object *deity=field(event,"deity");
+ ch.deity=2;fixture_player.religion_pending_deity=2;event=snapshot(&d,CON_CHARACTER_DEITY_CONFIRM);struct json_object *deity=field(event,"deity");
  assert(!strcmp(json_object_get_string(field(deity,"name")),"Takhisis"));
  assert(!strcmp(json_object_get_string(field(deity,"pantheon")),"Gods of Darkness"));
  assert(!strcmp(json_object_get_string(field(deity,"description")),"Takhisis description from game data."));
  assert(json_object_array_length(field(event,"choices"))==2);json_object_put(event);
- ch.deity=0;event=snapshot(&d,CON_CHARACTER_DEITY_CONFIRM);assert(!json_object_object_get_ex(event,"deity",&deity));json_object_put(event);
+ ch.deity=0;fixture_player.religion_pending_deity=-1;event=snapshot(&d,CON_CHARACTER_DEITY_CONFIRM);assert(!json_object_object_get_ex(event,"deity",&deity));json_object_put(event);
  ch.hometown=1;ch.deity=1;event=snapshot(&d,CON_CHAR_RP_MENU);
  assert(strstr(json_object_get_string(field(json_object_array_get_idx(field(event,"choices"),12),"blockedReason")),"hometown"));
- assert(strstr(json_object_get_string(field(json_object_array_get_idx(field(event,"choices"),13),"blockedReason")),"deity"));json_object_put(event);
+ assert(strstr(json_object_get_string(field(json_object_array_get_idx(field(event,"choices"),13),"blockedReason")),"religion devote"));json_object_put(event);
  assert(editor_saves==7);
  assert(writes==flushes && writes>=6);free(response);
  puts("Web creation: account opt-in, unlocked races/classes, alignment rules, Previous navigation, editor safety and completion passed");

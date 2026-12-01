@@ -9,6 +9,7 @@
  **************************************************************************/
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
 #include "sysdep.h"
 #include "legendary_foundations.h"
 #include "structs.h"
@@ -283,6 +284,7 @@ int calculate_movement_cost(struct char_data *ch, room_rnum from_room, room_rnum
   else
     need_movement = MAX(5, need_movement);
 
+  need_movement=epic_destiny_walk_cost(ch,need_movement,riding || RIDDEN_BY(ch));
   return legendary_foundation_walk(ch, need_movement, riding || RIDDEN_BY(ch));
 }
 

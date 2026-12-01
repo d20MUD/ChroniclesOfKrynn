@@ -84,6 +84,7 @@ void death_cry(struct char_data *ch);
 void die(struct char_data *ch, struct char_data *killer);
 void free_messages(void);
 int dam_killed_vict(struct char_data *ch, struct char_data *victim);
+bool combat_death_knight_survive_execution(struct char_data *ch, struct char_data *victim, int dam_type);
 void update_pos(struct char_data *victim);
 int attack_roll(struct char_data *ch, struct char_data *victim, int attack_type, int is_touch,
                 int attack_number);
@@ -142,5 +143,7 @@ extern struct char_data *combat_list;
 
 /* Manyshot feat eligibility, including two usable bow arrows. */
 bool manyshot_ready(struct char_data *ch, struct obj_data *weapon);
+
+bool weapon_bypasses_dr(struct obj_data *,struct damage_reduction_type *,struct char_data *,int);
 
 #endif /* _FIGHT_H_*/

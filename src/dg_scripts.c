@@ -29,6 +29,7 @@
 #include "genzon.h" /* for real_zone_by_thing */
 #include "act.h"
 #include "modify.h"
+#include "legendary_techniques.h"
 
 /* Enable this to debug DG script parameter corruption issues */
 /* #define SCRIPT_DEBUG */
@@ -3263,6 +3264,9 @@ int script_driver(struct script_call_args *args)
 
       else
       {
+        /* Commands run by a trigger, including force/at and ordinary combat
+         * commands, retain script provenance through nested native calls. */
+        legendary_script_depth++;
         switch (type)
         {
         case MOB_TRIGGER:
@@ -3276,6 +3280,7 @@ int script_driver(struct script_call_args *args)
           wld_command_interpreter((struct room_data *)go, cmd);
           break;
         }
+        legendary_script_depth--;
         if (dg_owner_purged)
         {
           depth--;

@@ -113,9 +113,13 @@ static room_vnum exterior(long house)
 void housing_capture_location(struct char_data *ch)
 {
   struct home_room *r;
+  room_rnum location;
   if (IS_NPC(ch) || IN_ROOM(ch) == NOWHERE)
     return;
-  r = room_record(GET_ROOM_VNUM(IN_ROOM(ch)));
+  location = IN_ROOM(ch);
+  if (location == 1 && VALID_ROOM_RNUM(GET_WAS_IN(ch)))
+    location = GET_WAS_IN(ch);
+  r = room_record(GET_ROOM_VNUM(location));
   ch->player_specials->housing_house_id = r ? r->house : 0;
   ch->player_specials->housing_room_id = r ? r->id : 0;
   if (r)

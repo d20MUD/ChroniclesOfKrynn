@@ -21,6 +21,11 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
   /home/krynn/code/src/campaign.h \
   /home/krynn/code/src/conf.h \
   /home/krynn/code/src/db.h \
+  /home/krynn/code/src/epic_destiny.h \
+  /home/krynn/code/src/epic_destiny_earnings.h \
+  /home/krynn/code/src/epic_destiny_feats.h \
+  /home/krynn/code/src/epic_destiny_persistence.h \
+  /home/krynn/code/src/epic_destiny_undead.h \
   /home/krynn/code/src/helpers.h \
   /home/krynn/code/src/lists.h \
   /home/krynn/code/src/mud_options.h \
@@ -44,6 +49,7 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
   /usr/include/linux/errno.h \
   /usr/include/linux/limits.h \
   /usr/include/stdc-predef.h \
+  /usr/include/stdint.h \
   /usr/include/stdio.h \
   /usr/include/stdlib.h \
   /usr/include/string.h \
@@ -74,6 +80,8 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
   /usr/include/x86_64-linux-gnu/bits/pthreadtypes.h \
   /usr/include/x86_64-linux-gnu/bits/select.h \
   /usr/include/x86_64-linux-gnu/bits/stdint-intn.h \
+  /usr/include/x86_64-linux-gnu/bits/stdint-least.h \
+  /usr/include/x86_64-linux-gnu/bits/stdint-uintn.h \
   /usr/include/x86_64-linux-gnu/bits/stdio_lim.h \
   /usr/include/x86_64-linux-gnu/bits/stdlib-float.h \
   /usr/include/x86_64-linux-gnu/bits/struct_mutex.h \
@@ -107,6 +115,7 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
   /usr/include/x86_64-linux-gnu/bits/unistd_ext.h \
   /usr/include/x86_64-linux-gnu/bits/waitflags.h \
   /usr/include/x86_64-linux-gnu/bits/waitstatus.h \
+  /usr/include/x86_64-linux-gnu/bits/wchar.h \
   /usr/include/x86_64-linux-gnu/bits/wordsize.h \
   /usr/include/x86_64-linux-gnu/gnu/stubs-64.h \
   /usr/include/x86_64-linux-gnu/gnu/stubs.h \
@@ -118,6 +127,7 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
   /usr/lib/gcc/x86_64-linux-gnu/15/include/stdarg.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/include/stdbool.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/include/stddef.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/include/stdint.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/include/syslimits.h
 
 
@@ -133,8 +143,6 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
 
 /usr/include/x86_64-linux-gnu/gnu/stubs-64.h:
 
-/usr/include/x86_64-linux-gnu/bits/waitstatus.h:
-
 /usr/include/x86_64-linux-gnu/bits/waitflags.h:
 
 /usr/include/x86_64-linux-gnu/bits/unistd_ext.h:
@@ -144,8 +152,6 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
 /usr/include/x86_64-linux-gnu/sys/cdefs.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_timeval.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/struct_itimerspec.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_FILE.h:
 
@@ -166,6 +172,10 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
 /usr/include/x86_64-linux-gnu/bits/thread-shared-types.h:
 
 /usr/include/x86_64-linux-gnu/bits/struct_rwlock.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdint-least.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdint-intn.h:
 
@@ -189,15 +199,17 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
 
 /usr/include/x86_64-linux-gnu/bits/libc-header-start.h:
 
-/usr/include/alloca.h:
+/usr/include/x86_64-linux-gnu/bits/timesize.h:
 
-/usr/include/x86_64-linux-gnu/bits/types/struct_tm.h:
+/usr/include/x86_64-linux-gnu/bits/getopt_core.h:
 
-/usr/include/x86_64-linux-gnu/bits/types/FILE.h:
+/usr/include/x86_64-linux-gnu/bits/floatn-common.h:
 
-/home/krynn/code/src/sysdep.h:
+/usr/include/x86_64-linux-gnu/sys/select.h:
 
-/home/krynn/code/src/bool.h:
+/usr/include/x86_64-linux-gnu/bits/environments.h:
+
+/usr/include/x86_64-linux-gnu/bits/wchar.h:
 
 /home/krynn/code/src/perfmon.h:
 
@@ -205,13 +217,19 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
 
 /home/krynn/code/src/lists.h:
 
-/usr/include/x86_64-linux-gnu/bits/timesize.h:
+/usr/include/x86_64-linux-gnu/bits/waitstatus.h:
 
-/usr/include/x86_64-linux-gnu/bits/getopt_core.h:
+/home/krynn/code/src/epic_destiny.h:
 
-/home/krynn/code/src/vnums.h:
+/usr/include/stdlib.h:
 
-/usr/include/asm-generic/errno-base.h:
+/home/krynn/code/src/protocol.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/__FILE.h:
+
+/usr/include/linux/limits.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/__locale_t.h:
 
@@ -221,15 +239,45 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
 
 /usr/include/stdio.h:
 
+/home/krynn/code/src/bool.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/struct_tm.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/FILE.h:
+
+/home/krynn/code/src/sysdep.h:
+
+/usr/include/alloca.h:
+
+/home/krynn/code/src/epic_destiny_persistence.h:
+
+/home/krynn/code/src/vnums.h:
+
+/usr/include/asm-generic/errno-base.h:
+
+/home/krynn/code/src/epic_destiny_feats.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/struct_itimerspec.h:
+
+/home/krynn/code/src/epic_destiny_earnings.h:
+
+/usr/include/x86_64-linux-gnu/bits/uintn-identity.h:
+
+/usr/include/ctype.h:
+
+/usr/include/errno.h:
+
 /usr/include/x86_64-linux-gnu/bits/types/cookie_io_functions_t.h:
 
 /usr/include/x86_64-linux-gnu/bits/errno.h:
 
 /lib64/ld-linux-x86-64.so.2:
 
-/home/krynn/code/src/utils.h:
-
 /home/krynn/code/src/mud_options.h:
+
+/usr/include/x86_64-linux-gnu/bits/endianness.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/15/libgcc_s.so:
 
 /usr/lib/gcc/x86_64-linux-gnu/15/crtbeginS.o:
 
@@ -251,31 +299,25 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o: /home/krynn/code/util/asciipass
 
 /usr/lib/x86_64-linux-gnu/libcrypt.so:
 
-/home/krynn/code/src/structs.h:
-
 /usr/include/x86_64-linux-gnu/bits/struct_mutex.h:
 
 /usr/lib/x86_64-linux-gnu/crtn.o:
 
 /usr/lib/x86_64-linux-gnu/libc_nonshared.a:
 
+/usr/include/stdint.h:
+
 /usr/include/x86_64-linux-gnu/bits/types/locale_t.h:
 
 /usr/lib/x86_64-linux-gnu/libc.so:
 
+/usr/include/x86_64-linux-gnu/bits/floatn.h:
+
+/usr/lib/x86_64-linux-gnu/libc.so.6:
+
 CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o:
 
 /usr/include/features.h:
-
-/usr/include/stdlib.h:
-
-/home/krynn/code/src/protocol.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/__FILE.h:
-
-/usr/include/linux/limits.h:
 
 /home/krynn/code/src/campaign.h:
 
@@ -287,17 +329,15 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o:
 
 /usr/lib/gcc/x86_64-linux-gnu/15/libgcc.a:
 
+/home/krynn/code/src/structs.h:
+
+/home/krynn/code/src/utils.h:
+
 /usr/include/asm-generic/errno.h:
 
 /usr/include/assert.h:
 
 /usr/include/crypt.h:
-
-/usr/include/x86_64-linux-gnu/bits/uintn-identity.h:
-
-/usr/include/ctype.h:
-
-/usr/include/errno.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/timer_t.h:
 
@@ -305,25 +345,23 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o:
 
 /usr/include/endian.h:
 
-/usr/lib/gcc/x86_64-linux-gnu/15/libgcc_s.so:
-
-/usr/include/x86_64-linux-gnu/bits/endianness.h:
-
 /usr/lib/gcc/x86_64-linux-gnu/15/include/stdarg.h:
 
 /usr/include/x86_64-linux-gnu/bits/pthreadtypes.h:
 
 /usr/include/limits.h:
 
+/usr/lib/gcc/x86_64-linux-gnu/15/include/stdint.h:
+
 /usr/include/strings.h:
-
-/usr/include/x86_64-linux-gnu/bits/floatn-common.h:
-
-/home/krynn/code/util/asciipasswd.c:
 
 /home/krynn/code/src/conf.h:
 
+/home/krynn/code/util/asciipasswd.c:
+
 /usr/include/time.h:
+
+/home/krynn/code/src/epic_destiny_undead.h:
 
 /usr/include/unistd.h:
 
@@ -341,16 +379,8 @@ CMakeFiles/asciipasswd.dir/util/asciipasswd.c.o:
 
 /usr/include/x86_64-linux-gnu/bits/atomic_wide_counter.h:
 
-/usr/include/x86_64-linux-gnu/sys/select.h:
-
-/usr/include/x86_64-linux-gnu/bits/environments.h:
-
 /usr/include/x86_64-linux-gnu/bits/types/__sigset_t.h:
 
 /usr/include/x86_64-linux-gnu/bits/long-double.h:
 
 /usr/include/x86_64-linux-gnu/bits/byteswap.h:
-
-/usr/lib/x86_64-linux-gnu/libc.so.6:
-
-/usr/include/x86_64-linux-gnu/bits/floatn.h:

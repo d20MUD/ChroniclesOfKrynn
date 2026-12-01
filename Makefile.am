@@ -169,6 +169,29 @@ circle_SOURCES = \
 	src/legendary_earnings.h \
 	src/legendary_transaction.c \
 	src/legendary_transaction.h \
+	src/epic_destiny.c \
+	src/epic_destiny.h \
+	src/epic_destiny_persistence.c \
+	src/epic_destiny_persistence.h \
+	src/epic_destiny_earnings.c \
+	src/epic_destiny_earnings.h \
+	src/epic_destiny_ui.c \
+	src/epic_destiny_ui.h \
+	src/epic_destiny_catalog.c \
+	src/epic_destiny_runtime.c \
+	src/epic_destiny_runtime.h \
+	src/epic_destiny_undead.c \
+	src/epic_destiny_undead.h \
+	src/epic_destiny_effects.c \
+	src/epic_destiny_effects.h \
+	src/epic_destiny_commands.c \
+	src/epic_destiny_commands.h \
+	src/epic_destiny_feats.c \
+	src/epic_destiny_feats.h \
+	src/epic_destiny_mysql.c \
+	src/epic_destiny_mysql.h \
+	src/epic_destiny_player.c \
+	src/epic_destiny_player.h \
 	src/durable_file.c \
 	src/durable_file.h \
 	src/legendary.h \
@@ -546,3 +569,23 @@ EXTRA_DIST += tests/run_religion_pilot.py docs/RELIGION_BUILDER_SETUP.txt \
 	examples/religion_phase2/README.txt examples/religion_phase2/setup.txt \
 	examples/religion_phase2/699.wld examples/religion_phase2/699.mob \
 	examples/religion_phase2/699.qst examples/religion_phase2/699.zon
+
+EXTRA_DIST += tests/epic_destiny.c tests/epic_destiny_player.c tests/run_epic_destiny.py \
+	docs/EPIC_DESTINY_PHASE_1.md docs/EPIC_DESTINY_PHASE_0_SPECIFICATION.md \
+	docs/EPIC_DESTINY_IMPLEMENTATION_PLAN.md docs/EPIC_DESTINY_PROGRESSION_OUTLINE.md
+
+EXTRA_DIST += docs/EPIC_DESTINY_PHASE_2.md sql/20261127_epic_destiny_v001.sql \
+ tests/epic_destiny_mysql.c tests/run_epic_destiny_mysql.py tests/run_epic_destiny_runtime.py \
+ tests/epic_destiny_disabled_stubs.h
+
+EXTRA_DIST += docs/EPIC_DESTINY_PHASE_3.md tests/epic_destiny_effects.c tests/run_epic_destiny_effects.py
+
+EXTRA_DIST += tests/run_epic_destiny_login.py tests/run_epic_destiny_migration_live_fixture.py \
+ tests/epic_destiny_migration_live_fixture.c tests/run_legacy_vampire_summons.py \
+ tests/run_legacy_vampire_expiry_sql.py tests/run_legacy_vampire_pet_loader.py tests/legacy_summon_pet_loader.c
+
+EXTRA_DIST += docs/EPIC_DESTINY_PHASE_7A.md sql/20261128_epic_destiny_phase7a_help.sql \
+ sql/20261201_epic_destiny_respec_help.sql sql/20261201_epic_destiny_archmage_slots.sql sql/20261201_epic_destiny_archmage_release_help.sql sql/20261201_epic_destiny_death_knight_release_help.sql \
+	sql/20261130_epic_destiny_death_knight_help.sql sql/20261130_epic_destiny_paths_help.sql sql/20261130_epic_destiny_archmage_help.sql docs/EPIC_DESTINY_DEATH_KNIGHT.md docs/EPIC_DESTINY_ARCHMAGE.md \
+ tests/epic_destiny_phase7a_checks.h tests/epic_destiny_phase7a_native.c \
+ tests/run_epic_destiny_phase7a_native.py

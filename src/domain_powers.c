@@ -19,6 +19,7 @@
 #include "assign_wpn_armor.h"
 #include "mud_event.h"
 #include "actions.h"
+#include "epic_destiny_effects.h"
 #include "fight.h"
 #include "act.h"
 
@@ -836,7 +837,8 @@ ACMD(do_lightningarc)
       TO_CHAR);
   act("$n shoots an \tBarc of lightning\tn towards you!", FALSE, ch, 0, vict, TO_VICT);
   act("$n shoots an \tBarc of lightning\tn towards $N!", FALSE, ch, 0, vict, TO_NOTVICT);
-  damage(ch, vict, dam, -1, damtype, FALSE);
+  dam = epic_destiny_energy_ability_amount(ch, damtype, dam);
+  epic_destiny_hostile_packet(ch, vict, dam, -1, damtype, FALSE);
 
   if (!IS_NPC(ch))
     start_daily_use_cooldown(ch, FEAT_LIGHTNING_ARC);
@@ -921,7 +923,7 @@ ACMD(do_aciddart)
   act("An \tGacid dart\tn shoots from your fingertips towards $N!", FALSE, ch, 0, vict, TO_CHAR);
   act("$n shoots an \tGacid dart\tn towards you!", FALSE, ch, 0, vict, TO_VICT);
   act("$n shoots an \tGacid dart\tn towards $N!", FALSE, ch, 0, vict, TO_NOTVICT);
-  damage(ch, vict, dam, -1, damtype, FALSE);
+  epic_destiny_hostile_packet(ch, vict, dam, -1, damtype, FALSE);
 
   if (!IS_NPC(ch))
     start_daily_use_cooldown(ch, FEAT_ACID_DART);
@@ -1006,7 +1008,8 @@ ACMD(do_firebolt)
   act("A \tRfire bolt\tn shoots from your fingertips towards $N!", FALSE, ch, 0, vict, TO_CHAR);
   act("$n shoots a1 \tRfire bolt\tn towards you!", FALSE, ch, 0, vict, TO_VICT);
   act("$n shoots a \tRfire bolt\tn towards $N!", FALSE, ch, 0, vict, TO_NOTVICT);
-  damage(ch, vict, dam, -1, damtype, FALSE);
+  dam = epic_destiny_energy_ability_amount(ch, damtype, dam);
+  epic_destiny_hostile_packet(ch, vict, dam, -1, damtype, FALSE);
 
   if (!IS_NPC(ch))
     start_daily_use_cooldown(ch, FEAT_FIRE_BOLT);
@@ -1091,7 +1094,8 @@ ACMD(do_icicle)
   act("An \tWicicle\tn shoots from your fingertips towards $N!", FALSE, ch, 0, vict, TO_CHAR);
   act("$n shoots an \tWicicle\tn towards you!", FALSE, ch, 0, vict, TO_VICT);
   act("$n shoots an \tWicicle\tn towards $N!", FALSE, ch, 0, vict, TO_NOTVICT);
-  damage(ch, vict, dam, -1, damtype, FALSE);
+  dam = epic_destiny_energy_ability_amount(ch, damtype, dam);
+  epic_destiny_hostile_packet(ch, vict, dam, -1, damtype, FALSE);
 
   if (!IS_NPC(ch))
     start_daily_use_cooldown(ch, FEAT_ICICLE);

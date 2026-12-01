@@ -20,6 +20,11 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
   /home/krynn/code/src/campaign.h \
   /home/krynn/code/src/conf.h \
   /home/krynn/code/src/db.h \
+  /home/krynn/code/src/epic_destiny.h \
+  /home/krynn/code/src/epic_destiny_earnings.h \
+  /home/krynn/code/src/epic_destiny_feats.h \
+  /home/krynn/code/src/epic_destiny_persistence.h \
+  /home/krynn/code/src/epic_destiny_undead.h \
   /home/krynn/code/src/helpers.h \
   /home/krynn/code/src/lists.h \
   /home/krynn/code/src/mud_options.h \
@@ -44,6 +49,7 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
   /usr/include/linux/limits.h \
   /usr/include/signal.h \
   /usr/include/stdc-predef.h \
+  /usr/include/stdint.h \
   /usr/include/stdio.h \
   /usr/include/stdlib.h \
   /usr/include/string.h \
@@ -86,6 +92,8 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
   /usr/include/x86_64-linux-gnu/bits/sigthread.h \
   /usr/include/x86_64-linux-gnu/bits/ss_flags.h \
   /usr/include/x86_64-linux-gnu/bits/stdint-intn.h \
+  /usr/include/x86_64-linux-gnu/bits/stdint-least.h \
+  /usr/include/x86_64-linux-gnu/bits/stdint-uintn.h \
   /usr/include/x86_64-linux-gnu/bits/stdio_lim.h \
   /usr/include/x86_64-linux-gnu/bits/stdlib-float.h \
   /usr/include/x86_64-linux-gnu/bits/struct_mutex.h \
@@ -126,6 +134,7 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
   /usr/include/x86_64-linux-gnu/bits/unistd_ext.h \
   /usr/include/x86_64-linux-gnu/bits/waitflags.h \
   /usr/include/x86_64-linux-gnu/bits/waitstatus.h \
+  /usr/include/x86_64-linux-gnu/bits/wchar.h \
   /usr/include/x86_64-linux-gnu/bits/wordsize.h \
   /usr/include/x86_64-linux-gnu/gnu/stubs-64.h \
   /usr/include/x86_64-linux-gnu/gnu/stubs.h \
@@ -138,10 +147,13 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
   /usr/lib/gcc/x86_64-linux-gnu/15/include/stdarg.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/include/stdbool.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/include/stddef.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/include/stdint.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/include/syslimits.h
 
 
 /usr/lib/gcc/x86_64-linux-gnu/15/include/syslimits.h:
+
+/usr/lib/gcc/x86_64-linux-gnu/15/include/stdint.h:
 
 /usr/lib/gcc/x86_64-linux-gnu/15/include/stddef.h:
 
@@ -157,7 +169,13 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
 
 /usr/include/x86_64-linux-gnu/sys/cdefs.h:
 
-/usr/lib/x86_64-linux-gnu/libc.so.6:
+/usr/include/x86_64-linux-gnu/bits/wordsize.h:
+
+/usr/include/x86_64-linux-gnu/bits/waitstatus.h:
+
+/usr/include/x86_64-linux-gnu/bits/waitflags.h:
+
+/usr/include/x86_64-linux-gnu/bits/typesizes.h:
 
 /usr/include/x86_64-linux-gnu/bits/byteswap.h:
 
@@ -165,17 +183,13 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
 
 /usr/include/x86_64-linux-gnu/bits/types/__sigset_t.h:
 
-/usr/include/x86_64-linux-gnu/bits/environments.h:
-
-/usr/include/x86_64-linux-gnu/bits/atomic_wide_counter.h:
-
 /usr/include/string.h:
 
 /usr/lib/x86_64-linux-gnu/libgcc_s.so.1:
 
-/usr/include/x86_64-linux-gnu/sys/select.h:
+/usr/include/x86_64-linux-gnu/bits/atomic_wide_counter.h:
 
-/usr/include/unistd.h:
+/home/krynn/code/src/epic_destiny_undead.h:
 
 /usr/include/time.h:
 
@@ -183,23 +197,13 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
 
 /usr/include/x86_64-linux-gnu/bits/signum-arch.h:
 
-/usr/include/x86_64-linux-gnu/bits/floatn-common.h:
-
 /usr/include/limits.h:
 
 /usr/include/x86_64-linux-gnu/bits/pthreadtypes.h:
 
 /usr/include/features.h:
 
-/usr/include/x86_64-linux-gnu/bits/endianness.h:
-
-/usr/lib/gcc/x86_64-linux-gnu/15/libgcc_s.so:
-
-/usr/include/endian.h:
-
 /home/krynn/code/src/db.h:
-
-/usr/include/ctype.h:
 
 /usr/include/crypt.h:
 
@@ -207,23 +211,17 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
 
 /usr/include/asm-generic/errno.h:
 
+/usr/include/asm-generic/errno-base.h:
+
+/home/krynn/code/src/epic_destiny_persistence.h:
+
 /usr/lib/gcc/x86_64-linux-gnu/15/libgcc.a:
 
 /usr/include/features-time64.h:
 
 /home/krynn/code/src/campaign.h:
 
-/usr/include/x86_64-linux-gnu/bits/posix2_lim.h:
-
-/usr/include/linux/limits.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/__FILE.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
-
-/home/krynn/code/src/protocol.h:
-
-/usr/include/stdlib.h:
+/usr/lib/x86_64-linux-gnu/libc.so.6:
 
 /usr/lib/x86_64-linux-gnu/libc.so:
 
@@ -233,6 +231,10 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
 
 /usr/include/x86_64-linux-gnu/bits/types/locale_t.h:
 
+/usr/include/x86_64-linux-gnu/bits/unistd_ext.h:
+
+/usr/lib/x86_64-linux-gnu/libc_nonshared.a:
+
 /usr/lib/x86_64-linux-gnu/crtn.o:
 
 /usr/include/x86_64-linux-gnu/bits/struct_mutex.h:
@@ -241,13 +243,11 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
 
 /usr/lib/gcc/x86_64-linux-gnu/15/crtendS.o:
 
-/usr/include/x86_64-linux-gnu/bits/wordsize.h:
-
 /usr/include/stdc-predef.h:
 
-/usr/include/x86_64-linux-gnu/bits/ss_flags.h:
-
 /usr/include/x86_64-linux-gnu/bits/uintn-identity.h:
+
+/usr/include/x86_64-linux-gnu/bits/ss_flags.h:
 
 /usr/include/x86_64-linux-gnu/bits/stdlib-float.h:
 
@@ -263,11 +263,43 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
 
 /usr/lib/gcc/x86_64-linux-gnu/15/crtbeginS.o:
 
+/usr/lib/gcc/x86_64-linux-gnu/15/libgcc_s.so:
+
+/usr/include/x86_64-linux-gnu/bits/endianness.h:
+
+/home/krynn/code/src/vnums.h:
+
+/home/krynn/code/src/mud_options.h:
+
 /usr/include/x86_64-linux-gnu/bits/types/timer_t.h:
 
 /usr/include/x86_64-linux-gnu/bits/signum-generic.h:
 
 /usr/include/x86_64-linux-gnu/bits/errno.h:
+
+/usr/include/ctype.h:
+
+/usr/include/endian.h:
+
+/home/krynn/code/src/epic_destiny_earnings.h:
+
+/usr/include/x86_64-linux-gnu/bits/floatn.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/struct_itimerspec.h:
+
+/home/krynn/code/src/epic_destiny_feats.h:
+
+/usr/include/alloca.h:
+
+/usr/include/x86_64-linux-gnu/gnu/stubs-64.h:
+
+/home/krynn/code/src/sysdep.h:
+
+/usr/include/x86_64-linux-gnu/bits/types/struct_tm.h:
+
+/home/krynn/code/src/bool.h:
+
+/usr/include/x86_64-linux-gnu/bits/siginfo-consts.h:
 
 /usr/include/stdio.h:
 
@@ -275,15 +307,35 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
 
 /usr/include/x86_64-linux-gnu/bits/types/__locale_t.h:
 
-/usr/include/asm-generic/errno-base.h:
+/usr/include/x86_64-linux-gnu/bits/posix2_lim.h:
 
-/home/krynn/code/src/mud_options.h:
+/usr/include/stdint.h:
 
-/home/krynn/code/src/vnums.h:
+/usr/include/linux/limits.h:
 
-/usr/include/x86_64-linux-gnu/bits/getopt_core.h:
+/usr/include/x86_64-linux-gnu/bits/types/__FILE.h:
 
-/usr/include/x86_64-linux-gnu/bits/timesize.h:
+/usr/include/x86_64-linux-gnu/bits/types/clock_t.h:
+
+/home/krynn/code/src/protocol.h:
+
+/usr/include/stdlib.h:
+
+/usr/include/x86_64-linux-gnu/gnu/stubs.h:
+
+/usr/include/x86_64-linux-gnu/bits/endian.h:
+
+/home/krynn/code/src/epic_destiny.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdio_lim.h:
+
+CMakeFiles/autowiz.dir/util/autowiz.c.o:
+
+/usr/include/x86_64-linux-gnu/bits/types/FILE.h:
+
+/usr/include/signal.h:
+
+/usr/include/x86_64-linux-gnu/bits/environments.h:
 
 /home/krynn/code/src/lists.h:
 
@@ -295,23 +347,15 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o: /home/krynn/code/util/autowiz.c \
 
 /home/krynn/code/src/perfmon.h:
 
-/home/krynn/code/src/bool.h:
+/usr/include/x86_64-linux-gnu/bits/floatn-common.h:
 
-/usr/include/x86_64-linux-gnu/bits/siginfo-consts.h:
+/usr/include/x86_64-linux-gnu/bits/getopt_core.h:
 
-/usr/include/signal.h:
-
-/usr/include/x86_64-linux-gnu/bits/stdio_lim.h:
-
-CMakeFiles/autowiz.dir/util/autowiz.c.o:
-
-/usr/include/x86_64-linux-gnu/bits/types/FILE.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/struct_tm.h:
-
-/usr/include/alloca.h:
+/usr/include/x86_64-linux-gnu/bits/timesize.h:
 
 /usr/include/x86_64-linux-gnu/bits/libc-header-start.h:
+
+/usr/include/x86_64-linux-gnu/bits/wchar.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/cookie_io_functions_t.h:
 
@@ -351,6 +395,14 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o:
 
 /usr/include/x86_64-linux-gnu/bits/stdint-intn.h:
 
+/usr/include/x86_64-linux-gnu/bits/stdint-least.h:
+
+/usr/include/x86_64-linux-gnu/sys/select.h:
+
+/usr/include/unistd.h:
+
+/usr/include/x86_64-linux-gnu/bits/stdint-uintn.h:
+
 /usr/include/strings.h:
 
 /usr/include/x86_64-linux-gnu/bits/struct_rwlock.h:
@@ -387,30 +439,8 @@ CMakeFiles/autowiz.dir/util/autowiz.c.o:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_FILE.h:
 
-/usr/include/x86_64-linux-gnu/bits/floatn.h:
-
-/usr/include/x86_64-linux-gnu/bits/types/struct_itimerspec.h:
-
 /usr/include/x86_64-linux-gnu/bits/types/struct_sigstack.h:
 
 /usr/include/x86_64-linux-gnu/asm/errno.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct_timeval.h:
-
-/usr/include/x86_64-linux-gnu/bits/typesizes.h:
-
-/usr/lib/x86_64-linux-gnu/libc_nonshared.a:
-
-/usr/include/x86_64-linux-gnu/bits/unistd_ext.h:
-
-/usr/include/x86_64-linux-gnu/bits/waitflags.h:
-
-/usr/include/x86_64-linux-gnu/bits/waitstatus.h:
-
-/home/krynn/code/src/sysdep.h:
-
-/usr/include/x86_64-linux-gnu/gnu/stubs-64.h:
-
-/usr/include/x86_64-linux-gnu/bits/endian.h:
-
-/usr/include/x86_64-linux-gnu/gnu/stubs.h:

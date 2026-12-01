@@ -17,6 +17,7 @@
 #include "epic_feats2.h"
 #include "epic_feats.h"
 #include "epic_magic.h"
+#include "epic_destiny_effects.h"
 #include "interpreter.h"
 #include "spells.h"
 #include "handler.h"
@@ -1203,6 +1204,10 @@ SAVING_WILL here...  */
   }
 
   if(casttype==CAST_SPELL && caster->epic_spell_depth==1) caster->epic_cast_dispatched=TRUE;
+  /* A hostile spell breaks Trickster invisibility even when it is resisted,
+   * reflected, or has no damage packet. Rejected casts do not break it. */
+  if((SINFO.violent || IS_SET(routines,MAG_DAMAGE)) && cvict!=caster)
+    epic_destiny_break_invisibility(caster);
 
   /* spell turning */
   if (cvict && casttype != CAST_DEVICE)
@@ -6803,6 +6808,8 @@ void mag_assign_spells(void)
          "Your celestial conviction effect fades.", 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_BLOODLINE_SUMMON_WARD, "bloodline summon ward", 0, 0, 0, POS_FIGHTING, TAR_IGNORE, FALSE, 0,
          "Your bloodline summon ward effect fades.", 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_EPIC_DESTINY, "epic destiny", 0, 0, 0, POS_FIGHTING, TAR_IGNORE, FALSE, 0,
+         "Your destiny effect fades.", 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_EPIC_EIDOLON_WARD, "epic eidolon ward", 0, 0, 0, POS_FIGHTING, TAR_IGNORE, FALSE, 0,
          "Your epic eidolon ward fades.", 1, 1, ABJURATION, FALSE);
   spello(AFFECT_ABYSSAL_SUMMON_BOOST, "abyssal summon boost", 0, 0, 0, POS_FIGHTING, TAR_IGNORE, FALSE, 0,

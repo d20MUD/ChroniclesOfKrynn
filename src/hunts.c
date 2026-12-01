@@ -8,6 +8,7 @@
 #include <limits.h>
 
 #include "conf.h"
+#include "epic_destiny_runtime.h"
 #include "account.h"
 #include "sysdep.h"
 #include "structs.h"
@@ -1321,6 +1322,7 @@ void drop_hunt_mob_rewards(struct char_data *ch, struct char_data *hunt_mob)
     }
   }
 
+  epic_destiny_hunt_complete(ch,hunt_mob);
   struct char_data *tch = NULL;
   struct char_data *master = NULL;
 

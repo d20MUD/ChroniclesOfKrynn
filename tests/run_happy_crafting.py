@@ -192,7 +192,7 @@ int main(void) {
 with tempfile.TemporaryDirectory(prefix='happy-crafting-') as tmp:
     path=Path(tmp)/'check.c'; path.write_text(headers+stubs+code+checks)
     binary=Path(tmp)/'check'
-    subprocess.run([os.environ.get('CC','cc'),'-std=gnu99','-Wall','-Wextra','-Wno-unused-parameter',
+    subprocess.run([os.environ.get('CC','cc'),'-include',str(root/'tests/epic_destiny_disabled_stubs.h'),'-std=gnu99','-Wall','-Wextra','-Wno-unused-parameter',
         '-I'+str(root/'src'),str(path),'-o',str(binary)],check=True)
     subprocess.run([str(binary)],check=True)
 print('Happy crafting: single XP bonus, refining/harvesting/butchering yields, criticals/talents, mote grade on depletion, rounding and happy-hour cleanup passed.')

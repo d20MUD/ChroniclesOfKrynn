@@ -1678,7 +1678,9 @@ void reconcile_alter_self(struct char_data *ch);
         ? 1                                                                                        \
         : 0))
 #define CAN_STUDY_SKILLS(ch) (GET_LEVELUP_SKILL_POINTS(ch))
-#define CAN_STUDY_BOOSTS(ch) (GET_LEVELUP_BOOSTS(ch) > 0)
+#define CAN_STUDY_BOOSTS(ch) (GET_LEVELUP_BOOSTS(ch) > 0 || GET_LEVELUP_BOOST_STATS(ch, 0) || \
+    GET_LEVELUP_BOOST_STATS(ch, 1) || GET_LEVELUP_BOOST_STATS(ch, 2) || \
+    GET_LEVELUP_BOOST_STATS(ch, 3) || GET_LEVELUP_BOOST_STATS(ch, 4) || GET_LEVELUP_BOOST_STATS(ch, 5))
 #define HAS_SET_STATS_STUDY(ch) (ch->player_specials->saved.have_stats_been_set_study)
 
 #define CAN_SET_STATS(ch) (GET_LEVEL(ch) <= 1)
@@ -2376,7 +2378,7 @@ char *object_short_description(const struct obj_data *obj);
 #define IS_HALF_TROLL(ch) (!IS_NPC(ch) && (GET_RACE(ch) == RACE_HALF_TROLL))
 #define IS_CRYSTAL_DWARF(ch) (!IS_NPC(ch) && (GET_RACE(ch) == RACE_CRYSTAL_DWARF))
 #define IS_TRELUX(ch) (!IS_NPC(ch) && (GET_RACE(ch) == RACE_TRELUX))
-#define IS_LICH(ch) (!IS_NPC(ch) && (GET_RACE(ch) == RACE_LICH))
+#define IS_LICH(ch) ((!IS_NPC(ch) && GET_RACE(ch)==RACE_LICH) || epic_destiny_undead_level(ch,DESTINY_LICH)>0)
 #define IS_HALFLING(ch)                                                                            \
   (!IS_NPC(ch) && (GET_RACE(ch) == RACE_HALFLING || GET_RACE(ch) == RACE_STOUT_HALFLING))
 #define IS_H_ELF(ch) (!IS_NPC(ch) && (GET_RACE(ch) == RACE_H_ELF || GET_RACE(ch) == RACE_HALF_DROW))
@@ -2446,6 +2448,7 @@ char *object_short_description(const struct obj_data *obj);
    (!IS_NPC(ch) && IS_MORPHED(ch) == RACE_TYPE_ANIMAL))
 #define IS_UNDEAD(ch)                                                                              \
   ((IS_NPC(ch) && GET_RACE(ch) == RACE_TYPE_UNDEAD) || IS_LICH(ch) || IS_VAMPIRE(ch) ||            \
+   epic_destiny_death_knight_identity(ch) ||                                                         \
    (!IS_NPC(ch) && IS_MORPHED(ch) == RACE_TYPE_UNDEAD) ||                                          \
    HAS_EVOLUTION(ch, EVOLUTION_UNDEAD_APPEARANCE))
 #define IS_ELEMENTAL(ch)                                                                           \
@@ -2476,13 +2479,15 @@ char *object_short_description(const struct obj_data *obj);
     GET_RACE(ch) == DL_RACE_AURAK_DRACONIAN))
 #define IS_LIVING(ch) (!IS_UNDEAD(ch) && !IS_CONSTRUCT(ch))
 #define IS_VAMPIRE(ch)                                                                             \
-  ((!IS_NPC(ch) && GET_RACE(ch) == RACE_VAMPIRE) ||                                                \
+  ((!IS_NPC(ch) && GET_RACE(ch) == RACE_VAMPIRE) ||                                           \
+   epic_destiny_undead_level(ch,DESTINY_VAMPIRE)>0 ||                                          \
    (IS_NPC(ch) &&                                                                                  \
     (GET_SUBRACE(ch, 0) == SUBRACE_VAMPIRE || GET_SUBRACE(ch, 1) == SUBRACE_VAMPIRE ||             \
      GET_SUBRACE(ch, 2) == SUBRACE_VAMPIRE)))
 
 #define IS_POWERFUL_BEING(ch) ((ch && IS_NPC(ch) && GET_LEVEL(ch) >= LVL_IMMORT))
 
+void set_vampire_spawn_feats(struct char_data *mob);
 bool can_blood_drain_target(struct char_data *ch, struct char_data *vict);
 #define IN_SUNLIGHT(ch) (is_room_in_sunlight(IN_ROOM(ch)))
 #define IN_MOVING_WATER(ch) (IN_ROOM(ch) != NOWHERE && world[IN_ROOM(ch)].sector_type == SECT_RIVER)
@@ -3135,6 +3140,8 @@ bool has_reach(struct char_data *ch);
 
 #define GET_NSUPPLY_NUM_MADE(ch) (ch->player_specials->saved.new_supply_num_made)
 #define GET_NSUPPLY_COOLDOWN(ch) (ch->player_specials->saved.new_supply_cooldown)
+
+#include "epic_destiny_undead.h"
 
 #endif /* _UTILS_H_ */
 

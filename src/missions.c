@@ -1,5 +1,6 @@
 /* Faction Mission System Designed by Gicker aka Stephen Squires */
 
+#include "epic_destiny_runtime.h"
 #include "conf.h"
 #include "account.h"
 #include "sysdep.h"
@@ -240,6 +241,7 @@ SPECIAL(faction_mission)
   mDet = MAX(1, i - 1);
 
   GET_CURRENT_MISSION(ch) = mDet;
+  epic_destiny_mission_begin(ch);
   GET_MISSION_FACTION(ch) = faction;
   GET_MISSION_DIFFICULTY(ch) = difficulty;
   GET_MISSION_STANDING(ch) = get_mission_reward(ch, MISSION_STANDING);
@@ -894,6 +896,7 @@ void apply_mission_rewards(char_data *ch)
 
   // bug fix.  After doing one mission can't complete any others.
   //    GET_MISSION_COMPLETE(ch) = true;
+  epic_destiny_mission_complete(ch,GET_CURRENT_MISSION(ch),GET_MISSION_DIFFICULTY(ch));
   clear_mission(ch);
 }
 

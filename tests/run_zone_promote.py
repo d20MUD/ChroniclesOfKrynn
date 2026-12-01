@@ -113,6 +113,40 @@ class PromotionTests(unittest.TestCase):
             self.assertEqual((folder / record['backup']).read_bytes(), self.before[name][0])
             self.assertIsNone(record['after'])
 
+    def test_unindexed_empty_quest_placeholder_is_ignored_and_live_orphan_preserved(self):
+        (self.build / 'qst/7.qst').write_bytes(b'$~\n')
+        (self.build / 'qst/index').write_text('1.qst\n99.qst\n$\n')
+        (self.live / 'qst/index').write_text('1.qst\n99.qst\n$\n')
+        orphan = b'#700\nunindexed live content\n$~\n'
+        (self.live / 'qst/7.qst').write_bytes(orphan)
+        preview = self.run_promotion(dry_run=True)
+        self.assertNotIn('qst/7.qst', preview['changes'])
+        self.run_promotion()
+        self.assertEqual((self.live / 'qst/7.qst').read_bytes(), orphan)
+        self.assertNotIn('7.qst', (self.live / 'qst/index').read_text())
+
+    def test_unindexed_empty_placeholder_removes_indexed_live_quest_with_backup(self):
+        (self.build / 'qst/7.qst').write_bytes(b'  $~\n')
+        (self.build / 'qst/index').write_text('1.qst\n99.qst\n$\n')
+        result = self.run_promotion()
+        folder, manifest = self.receipt(result)
+        self.assertFalse((self.live / 'qst/7.qst').exists())
+        self.assertNotIn('7.qst', (self.live / 'qst/index').read_text())
+        self.assertEqual((folder / manifest['files']['qst/7.qst']['backup']).read_bytes(),
+                         self.before['qst/7.qst'][0])
+
+    def test_unindexed_nonempty_optional_file_still_fails_closed(self):
+        (self.build / 'qst/index').write_text('1.qst\n99.qst\n$\n')
+        with self.assertRaisesRegex(promoter.PromotionError, 'Build qst/index disagrees'):
+            self.run_promotion(dry_run=True)
+        self.assertEqual(self.snapshot(self.live), self.before)
+
+    def test_indexed_empty_optional_file_remains_indexed_and_is_promoted(self):
+        (self.build / 'qst/7.qst').write_bytes(b'$~\n')
+        self.run_promotion()
+        self.assertEqual((self.live / 'qst/7.qst').read_bytes(), b'$~\n')
+        self.assertIn('7.qst', (self.live / 'qst/index').read_text())
+
     def test_backup_failure_never_replaces_live(self):
         original = promoter.backup_file
         calls = 0

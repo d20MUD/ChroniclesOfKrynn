@@ -124,6 +124,7 @@ int *cmd_sort_info = NULL;
 
 struct command_info *complete_cmd_info;
 
+ACMD_DECL(do_destiny);
 ACMD_DECL(do_reboot);
 ACMD_DECL(do_relock);
 
@@ -3621,6 +3622,7 @@ cpp_extern const struct command_info cmd_info[] = {
     {"reforge", "reforge", POS_STANDING, do_reforge_new, 1, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
     {"relay", "relay", POS_RECLINING, do_relay, 1, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
     {"reload", "reload", POS_FIGHTING, do_reload, 1, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
+    {"destiny", "destiny", POS_DEAD, do_destiny, 0, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
     {"reloadimm", "reloadimm", POS_DEAD, do_reboot, LVL_IMPL, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
     {"relock", "relock", POS_DEAD, do_relock, LVL_IMPL, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
     {"recite",
@@ -5004,6 +5006,7 @@ cpp_extern const struct command_info cmd_info[] = {
      {6, 6},
      NULL},
     {"vnum", "vnum", POS_DEAD, do_vnum, LVL_IMMORT, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"vnumreview", "vnumreview", POS_DEAD, do_vnumreview, LVL_IMMORT, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
     {"voidstrike",
      "voidstrike",
      POS_STANDING,
@@ -6714,7 +6717,6 @@ int enter_player_game(struct descriptor_data *d)
   int needs_save = FALSE;
   int perk_points_granted = 0;
   long int minimum_exp = 0;
-  char char_title[MAX_TITLE_LENGTH];
 
   reset_char(d->character);
 
@@ -6893,34 +6895,12 @@ int enter_player_game(struct descriptor_data *d)
     GET_DEITY(d->character) = 0;
 #endif
 
-  // We want to make sure their title follows the 'new' format.
-  // It must contain the character's name when available.
-  {
-    const char *ch_name = GET_NAME(d->character);
-
-    if (GET_TITLE(d->character) == NULL)
-    {
-      if (ch_name && *ch_name)
-      {
-        snprintf(char_title, sizeof(char_title), "%s", ch_name);
-        set_title(d->character, char_title);
-      }
-      else
-      {
-        set_title(d->character, NULL);
-      }
-    }
-    else if (ch_name && *ch_name)
-    {
-      if (!strstr(GET_TITLE(d->character), ch_name))
-      {
-        snprintf(char_title, sizeof(char_title), "%s %s", ch_name, GET_TITLE(d->character));
-        set_title(d->character, char_title);
-      }
-    }
-  }
-  if (GET_IMM_TITLE(d->character) == NULL && GET_LEVEL(d->character) >= LVL_IMMORT)
-    GET_IMM_TITLE(d->character) = strdup(admin_level_names[GET_LEVEL(d->character) - LVL_IMMORT]);
+  /* Legacy characters may have no title; never rewrite an existing one. */
+  if (!GET_TITLE(d->character))
+    set_title(d->character, GET_NAME(d->character) && *GET_NAME(d->character)
+                              ? GET_NAME(d->character) : NULL);
+  if (ensure_default_imm_title(d->character))
+    needs_save = TRUE;
 
 
   if (GET_REGION(d->character) < REGION_NONE || GET_REGION(d->character) >= NUM_REGIONS ||
@@ -7207,7 +7187,7 @@ void web_creation_finish(struct descriptor_data *d, struct output_capture *captu
       for (pos = 0; pos < NUM_EXTENDED_RACES; pos++)
       {
         i = race_sort_info[pos];
-        if (race_list[i].is_pc && (!is_locked_race(i) || has_unlocked_race(d->character,i)))
+        if (i!=RACE_LICH && i!=RACE_VAMPIRE && race_list[i].is_pc && (!is_locked_race(i) || has_unlocked_race(d->character,i)))
           creation_choice(choices,race_list[i].name,race_list[i].type,race_list[i].descrip);
       }
       break;
@@ -8313,7 +8293,7 @@ void nanny(struct descriptor_data *d, char *arg)
     write_to_output(d, "Races of Faerun\r\n\r\n");
     for (i = 0; i < NUM_EXTENDED_PC_RACES; i++)
     {
-      if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc)
+      if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc && i!=RACE_LICH && i!=RACE_VAMPIRE)
         write_to_output(d, "%s\r\n", race_list[i].type);
     }
 #elif defined(CAMPAIGN_DL)
@@ -8322,14 +8302,14 @@ void nanny(struct descriptor_data *d, char *arg)
     for (sortpos = 0; sortpos < NUM_EXTENDED_RACES; sortpos++)
     {
       i = race_sort_info[sortpos];
-      if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc)
+      if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc && i!=RACE_LICH && i!=RACE_VAMPIRE)
         write_to_output(d, "%s\r\n", race_list[i].type);
     }
 #else
     write_to_output(d, "Races of Luminari\r\n\r\n");
     for (i = 0; i < NUM_RACES; i++)
     {
-      if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc)
+      if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc && i!=RACE_LICH && i!=RACE_VAMPIRE)
         write_to_output(d, "%s\r\n", race_list[i].type);
     }
 #endif
@@ -8344,6 +8324,9 @@ void nanny(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "\r\nThat's not a race.\r\nRace: ");
       return;
+    }
+    else if(load_result==RACE_LICH || load_result==RACE_VAMPIRE) {
+      write_to_output(d,"Lich and Vampire are epic destinies available at level 30. Choose a base race such as human.\r\nRace: ");return;
     }
     else if (is_locked_race(load_result) && !has_unlocked_race(d->character, load_result))
     {
@@ -8551,6 +8534,9 @@ void nanny(struct descriptor_data *d, char *arg)
     break;
 
   case CON_QRACE_HELP:
+    if(GET_REAL_RACE(d->character)==RACE_LICH || GET_REAL_RACE(d->character)==RACE_VAMPIRE) {
+      write_to_output(d,"Choose a base race; Lich and Vampire are epic destinies.\r\nRace: ");STATE(d)=CON_QRACE;return;
+    }
 
     if (UPPER(*arg) == 'Y')
       write_to_output(d, "\r\nRace Confirmed!\r\n");
@@ -8574,7 +8560,7 @@ void nanny(struct descriptor_data *d, char *arg)
       write_to_output(d, "Races of Faerun\r\n\r\n");
       for (i = 0; i < NUM_EXTENDED_PC_RACES; i++)
       {
-        if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc)
+        if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc && i!=RACE_LICH && i!=RACE_VAMPIRE)
           write_to_output(d, "%s\r\n", race_list[i].type);
       }
 #elif defined(CAMPAIGN_DL)
@@ -8582,14 +8568,14 @@ void nanny(struct descriptor_data *d, char *arg)
       for (sortpos = 0; sortpos < NUM_EXTENDED_RACES; sortpos++)
       {
         i = race_sort_info[sortpos];
-        if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc)
+        if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc && i!=RACE_LICH && i!=RACE_VAMPIRE)
           write_to_output(d, "%s\r\n", race_list[i].type);
       }
 #else
       write_to_output(d, "Races of Luminari\r\n\r\n");
       for (i = 0; i < NUM_RACES; i++)
       {
-        if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc)
+        if ((!is_locked_race(i) || has_unlocked_race(d->character, i)) && race_list[i].is_pc && i!=RACE_LICH && i!=RACE_VAMPIRE)
           write_to_output(d, "%s\r\n", race_list[i].type);
       }
 #endif
@@ -9307,6 +9293,19 @@ void nanny(struct descriptor_data *d, char *arg)
     break;
 
   case CON_RMOTD: /* read CR after printing motd   */
+    {
+      int migration = epic_destiny_migrate_login(d->character);
+      if (migration < 0) {
+        log("SYSERR: Undead destiny conversion requires recovery for %s", GET_NAME(d->character));
+        write_to_output(d, "Your undead destiny conversion could not be completed safely. Please contact staff.\r\n");
+        STATE(d) = CON_CLOSE;
+        break;
+      }
+      if (migration == 1)
+        write_to_output(d, "Your former lich or vampire race is now human. Its racial feat ranks have been removed, and you have received the matching epic destiny at rank 3 (42,000 destiny XP). You also received two ability score boosts to spend in study.\r\n");
+      else if (migration == 2)
+        write_to_output(d, "Your earlier undead destiny conversion now grants you two ability score boosts to spend in study.\r\n");
+    }
     write_to_output(d, "%s", CONFIG_MENU);
     if (IS_HAPPYHOUR > 0)
     {

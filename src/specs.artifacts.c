@@ -2338,13 +2338,8 @@ int Doombringer(P_obj obj, P_char ch, int cmd, char *arg)
         if (GET_ALIGNMENT(target) > 350)
         {
           act("&+rYou feel utterly drained of all energy, as the expenditure of strength needed\n"
-              "&+rto summon annhilation is beyond reckoning. You succumb to exhaustion and feel\n"
-              "&+rsomehow darker for the entire experience..",
+              "&+rto summon annhilation is beyond reckoning. You succumb to exhaustion..",
               FALSE, ch, obj, 0, TO_CHAR);
-          if (GET_ALIGNMENT(ch) < -975)
-            GET_ALIGNMENT(ch) = -1000;
-          else
-            GET_ALIGNMENT(ch) = (GET_ALIGNMENT(ch) - 25);
         }
         else
         {
@@ -2529,13 +2524,6 @@ int Doombringer(P_obj obj, P_char ch, int cmd, char *arg)
         }
 
         /* The Hitch ;) */
-        if (GET_ALIGNMENT(target) > 350)
-        {
-          if (GET_ALIGNMENT(ch) < -999)
-            GET_ALIGNMENT(ch) = -1000;
-          else
-            GET_ALIGNMENT(ch) = (GET_ALIGNMENT(ch) - 1);
-        }
 
         SET_BIT(obj->value[0], DOOMY_SPAZ);
         AddEvent(EVENT_OBJ_TIMER, (PULSE_HOUR / 3), TRUE, obj, DoombringerZ);

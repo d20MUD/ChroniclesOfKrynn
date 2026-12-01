@@ -10,6 +10,7 @@
 
 #include "conf.h"
 #include "sysdep.h"
+#include "epic_destiny_effects.h"
 #include "legendary_equipment.h"
 #include "structs.h"
 #include "religion.h"
@@ -4397,7 +4398,8 @@ EVENTFUNC(event_spiritual_weapon)
 
   if (attack_roll >= ac)
   {
-    damage(ch, victim, dam, SPELL_SPIRITUAL_WEAPON, DAM_BLUDGEON, FALSE);
+    if (epic_destiny_hostile_packet(ch, victim, dam, SPELL_SPIRITUAL_WEAPON, DAM_BLUDGEON, FALSE) < 0)
+      return 0;
   }
   else
   {
@@ -4506,7 +4508,8 @@ EVENTFUNC(event_dancing_weapon)
 
   if (attack_roll >= ac)
   {
-    damage(ch, victim, dam, SPELL_DANCING_WEAPON, DAM_BLUDGEON, FALSE);
+    if (epic_destiny_hostile_packet(ch, victim, dam, SPELL_DANCING_WEAPON, DAM_BLUDGEON, FALSE) < 0)
+      return 0;
   }
   else
   {
@@ -4588,7 +4591,8 @@ EVENTFUNC(event_holy_javelin)
   if (level < 1)
     level = 15; /* so lame */
 
-  damage(ch, victim, dice(1, 6), SPELL_HOLY_JAVELIN, DAM_HOLY, FALSE);
+  if (epic_destiny_hostile_packet(ch, victim, dice(1, 6), SPELL_HOLY_JAVELIN, DAM_HOLY, FALSE) < 0)
+    return 0;
 
   update_pos(victim);
   return 0;

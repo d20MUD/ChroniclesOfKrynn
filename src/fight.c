@@ -11,6 +11,7 @@
 #define __FIGHT_C__
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
 #include "account.h"
 #include "sysdep.h"
 #include "legendary_effects.h"
@@ -24,6 +25,7 @@
 #include "class_improvements.h"
 #include "clan_enchant.h"
 #include "clan_sources.h"
+#include "epic_destiny_runtime.h"
 #include "utils.h"
 #include "epic_feats3.h"
 #include "epic_feats2.h"
@@ -1165,6 +1167,7 @@ void perform_flee_direction(struct char_data *ch, int direction)
    the forced variable is just used for greater invis */
 void appear(struct char_data *ch, bool forced)
 {
+  epic_destiny_break_invisibility(ch);
   if (affected_by_spell(ch, SPELL_INVISIBLE))
     affect_from_char(ch, SPELL_INVISIBLE);
 
@@ -2287,6 +2290,9 @@ static int compute_armor_class_with_decoy(struct char_data *attacker, struct cha
   if (final_batch_fervor(ch, FERVOR_DEFENSE) && has_dex_bonus_to_ac(attacker, ch))
     bonuses[BONUS_TYPE_DODGE] += 2;
 
+  for(i=0;i<NUM_BONUS_TYPES;++i)
+    bonuses[i]=epic_destiny_merge_ac(ch,i,bonuses[i],has_dex_bonus_to_ac(attacker,ch));
+
   /* Add up all the bonuses */
   if (is_touch)
   { /* don't include armor, natural armor, shield */
@@ -3036,6 +3042,11 @@ static void make_corpse(struct char_data *ch, struct char_data *killer)
 /* When ch kills victim */
 static void change_alignment(struct char_data *ch, struct char_data *victim)
 {
+  int old_alignment;
+  /* Player alignment is chosen deliberately and does not drift from kills. */
+  if (!IS_NPC(ch))
+    return;
+  old_alignment = GET_ALIGNMENT(ch);
   if (GET_ALIGNMENT(victim) < GET_ALIGNMENT(ch) && !rand_number(0, 19))
   {
     if (GET_ALIGNMENT(ch) < 1000)
@@ -3052,6 +3063,8 @@ static void change_alignment(struct char_data *ch, struct char_data *victim)
   /* new alignment change algorithm: if you kill a monster with alignment A,
    * you move 1/16th of the way to having alignment -A.  Simple and fast. */
   //  GET_ALIGNMENT(ch) += (-GET_ALIGNMENT(victim) - GET_ALIGNMENT(ch)) / 16;
+  if (GET_ALIGNMENT(ch) != old_alignment)
+    epic_destiny_alignment_refresh(ch);
 }
 #endif
 
@@ -3508,6 +3521,7 @@ void raw_kill(struct char_data *ch, struct char_data *killer)
 void die(struct char_data *ch, struct char_data *killer)
 {
   legendary_effects_cancel(ch);
+  epic_destiny_effects_cancel(ch);
   ch->legendary_knockdown = false;
   if (!killer)
     return;
@@ -4744,6 +4758,8 @@ int compute_energy_absorb(struct char_data *ch, int dam_type)
 
   dam_reduction += bloodline_energy_resistance(ch, dam_type);
   dam_reduction = MAX(dam_reduction, epic_eidolon_resistance(ch, dam_type));
+  dam_reduction = MAX(dam_reduction,epic_destiny_undead_resistance(ch,dam_type));
+  dam_reduction = MAX(dam_reduction,epic_destiny_energy_resistance(ch,dam_type));
   return (MIN(MAX_ENERGY_ABSORB, dam_reduction));
 }
 
@@ -4789,7 +4805,7 @@ int compute_damtype_reduction(struct char_data *ch, int dam_type, struct char_da
     damtype_reduction += 100; // full immunity
   }
 
-  if (IS_LICH(ch))
+  if (IS_LICH(ch) && !epic_destiny_undead_level(ch,DESTINY_LICH))
   {
     if (dam_type == DAM_COLD)
       damtype_reduction += 100; // full immunity
@@ -5349,6 +5365,9 @@ int compute_damtype_reduction(struct char_data *ch, int dam_type, struct char_da
   if (bloodline_energy_immunity(ch, dam_type))
     damtype_reduction = MAX(100, damtype_reduction);
 
+  if(epic_destiny_undead_level(ch,DESTINY_LICH)>=8 && (dam_type==DAM_COLD || dam_type==DAM_ELECTRIC))
+    damtype_reduction=MAX(100,damtype_reduction);
+
   /* caps */
   if (damtype_reduction < -999)
     damtype_reduction = -999; /* 10x vulnerability? */
@@ -5611,14 +5630,14 @@ int compute_damage_reduction_full(struct char_data *ch, int dam_type, bool displ
     if (display)
       send_to_char(ch, "%-30s: %d\r\n", "Dragon Bonus", 5);
   }
-  if (IS_LICH(ch))
+  if (IS_LICH(ch) && !epic_destiny_undead_level(ch,DESTINY_LICH))
   {
     damage_reduction += 4;
     if (display)
       send_to_char(ch, "%-30s: %d\r\n", "Lich Bonus", 4);
   }
 
-  if (IS_VAMPIRE(ch) && !IN_SUNLIGHT(ch))
+  if (IS_VAMPIRE(ch) && !epic_destiny_undead_level(ch,DESTINY_VAMPIRE) && !IN_SUNLIGHT(ch))
   {
     damage_reduction += 10;
     if (display)
@@ -6638,7 +6657,9 @@ int dam_killed_vict(struct char_data *ch, struct char_data *victim)
     }
   }
 
+  epic_destiny_prepare_death(victim,ch);
   clan_source_death(victim, ch);
+  epic_destiny_source_death(victim, ch);
   legendary_boss_death(victim, ch);
   GET_POS(victim) = POS_DEAD;
 
@@ -6940,13 +6961,243 @@ int legendary_combat_packet(struct char_data *ch, struct char_data *victim, int 
     dam=epic_temporary_absorb(victim,dam);
   else
     dam = legendary_temporary_absorb(victim, dam);
+  dam=epic_destiny_temporary_absorb(victim,dam);
   if (extra)
     *extra = legendary_bonus;
   return dam;
 }
 
+static bool combat_defensive_roll(struct char_data *ch, struct char_data *victim, int dam, int dam_type)
+{
+  /* defensive roll, avoids a lethal blow once every X minutes
+   * X = about 7 minutes with current settings
+   */
+  if (!IS_NPC(victim) && ((GET_HIT(victim) - dam) <= 0) && HAS_FEAT(victim, FEAT_DEFENSIVE_ROLL) &&
+      !char_has_mud_event(victim, eD_ROLL) && ch != victim && can_dam_be_resisted(dam_type))
+  {
+    act("\tWYou time a defensive roll perfectly and avoid the attack from"
+        " \tn$N\tW!\tn",
+        FALSE, victim, NULL, ch, TO_CHAR);
+    act("$n \tRtimes a defensive roll perfectly and avoids your attack!\tn", FALSE, victim, NULL,
+        ch, TO_VICT | TO_SLEEP);
+    act("$n times a \tWdefensive roll\tn perfectly and avoids an attack "
+        "from $N!\tn",
+        FALSE, victim, NULL, ch, TO_NOTVICT);
+    attach_mud_event(new_mud_event(eD_ROLL, victim, NULL), (2 * SECS_PER_MUD_DAY));
+    return true;
+  }
+
+  return false;
+}
+
+static bool combat_legacy_lich_rejuvenation(struct char_data *ch, struct char_data *victim, int dam)
+{
+  /* lich rejuvenation, avoids and heals from a lethal blow once every X minutes
+   * X = about 7 minutes with current settings - one game day
+   */
+  if (!IS_NPC(victim) && ((GET_HIT(victim) - dam) <= 0) && HAS_FEAT(victim, FEAT_LICH_REJUV) && !epic_destiny_undead_level(victim,DESTINY_LICH) &&
+      !char_has_mud_event(victim, eLICH_REJUV) && ch != victim)
+  {
+    act("\tWYour phylactery explodes with power protecting you from the deadly attack from"
+        " \tn$N\tW!\tn",
+        FALSE, victim, NULL, ch, TO_CHAR);
+    act("$n \tRcrumbles then quickly revives from the power of a phylactery as a result of your "
+        "deadly attack!\tn",
+        FALSE, victim, NULL, ch, TO_VICT | TO_SLEEP);
+    act("$n crumbles in death but suddenly \tWflares with power from a phylactery\tn reviving in "
+        "defiance of the deadly attack "
+        "from $N!\tn",
+        FALSE, victim, NULL, ch, TO_NOTVICT);
+
+    attach_mud_event(new_mud_event(eLICH_REJUV, victim, NULL), (2 * SECS_PER_MUD_DAY));
+
+    GET_HIT(victim) = GET_MAX_HIT(victim);
+    GET_MOVE(victim) = GET_MAX_MOVE(victim);
+
+    return true;
+  }
+
+  return false;
+}
+
+static bool combat_divine_sacrifice(struct char_data *ch, struct char_data *victim, int dam)
+{
+  /* Paladin Sacred Defender perk: Divine Sacrifice - take damage for ally */
+  if (!IS_NPC(victim) && GROUP(victim) && (GET_HIT(victim) - dam) <= 0)
+  {
+    struct group_data *group = GROUP(victim);
+    struct char_data *k = NULL;
+    struct iterator_data it;
+
+    /* Check if any grouped paladin can sacrifice for this victim */
+    for (k = (struct char_data *)merge_iterator(&it, group->members); k != NULL;
+         k = (struct char_data *)next_in_list(&it))
+    {
+      if (!IS_NPC(k) && k != victim && IN_ROOM(k) == IN_ROOM(victim) &&
+          has_paladin_divine_sacrifice(k) && !char_has_mud_event(k, eDIVINE_SACRIFICE))
+      {
+        /* Paladin takes the damage instead */
+        send_to_char(k, "\tWYou invoke Divine Sacrifice, taking the damage meant for %s!\tn\r\n",
+                     PERS(victim, k));
+        send_to_char(victim,
+                     "\tW%s invokes Divine Sacrifice, taking the damage meant for you!\tn\r\n",
+                     PERS(k, victim));
+        act("\tW$n glows with divine light, taking the damage meant for $N!\tn", FALSE, k, 0,
+            victim, TO_NOTVICT);
+
+        /* Transfer damage to paladin */
+        clan_source_action(k, ch, CLAN_COMBAT_MITIGATE, victim, dam);
+        legendary_record_action(k, ch, LEG_ACTION_INTERCEPT, victim, dam);
+        GET_HIT(k) -= dam;
+        update_pos(k);
+
+        /* Start 10 minute cooldown */
+        attach_mud_event(new_mud_event(eDIVINE_SACRIFICE, k, NULL), 10 * 60 * PASSES_PER_SEC);
+
+        /* Victim takes no damage */
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+static void combat_late_survival(struct char_data *ch, struct char_data *victim, bool *survived)
+{
+  /* Blackguard: Undying Vigor - survive killing blow once per day */
+  if (GET_HIT(victim) <= 0 && !IS_NPC(victim))
+  {
+    if (has_artificer_soulbound_infusion(victim) &&
+        victim->player_specials->saved.soulbound_infusion_cooldown <= time(0))
+    {
+      int invention_idx = -1;
+      int support_idx = -1;
+      int inv_i = 0;
+      char invention_name[MAX_INVENTION_SHORTDESC] = {'\0'};
+
+      for (inv_i = 0; inv_i < victim->player_specials->saved.num_inventions; inv_i++)
+      {
+        struct player_invention *inv = &victim->player_specials->saved.inventions[inv_i];
+        int spell_i = 0;
+        bool support_device = TRUE;
+
+        if (inv->broken)
+          continue;
+
+        if (invention_idx < 0)
+          invention_idx = inv_i;
+
+        for (spell_i = 0; spell_i < inv->num_spells; spell_i++)
+        {
+          int spellnum = inv->spell_effects[spell_i];
+
+          if (spellnum <= 0 || spellnum >= NUM_SPELLS || spell_info[spellnum].violent)
+          {
+            support_device = FALSE;
+            break;
+          }
+        }
+
+        if (support_device)
+        {
+          support_idx = inv_i;
+          break;
+        }
+      }
+
+      if (support_idx >= 0)
+        invention_idx = support_idx;
+
+      if (invention_idx >= 0)
+      {
+        snprintf(invention_name, sizeof(invention_name), "%s",
+                 victim->player_specials->saved.inventions[invention_idx].short_description);
+
+        for (inv_i = invention_idx; inv_i < victim->player_specials->saved.num_inventions - 1;
+             inv_i++)
+        {
+          victim->player_specials->saved.inventions[inv_i] =
+              victim->player_specials->saved.inventions[inv_i + 1];
+        }
+        memset(&victim->player_specials->saved
+                    .inventions[victim->player_specials->saved.num_inventions - 1],
+               0, sizeof(struct player_invention));
+        victim->player_specials->saved.num_inventions--;
+        victim->player_specials->saved.soulbound_infusion_cooldown = time(0) + (15 * 60);
+        GET_HIT(victim) = 1;
+        if (survived) *survived = true;
+        update_pos(victim);
+
+        send_to_char(victim, "One of your bound infusions burns out as Soulbound Infusion keeps "
+                             "you standing at 1 HP.\r\n");
+        if (*invention_name)
+          send_to_char(victim, "%s is consumed in the process.\r\n", invention_name);
+        if (ch && ch != victim)
+        {
+          send_to_char(
+              ch,
+              "%s refuses to fall as a soulbound infusion detonates into a defensive surge!\r\n",
+              PERS(victim, ch));
+        }
+        act("$n staggers but refuses to fall as a bound invention burns away in a flash of "
+            "protective energy.",
+            FALSE, victim, 0, 0, TO_ROOM);
+      }
+    }
+
+    if (GET_HIT(victim) <= 0 && trigger_blackguard_undying_vigor(victim))
+    {
+      if (survived) *survived = true;
+      /* Undying Vigor triggered, victim survives with 1 HP */
+      /* Continue processing normally */
+    }
+  }
+
+}
+
+/* Instant-kill attacks normally bypass damage(). Give an eligible Death Knight
+ * the same ordered survival checks without turning the execution into ordinary
+ * damage subject to caps and resistance. Only audited hostile callers use this. */
+bool combat_death_knight_survive_execution(struct char_data *ch, struct char_data *victim, int dam_type)
+{
+  int old_hp, old_pos, lethal;
+  bool saved = false;
+  if (!ch || !victim || ch == victim || legendary_script_depth ||
+      !epic_destiny_death_knight_identity(victim) || GET_HIT(victim) <= 0)
+    return false;
+  old_hp = GET_HIT(victim);
+  old_pos = GET_POS(victim);
+  lethal = old_hp;
+  if (combat_defensive_roll(ch, victim, lethal, dam_type) ||
+      combat_legacy_lich_rejuvenation(ch, victim, lethal) ||
+      combat_divine_sacrifice(ch, victim, lethal))
+    return true;
+  ++ch->destiny_hostile_depth;
+  saved = epic_destiny_death_knight_survive(ch, victim, lethal, 0, false, TYPE_UNDEFINED);
+  --ch->destiny_hostile_depth;
+  if (saved)
+    return true;
+  GET_HIT(victim) = -11;
+  combat_late_survival(ch, victim, &saved);
+  if (saved)
+    return true;
+  update_pos_dam(victim);
+  if (GET_HIT(victim) > 0)
+  {
+    if (GET_POS(victim) <= POS_DEAD)
+      GET_POS(victim) = old_pos;
+    return true;
+  }
+  GET_HIT(victim) = old_hp;
+  GET_POS(victim) = old_pos;
+  return false;
+}
+
 static int resolve_damage(struct char_data *, struct char_data *, int, int, int, int, unsigned int,
                           struct legendary_attack *, int);
+static int resolve_damage_measured(struct char_data *, struct char_data *, int, int, int, int,
+                                   unsigned int, struct legendary_attack *, int, int *, bool *);
 int damage_with_origin(struct char_data *ch, struct char_data *victim, int dam, int w_type,
                        int dam_type, int offhand, unsigned int origin)
 {
@@ -6956,12 +7207,22 @@ static int resolve_damage(struct char_data *ch, struct char_data *victim, int da
                           int dam_type, int offhand, unsigned int origin,
                           struct legendary_attack *technique, int epic_credit)
 {
+  return resolve_damage_measured(ch,victim,dam,w_type,dam_type,offhand,origin,technique,epic_credit,NULL,NULL);
+}
+static int resolve_damage_measured(struct char_data *ch, struct char_data *victim, int dam, int w_type,
+                                   int dam_type, int offhand, unsigned int origin,
+                                   struct legendary_attack *technique, int epic_credit, int *dealt,
+                                   bool *survived)
+{
   char buf[MAX_INPUT_LENGTH] = {'\0'};
   char buf1[MAX_INPUT_LENGTH] = {'\0'};
   bool is_ranged = FALSE;
   struct affected_type af = {0};
   struct char_data *eidolon, *tch;
   int legendary_bonus = 0;
+
+  if (dealt) *dealt=0;
+  if (survived) *survived=false;
 
   /* this is just a dummy check */
   if (!ch)
@@ -7182,46 +7443,10 @@ static int resolve_damage(struct char_data *ch, struct char_data *victim, int da
       hit(victim, ch, TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
   }
 
-  /* defensive roll, avoids a lethal blow once every X minutes
-   * X = about 7 minutes with current settings
-   */
-  if (!IS_NPC(victim) && ((GET_HIT(victim) - dam) <= 0) && HAS_FEAT(victim, FEAT_DEFENSIVE_ROLL) &&
-      !char_has_mud_event(victim, eD_ROLL) && ch != victim && can_dam_be_resisted(dam_type))
+  if (combat_defensive_roll(ch, victim, dam, dam_type) ||
+      combat_legacy_lich_rejuvenation(ch, victim, dam))
   {
-    act("\tWYou time a defensive roll perfectly and avoid the attack from"
-        " \tn$N\tW!\tn",
-        FALSE, victim, NULL, ch, TO_CHAR);
-    act("$n \tRtimes a defensive roll perfectly and avoids your attack!\tn", FALSE, victim, NULL,
-        ch, TO_VICT | TO_SLEEP);
-    act("$n times a \tWdefensive roll\tn perfectly and avoids an attack "
-        "from $N!\tn",
-        FALSE, victim, NULL, ch, TO_NOTVICT);
-    attach_mud_event(new_mud_event(eD_ROLL, victim, NULL), (2 * SECS_PER_MUD_DAY));
-    return 0;
-  }
-
-  /* lich rejuvenation, avoids and heals from a lethal blow once every X minutes
-   * X = about 7 minutes with current settings - one game day
-   */
-  if (!IS_NPC(victim) && ((GET_HIT(victim) - dam) <= 0) && HAS_FEAT(victim, FEAT_LICH_REJUV) &&
-      !char_has_mud_event(victim, eLICH_REJUV) && ch != victim)
-  {
-    act("\tWYour phylactery explodes with power protecting you from the deadly attack from"
-        " \tn$N\tW!\tn",
-        FALSE, victim, NULL, ch, TO_CHAR);
-    act("$n \tRcrumbles then quickly revives from the power of a phylactery as a result of your "
-        "deadly attack!\tn",
-        FALSE, victim, NULL, ch, TO_VICT | TO_SLEEP);
-    act("$n crumbles in death but suddenly \tWflares with power from a phylactery\tn reviving in "
-        "defiance of the deadly attack "
-        "from $N!\tn",
-        FALSE, victim, NULL, ch, TO_NOTVICT);
-
-    attach_mud_event(new_mud_event(eLICH_REJUV, victim, NULL), (2 * SECS_PER_MUD_DAY));
-
-    GET_HIT(victim) = GET_MAX_HIT(victim);
-    GET_MOVE(victim) = GET_MAX_MOVE(victim);
-
+    if (survived) *survived = true;
     return 0;
   }
 
@@ -7274,44 +7499,8 @@ static int resolve_damage(struct char_data *ch, struct char_data *victim, int da
       dam = dam * (100 - golem_safeguards_reduction) / 100;
   }
 
-  /* Paladin Sacred Defender perk: Divine Sacrifice - take damage for ally */
-  if (!IS_NPC(victim) && GROUP(victim) && (GET_HIT(victim) - dam) <= 0)
-  {
-    struct group_data *group = GROUP(victim);
-    struct char_data *k = NULL;
-    struct iterator_data it;
-
-    /* Check if any grouped paladin can sacrifice for this victim */
-    for (k = (struct char_data *)merge_iterator(&it, group->members); k != NULL;
-         k = (struct char_data *)next_in_list(&it))
-    {
-      if (!IS_NPC(k) && k != victim && IN_ROOM(k) == IN_ROOM(victim) &&
-          has_paladin_divine_sacrifice(k) && !char_has_mud_event(k, eDIVINE_SACRIFICE))
-      {
-        /* Paladin takes the damage instead */
-        send_to_char(k, "\tWYou invoke Divine Sacrifice, taking the damage meant for %s!\tn\r\n",
-                     PERS(victim, k));
-        send_to_char(victim,
-                     "\tW%s invokes Divine Sacrifice, taking the damage meant for you!\tn\r\n",
-                     PERS(k, victim));
-        act("\tW$n glows with divine light, taking the damage meant for $N!\tn", FALSE, k, 0,
-            victim, TO_NOTVICT);
-
-        /* Transfer damage to paladin */
-        clan_source_action(k, ch, CLAN_COMBAT_MITIGATE, victim, dam);
-        legendary_record_action(k, ch, LEG_ACTION_INTERCEPT, victim, dam);
-        GET_HIT(k) -= dam;
-        update_pos(k);
-
-        /* Start 10 minute cooldown */
-        attach_mud_event(new_mud_event(eDIVINE_SACRIFICE, k, NULL), 10 * 60 * PASSES_PER_SEC);
-
-        /* Victim takes no damage */
-        dam = 0;
-        break;
-      }
-    }
-  }
+  if (combat_divine_sacrifice(ch, victim, dam))
+    dam = 0;
 
   /* Summoner Tier 3 perk: Life Link Enhancement */
   if (dam > 0 && IS_NPC(victim) && MOB_FLAGGED(victim, MOB_EIDOLON) && victim->master &&
@@ -7392,6 +7581,13 @@ static int resolve_damage(struct char_data *ch, struct char_data *victim, int da
   clan_source_damage(ch, victim, dam, !origin);
   if (dam > 0 && IS_CASTING(victim)) victim->epic_manifest_damaged = TRUE;
   if (!original_self_damage) dam = class_recovery_absorb(victim, dam, w_type, offhand, origin);
+  if(epic_destiny_undead_survive(ch,victim,dam,origin & ~LEG_ORIGIN_DESTINY,original_self_damage) ||
+     epic_destiny_champion_survive(ch,victim,dam,origin & ~LEG_ORIGIN_DESTINY,original_self_damage) ||
+     epic_destiny_death_knight_survive(ch,victim,dam,origin & ~LEG_ORIGIN_DESTINY,original_self_damage,w_type)) {
+    if(survived) *survived=true;
+    return 0;
+  }
+  if(dealt) *dealt=MIN(MAX(0,dam),MAX(0,GET_HIT(victim)));
   GET_HIT(victim) -= dam;
   if (!origin && ch && IS_EPIC_SPELL(w_type))
   {
@@ -7456,92 +7652,7 @@ static int resolve_damage(struct char_data *ch, struct char_data *victim, int da
     increment_blackguard_resilient_corruption(victim);
   }
 
-  /* Blackguard: Undying Vigor - survive killing blow once per day */
-  if (GET_HIT(victim) <= 0 && !IS_NPC(victim))
-  {
-    if (has_artificer_soulbound_infusion(victim) &&
-        victim->player_specials->saved.soulbound_infusion_cooldown <= time(0))
-    {
-      int invention_idx = -1;
-      int support_idx = -1;
-      int inv_i = 0;
-      char invention_name[MAX_INVENTION_SHORTDESC] = {'\0'};
-
-      for (inv_i = 0; inv_i < victim->player_specials->saved.num_inventions; inv_i++)
-      {
-        struct player_invention *inv = &victim->player_specials->saved.inventions[inv_i];
-        int spell_i = 0;
-        bool support_device = TRUE;
-
-        if (inv->broken)
-          continue;
-
-        if (invention_idx < 0)
-          invention_idx = inv_i;
-
-        for (spell_i = 0; spell_i < inv->num_spells; spell_i++)
-        {
-          int spellnum = inv->spell_effects[spell_i];
-
-          if (spellnum <= 0 || spellnum >= NUM_SPELLS || spell_info[spellnum].violent)
-          {
-            support_device = FALSE;
-            break;
-          }
-        }
-
-        if (support_device)
-        {
-          support_idx = inv_i;
-          break;
-        }
-      }
-
-      if (support_idx >= 0)
-        invention_idx = support_idx;
-
-      if (invention_idx >= 0)
-      {
-        snprintf(invention_name, sizeof(invention_name), "%s",
-                 victim->player_specials->saved.inventions[invention_idx].short_description);
-
-        for (inv_i = invention_idx; inv_i < victim->player_specials->saved.num_inventions - 1;
-             inv_i++)
-        {
-          victim->player_specials->saved.inventions[inv_i] =
-              victim->player_specials->saved.inventions[inv_i + 1];
-        }
-        memset(&victim->player_specials->saved
-                    .inventions[victim->player_specials->saved.num_inventions - 1],
-               0, sizeof(struct player_invention));
-        victim->player_specials->saved.num_inventions--;
-        victim->player_specials->saved.soulbound_infusion_cooldown = time(0) + (15 * 60);
-        GET_HIT(victim) = 1;
-        update_pos(victim);
-
-        send_to_char(victim, "One of your bound infusions burns out as Soulbound Infusion keeps "
-                             "you standing at 1 HP.\r\n");
-        if (*invention_name)
-          send_to_char(victim, "%s is consumed in the process.\r\n", invention_name);
-        if (ch && ch != victim)
-        {
-          send_to_char(
-              ch,
-              "%s refuses to fall as a soulbound infusion detonates into a defensive surge!\r\n",
-              PERS(victim, ch));
-        }
-        act("$n staggers but refuses to fall as a bound invention burns away in a flash of "
-            "protective energy.",
-            FALSE, victim, 0, 0, TO_ROOM);
-      }
-    }
-
-    if (trigger_blackguard_undying_vigor(victim))
-    {
-      /* Undying Vigor triggered, victim survives with 1 HP */
-      /* Continue processing normally */
-    }
-  }
+  combat_late_survival(ch, victim, survived);
 
   /* Blackguard: Graveborn Vigor triggers when bloodied */
   if (!IS_NPC(victim) && dam > 0 && GET_HIT(victim) > 0)
@@ -8009,6 +8120,9 @@ int compute_damage_bonus(struct char_data *ch, struct char_data *vict, struct ob
 {
   struct obj_data *ammo = attack_type == ATTACK_TYPE_RANGED ? ranged_ammunition(ch) : NULL;
   int dambonus = mod;
+  if(attack_type!=ATTACK_TYPE_ELDRITCH_BLAST && attack_type!=ATTACK_TYPE_PSIONICS &&
+      !is_evolution_attack(attack_type) && !ch->char_specials.ranged_touch_roll)
+    dambonus+=epic_destiny_bonus(ch,ED_DAMAGE,0);
   legendary_foundations_refresh(ch);
   bool display_mode = FALSE;
   int str_bonus = GET_STR_BONUS(ch);
@@ -8047,6 +8161,13 @@ int compute_damage_bonus(struct char_data *ch, struct char_data *vict, struct ob
 
   /* damroll (should be mostly just gear, spell affections) */
   dambonus += GET_DAMROLL(ch);
+  if(attack_type!=ATTACK_TYPE_ELDRITCH_BLAST && attack_type!=ATTACK_TYPE_PSIONICS &&
+      !is_evolution_attack(attack_type) && !ch->char_specials.ranged_touch_roll)
+  {
+    int destiny_insight=epic_destiny_death_knight_insight(ch,true);
+    if(destiny_insight)
+      dambonus += epic_typed_increment(ch,APPLY_DAMROLL,0,BONUS_TYPE_INSIGHT,destiny_insight);
+  }
   dambonus += final_batch_bonus(ch, APPLY_DAMROLL);
   if (wielded && (GET_OBJ_TYPE(wielded) == ITEM_WEAPON || GET_OBJ_TYPE(wielded) == ITEM_FIREWEAPON))
     dambonus += class_rhythm_bonus(ch, APPLY_DAMROLL);
@@ -8792,7 +8913,7 @@ int compute_damage_bonus(struct char_data *ch, struct char_data *vict, struct ob
   }
 
   /* lich touch */
-  if (is_bare_handed(ch) && IS_LICH(ch))
+  if (is_bare_handed(ch) && IS_LICH(ch) && (!epic_destiny_undead_level(ch,DESTINY_LICH) || epic_destiny_undead_level(ch,DESTINY_LICH)>=2))
   {
     if (display_mode)
       send_to_char(ch, "Lich free hands bonus: \tR%d\tn\r\n", GET_LEVEL(ch) / 2);
@@ -9404,7 +9525,7 @@ void compute_barehand_dam_dice(struct char_data *ch, int *diceOne, int *diceTwo)
         *diceOne = *diceOne + 1 + (GET_LEVEL(ch) / 20);
         *diceTwo = *diceTwo + 1 + (GET_LEVEL(ch) / 20);
       }
-      if (IS_LICH(ch))
+      if (IS_LICH(ch) && !epic_destiny_undead_level(ch,DESTINY_LICH))
       {
         *diceOne = *diceOne + 1;
       }
@@ -9428,7 +9549,7 @@ void compute_barehand_dam_dice(struct char_data *ch, int *diceOne, int *diceTwo)
         }
       }
 
-      else if (IS_LICH(ch))
+      else if (IS_LICH(ch) && !epic_destiny_undead_level(ch,DESTINY_LICH))
       {
         if (affected_by_spell(ch, PSIONIC_OAK_BODY) || affected_by_spell(ch, PSIONIC_BODY_OF_IRON))
         {
@@ -9457,6 +9578,8 @@ void compute_barehand_dam_dice(struct char_data *ch, int *diceOne, int *diceTwo)
       }
     }
   }
+  if(epic_destiny_undead_level(ch,DESTINY_LICH)>=2 && (*diceOne)*((*diceTwo)+1)<10) { *diceOne=2;*diceTwo=4; }
+
 }
 
 /* TODO! */
@@ -10513,7 +10636,7 @@ int compute_hit_damage(struct char_data *ch, struct char_data *victim, int w_typ
               continue;
 
             act("\tR$n's devastating critical causes carnage!\tn", TRUE, ch, 0, tch, TO_VICT);
-            damage(ch, tch, splash_dam, TYPE_UNDEFINED, DAM_FORCE, FALSE);
+            epic_destiny_hostile_packet(ch, tch, splash_dam, TYPE_UNDEFINED, DAM_FORCE, FALSE);
           }
         }
       }
@@ -10985,6 +11108,11 @@ int compute_hit_damage(struct char_data *ch, struct char_data *victim, int w_typ
     }
   }
 
+  if(mode==MODE_NORMAL_HIT && attack_type!=ATTACK_TYPE_ELDRITCH_BLAST &&
+      attack_type!=ATTACK_TYPE_PSIONICS && !is_evolution_attack(attack_type) &&
+      !ch->char_specials.ranged_touch_roll)
+    dam=epic_destiny_weapon_amount(ch,dam);
+
   /* Flat Force is added once, after critical/position multipliers and procs. */
   if (mode == MODE_NORMAL_HIT)
     dam += foundation_damage;
@@ -11245,7 +11373,7 @@ static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *v
                                       struct obj_data *wielded, int dam, bool display,
                                       int attack_type, int *epic_credit)
 {
-  struct damage_reduction_type *dr = NULL, *cur = NULL, church = {0};
+  struct damage_reduction_type *dr = NULL, *cur = NULL, church = {0}, destiny = {0};
   int reduction = 0, church_amount = religion_blessing_value(victim, CHURCH_DR);
 
   if (church_amount) {
@@ -11257,6 +11385,13 @@ static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *v
     HIT_BY_CRITICAL(victim) = critical; HIT_BY_SNEAK_ATTACK(victim) = sneak;
     church.max_damage = -1;
     if (church.amount) dr = &church;
+  }
+  if(MAX(epic_destiny_bonus(victim,ED_DR,0),epic_destiny_undead_dr(victim,ch,wielded,attack_type))>0) {
+    int critical=HIT_BY_CRITICAL(victim),sneak=HIT_BY_SNEAK_ATTACK(victim);
+    destiny.amount=MAX(0,MAX(epic_destiny_bonus(victim,ED_DR,0),epic_destiny_undead_dr(victim,ch,wielded,attack_type))-compute_damage_reduction(victim,0));
+    HIT_BY_CRITICAL(victim)=critical;HIT_BY_SNEAK_ATTACK(victim)=sneak;
+    destiny.max_damage=-1;
+    if(destiny.amount && (!dr || destiny.amount>dr->amount)) dr=&destiny;
   }
   for (cur = GET_DR(victim); cur; cur = cur->next)
     if ((cur->spell != SPELL_DEFENDING_BONE || !final_batch_other_dr(victim)) &&
@@ -11825,7 +11960,7 @@ int compute_attack_bonus_full(struct char_data *ch,     /* Attacker */
                               : NULL;
   int i = 0, formation_penalty = 0;
   int bonuses[NUM_BONUS_TYPES];
-  int calc_bab = BAB(ch); /* Start with base attack bonus */
+  int calc_bab = BAB(ch); /* Start with base attack bonus. */
   struct obj_data *wielded = NULL;
   struct char_data *k = NULL;
 
@@ -11848,6 +11983,9 @@ int compute_attack_bonus_full(struct char_data *ch,     /* Attacker */
   for (i = 0; i < NUM_BONUS_TYPES; i++)
     bonuses[i] = 0;
 
+  if(attack_type!=ATTACK_TYPE_ELDRITCH_BLAST && attack_type!=ATTACK_TYPE_PSIONICS &&
+      !is_evolution_attack(attack_type) && !ch->char_specials.ranged_touch_roll)
+    calc_bab+=epic_destiny_bonus(ch,ED_ATTACK,0);
   calc_bab += final_batch_bonus(ch, APPLY_HITROLL);
 
   if (display)
@@ -13157,6 +13295,15 @@ int compute_attack_bonus_full(struct char_data *ch,     /* Attacker */
       attack_type != ATTACK_TYPE_PSIONICS)
     bonuses[BONUS_TYPE_MORALE] = MAX(bonuses[BONUS_TYPE_MORALE], religion_blessing_value(ch, CHURCH_ATTACK));
 
+  if (!ch->char_specials.ranged_touch_roll && attack_type != ATTACK_TYPE_ELDRITCH_BLAST &&
+      attack_type != ATTACK_TYPE_PSIONICS && !is_evolution_attack(attack_type))
+  {
+    int destiny_insight=epic_destiny_death_knight_insight(ch,false);
+    if(destiny_insight)
+      calc_bab+=MIN(epic_typed_increment(ch,APPLY_HITROLL,0,BONUS_TYPE_INSIGHT,destiny_insight),
+                    MAX(0,destiny_insight-MAX(0,bonuses[BONUS_TYPE_INSIGHT])));
+  }
+
   /* Add up all the bonuses */
   for (i = 0; i < NUM_BONUS_TYPES; i++)
     calc_bab += bonuses[i];
@@ -13319,6 +13466,7 @@ int compute_cmd(struct char_data *vict,   /* Defender */
 
   /* CMD = 10 + Base attack bonus + Strength modifier + Dexterity modifier + special size modifier + miscellaneous modifiers */
   cm_defense += BAB(vict);
+  cm_defense += epic_destiny_maneuver(vict,combat_maneuver_type);
   cm_defense += GET_STR_BONUS(vict);
   /* A flat-footed creature does not add its Dexterity bonus to its CMD.*/
   if (!AFF_FLAGGED(vict, AFF_FLAT_FOOTED))
@@ -14009,6 +14157,31 @@ void imbued_arrow(struct char_data *ch, struct char_data *vict, struct obj_data 
   return;
 }
 
+/* Separate negative-energy packets retain native resistance and do not create
+ * extra attacks. The measured packet reports post-mitigation HP damage even
+ * when it kills, so Improved Death Strike never heals from an immune target. */
+static bool death_knight_hit_packets(struct char_data *ch,struct char_data *victim,int attack_type,bool *survival)
+{
+  int dealt=0,result,bonus;long attacker_id;bool survived=false;
+  if(!epic_destiny_death_knight_insight(ch,false) ||
+      is_evolution_attack(attack_type) || attack_type==ATTACK_TYPE_ELDRITCH_BLAST ||
+      attack_type==ATTACK_TYPE_PSIONICS || ch->char_specials.ranged_touch_roll) return false;
+  attacker_id=GET_ID(ch);bonus=ch->epic_attack_depth==1 ? ch->destiny_death_strike:0;
+  result=resolve_damage_measured(ch,victim,4,TYPE_UNDEFINED,DAM_NEGATIVE,attack_type,
+                                 LEG_ORIGIN_DESTINY,NULL,-1,&dealt,&survived);
+  if(survived && survival) *survival=true;
+  if(result<0 || survived || find_char(attacker_id)!=ch || DEAD(ch)) return result<0;
+  if(bonus>0) {
+    result=resolve_damage_measured(ch,victim,bonus,TYPE_UNDEFINED,DAM_NEGATIVE,attack_type,
+                                   LEG_ORIGIN_DESTINY,NULL,-1,&dealt,&survived);
+    if(survived && survival) *survival=true;
+    if(bonus>=70 && dealt>0 && find_char(attacker_id)==ch && !DEAD(ch))
+      process_destiny_healing(ch,ch,MIN(35,dealt/2),0,0);
+    if(result<0) return true;
+  }
+  return false;
+}
+
 /* called from hit() */
 void handle_missed_attack(struct char_data *ch, struct char_data *victim, int type, int w_type,
                           int dam_type, int attack_type, struct obj_data *missile)
@@ -14268,6 +14441,9 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
   char hit_msg[32] = "";
   int sneakdam = 0; /* Additional sneak attack damage. */
   bool victim_is_dead = FALSE;
+  bool native_survival = FALSE;
+  bool destiny_strike = ch->epic_attack_depth==1 && ch->destiny_champion_strike>0;
+  bool death_strike = ch->epic_attack_depth==1 && ch->destiny_death_strike>0;
   GET_CONSECUTIVE_HITS(ch)++;
 
   if (affected_by_spell(ch, SPELL_RIGHTEOUS_VIGOR))
@@ -14656,6 +14832,12 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
       if (GET_LEVEL(ch) >= GET_LEVEL(victim) &&
           !savingthrow(ch, victim, SAVING_FORT, 0, CAST_INNATE, MONK_TYPE(ch), NOSCHOOL))
       {
+        if (combat_death_knight_survive_execution(ch, victim, DAM_BLUDGEON))
+        {
+          ch->epic_attack_dodged = TRUE;
+          affect_from_char(ch, SKILL_QUIVERING_PALM);
+          return dam;
+        }
         /*GRAND SLAM!*/
         act("$N \tRblows up into little pieces\tn as soon as you make contact with your palm!",
             FALSE, ch, wielded, victim, TO_CHAR);
@@ -14706,6 +14888,12 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
           !savingthrow(ch, victim, SAVING_FORT, 0, CAST_INNATE, CLASS_LEVEL(ch, CLASS_INQUISITOR),
                        NOSCHOOL))
       {
+        if (combat_death_knight_survive_execution(ch, victim, DAM_BLUDGEON))
+        {
+          ch->epic_attack_dodged = TRUE;
+          affect_from_char(ch, ABILITY_AFFECT_TRUE_JUDGEMENT);
+          return dam;
+        }
         act("$N \tRblows up into little pieces\tn as soon as you make contact!", FALSE, ch, wielded,
             victim, TO_CHAR);
         act("You feel your body \tRblow up in to little pieces\tn as $n strikes you!", FALSE, ch,
@@ -14757,6 +14945,12 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
           !savingthrow_flatdc(ch, victim, SAVING_FORT, 0, deatharrow_dc,
                              CAST_INNATE, NOSCHOOL, SKILL_DEATH_ARROW))
       {
+        if (combat_death_knight_survive_execution(ch, victim, DAM_PUNCTURE))
+        {
+          ch->epic_attack_dodged = TRUE;
+          affect_from_char(ch, SKILL_DEATH_ARROW);
+          return dam;
+        }
         /*GRAND SLAM!*/
         act("$N \tRstops suddenly, then keels over\tn as soon as $p makes contact!", FALSE, ch,
             missile, victim, TO_CHAR);
@@ -14945,6 +15139,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     send_combat_roll_info(victim, "\tR[IMPROMPTU]\tn");
 
     sneakdam = dice(HAS_FEAT(ch, FEAT_SNEAK_ATTACK), 6);
+    sneakdam += dice(epic_destiny_sneak_dice(ch), 6);
 
     if (sneakdam)
     {
@@ -15035,6 +15230,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
 
     /* Base sneak attack from feat */
     sneakdam = dice(HAS_FEAT(ch, FEAT_SNEAK_ATTACK), 6);
+    sneakdam += dice(epic_destiny_sneak_dice(ch), 6);
 
     /* Add sneak attack dice from perks */
     if (!IS_NPC(ch))
@@ -15219,6 +15415,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
   /* Calculate damage for this hit */
   CI_STATE(ch).precision_blocked = FALSE;
   dam += compute_hit_damage(ch, victim, w_type, diceroll, 0, is_critical, attack_type, dam_type);
+  if(destiny_strike) dam += ch->destiny_champion_strike;
   dam += class_seam_damage(ch, victim, attack_type);
   dam += class_opening_damage(ch, victim);
   dam += final_batch_natural_hit(ch, victim, attack_type);
@@ -15399,7 +15596,9 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     /* More SKILL_ garbage - This needs a better mechanic.  */
   case SKILL_BACKSTAB:
     dam += 4; /* base backstab bonus to damage */
-    if (resolve_damage(ch, victim, (dam * backstab_mult(ch)), SKILL_BACKSTAB, dam_type, attack_type, LEG_ORIGIN_NORMAL, NULL, epic_rage_credit) < 0)
+    if (resolve_damage_measured(ch, victim, (dam * backstab_mult(ch)), SKILL_BACKSTAB, dam_type, attack_type, LEG_ORIGIN_NORMAL, NULL, epic_rage_credit,NULL,&native_survival) < 0)
+      victim_is_dead = TRUE;
+    if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged && death_knight_hit_packets(ch,victim,attack_type,&native_survival))
       victim_is_dead = TRUE;
 
     break;
@@ -15407,10 +15606,14 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     /* Here we manage the racial specials, Trelux have claws and can not use weapons. */
     if (GET_RACE(ch) == RACE_TRELUX)
     {
-      if (damage(ch, victim, dam, TYPE_CLAW, dam_type, attack_type) < 0)
+      if (resolve_damage_measured(ch,victim,dam,TYPE_CLAW,dam_type,attack_type,LEG_ORIGIN_NORMAL,NULL,-1,NULL,&native_survival) < 0)
       {
         victim_is_dead = TRUE;
       }
+      if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged && destiny_strike)
+        epic_destiny_champion_debuff(ch,victim);
+      if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged && death_knight_hit_packets(ch,victim,attack_type,&native_survival))
+        victim_is_dead = TRUE;
     }
     else
     {
@@ -15423,19 +15626,24 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
       }
 
       /* So do damage! (We aren't trelux, so do it normally) */
-      if (resolve_damage(ch, victim, dam, w_type, dam_type, attack_type, LEG_ORIGIN_NORMAL,
-                         technique, epic_rage_credit) < 0)
+      if (resolve_damage_measured(ch, victim, dam, w_type, dam_type, attack_type, LEG_ORIGIN_NORMAL,
+                                  technique, epic_rage_credit,NULL,&native_survival) < 0)
         victim_is_dead = TRUE;
       if(ch->epic_attack_dodged) return HIT_MISS;
 
-      if (!victim_is_dead && !DEAD(ch) && type==TYPE_UNDEFINED && ch->epic_attack_depth==1)
+      if (!victim_is_dead && !native_survival && !DEAD(ch) && destiny_strike)
+        epic_destiny_champion_debuff(ch,victim);
+      if (!victim_is_dead && !native_survival && !DEAD(ch) && death_knight_hit_packets(ch,victim,attack_type,&native_survival))
+        victim_is_dead = TRUE;
+
+      if (!victim_is_dead && !native_survival && !DEAD(ch) && !destiny_strike && !death_strike && type==TYPE_UNDEFINED && ch->epic_attack_depth==1)
       {
         long epic_victim_id=GET_ID(victim);
         epic_second_attack_hit(ch,victim,wielded,attack_type,epic_attack);
         if(find_char(epic_victim_id)!=victim || GET_POS(victim)==POS_DEAD) victim_is_dead=TRUE;
       }
 
-      if (!victim_is_dead && !DEAD(ch) && dam > 0 && wielded &&
+      if (!victim_is_dead && !native_survival && !DEAD(ch) && dam > 0 && wielded &&
           attack_type != ATTACK_TYPE_RANGED && affected_by_spell(ch, AFFECT_THUNDERSTAFF))
       {
         int shock = dice(1, 6);
@@ -15445,7 +15653,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
           victim_is_dead = TRUE;
       }
 
-      if (!victim_is_dead && attack_type == ATTACK_TYPE_RANGED && ammo_damage_type > 0 &&
+      if (!victim_is_dead && !native_survival && attack_type == ATTACK_TYPE_RANGED && ammo_damage_type > 0 &&
           ammo_damage_type < NUM_DAM_TYPES && ammo_damage_die > 0)
       {
         if (damage(ch, victim, dice(1, MIN(100, ammo_damage_die)), w_type, ammo_damage_type,
@@ -15453,7 +15661,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
           victim_is_dead = TRUE;
       }
 
-      if (!victim_is_dead && current_shot && current_shot->extra_projectile &&
+      if (!victim_is_dead && !native_survival && current_shot && current_shot->extra_projectile &&
           resolve_manyshot_arrow(ch, victim, wielded, w_type, dam_type))
         victim_is_dead = TRUE;
 
@@ -15584,7 +15792,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     }
 
     /* Extra handling for ELDRITCH BLAAAAAAAST */
-    if (GET_ELDRITCH_SHAPE(ch) == WARLOCK_HIDEOUS_BLOW)
+    if (!native_survival && GET_ELDRITCH_SHAPE(ch) == WARLOCK_HIDEOUS_BLOW)
     {
       int effective_level = GET_WARLOCK_LEVEL(ch);
       act("Your blow crackles with an extra burst of eldritch energy!", FALSE, ch, wielded, victim,
@@ -15601,7 +15809,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
   /* 20% chance to poison as a trelux. This could be made part of the general poison code, once that is
    * implemented, also, shouldn't they be able to control if they poison or not?  Why not make them envenom
    * their claws before an attack? NOTE: poison bite feat is here as well, generalized damage message */
-  if (!victim_is_dead && dam && !rand_number(0, 5))
+  if (!victim_is_dead && !native_survival && dam && !rand_number(0, 5))
   {
     if ((GET_RACE(ch) == RACE_TRELUX && is_bare_handed(ch)) || HAS_FEAT(ch, FEAT_POISON_BITE))
     {
@@ -15687,7 +15895,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
 
   /* Battle Cleric Holy Weapon applies to every melee hit, including bare fists.
    * Keep its holy damage separate from physical damage and critical multipliers. */
-  if (ch && victim && !victim_is_dead && !IS_NPC(ch) && attack_type != ATTACK_TYPE_RANGED &&
+  if (ch && victim && !victim_is_dead && !native_survival && !IS_NPC(ch) && attack_type != ATTACK_TYPE_RANGED &&
       attack_type != ATTACK_TYPE_PSIONICS && attack_type != ATTACK_TYPE_ELDRITCH_BLAST)
   {
     int holy_damage = get_cleric_total_holy_weapon_bonus(ch);
@@ -15697,17 +15905,17 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
 
   /* weapon spells - deprecated, although many weapons still have these.  Weapon Special Abilities supercede
    * this implementation. */
-  if (ch && victim && wielded && !victim_is_dead)
+  if (ch && victim && wielded && !victim_is_dead && !native_survival)
     weapon_spells(ch, victim, wielded);
 
   /* Weapon special abilities that trigger on hit. */
-  if (ch && victim && (wielded || using_monk_gloves(ch)) && !victim_is_dead)
+  if (ch && victim && (wielded || using_monk_gloves(ch)) && !victim_is_dead && !native_survival)
     process_weapon_abilities(wielded, ch, victim, ACTMTD_ON_HIT, NULL);
-  if (IS_EFREETI(ch))
+  if (!native_survival && IS_EFREETI(ch))
     damage(ch, victim, dice(2, 6), TYPE_SPECAB_FLAMING, DAM_FIRE, FALSE);
 
   /* Wilderness Warrior: Whirling Steel - 5% chance per hit for extra attack when dual wielding */
-  if (!IS_NPC(ch) && !victim_is_dead && !AFF_FLAGGED(ch, AFF_STAGGERED) &&
+  if (!IS_NPC(ch) && !victim_is_dead && !native_survival && !AFF_FLAGGED(ch, AFF_STAGGERED) &&
       has_perk(ch, PERK_RANGER_WHIRLING_STEEL) && is_dual_wielding(ch) && dice(1, 100) <= 5)
   {
     send_to_char(ch, "\tW[WHIRLING STEEL!]\tn\r\n");
@@ -15730,24 +15938,24 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     act("$n's strike slows $N's movements!", FALSE, ch, 0, victim, TO_NOTVICT);
   }
 
-  if (is_evolution_attack(attack_type))
+  if (!native_survival && is_evolution_attack(attack_type))
   {
     process_evolution_elemental_damage(ch, victim);
     process_evolution_thrash_alignment_damage(ch, victim);
   }
 
   /* our primitive weapon-poison system, needs some love */
-  if (ch && victim && (wielded || missile || IS_TRELUX(ch)) && !victim_is_dead)
+  if (ch && victim && (wielded || missile || IS_TRELUX(ch)) && !victim_is_dead && !native_survival)
     weapon_poison(ch, victim, wielded, missile);
 
-  if (IS_NPC(ch) && MOB_FLAGGED(ch, MOB_ABIL_POISON))
+  if (!native_survival && IS_NPC(ch) && MOB_FLAGGED(ch, MOB_ABIL_POISON))
   {
     act("The creature's \tGpoison\tn courses through you.", FALSE, victim, 0, 0, TO_ROOM);
     call_magic(ch, victim, 0, POISON_TYPE_WYVERN, 0, GET_LEVEL(ch), CAST_WEAPON_POISON);
     return dam;
   }
 
-  if (IS_NPC(ch) && MOB_FLAGGED(ch, MOB_ABIL_CORRUPTION) && dice(1, 5) == 1)
+  if (!native_survival && IS_NPC(ch) && MOB_FLAGGED(ch, MOB_ABIL_CORRUPTION) && dice(1, 5) == 1)
   {
     act("The creature's \tDcorruption\tn courses through you.", FALSE, victim, 0, 0, TO_ROOM);
     call_magic(ch, victim, 0, MOB_ABILITY_CORRUPTION, 0, GET_LEVEL(ch), CAST_INNATE);
@@ -15755,9 +15963,9 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
   }
 
   /* special weapon (or gloves for monk) procedures.  Need to implement something similar for the new system. */
-  if (ch && victim && wielded && !victim_is_dead)
+  if (ch && victim && wielded && !victim_is_dead && !native_survival)
     weapon_special(wielded, ch, hit_msg);
-  else if (ch && victim && GET_EQ(ch, WEAR_HANDS) && !victim_is_dead && is_bare_handed(ch))
+  else if (ch && victim && GET_EQ(ch, WEAR_HANDS) && !victim_is_dead && !native_survival && is_bare_handed(ch))
     weapon_special(GET_EQ(ch, WEAR_HANDS), ch, hit_msg);
 
   /* vampiric curse will do some minor healing to attacker */
@@ -16907,6 +17115,9 @@ static int resolve_weapon_hit(struct char_data *ch, struct char_data *victim, in
     if (savingthrow(victim, ch, SAVING_WILL, save_dc, CAST_INNATE, GET_LEVEL(ch), EVOCATION))
     {
       cold_damage /= 2; /* Half damage on save */
+      if (GET_HIT(victim) > 0 && cold_damage >= GET_HIT(victim) &&
+          combat_death_knight_survive_execution(ch, victim, DAM_COLD))
+        return HIT_MISS;
 
       /* Apply 1 round slow on successful save */
       struct affected_type af = {0};
@@ -16925,6 +17136,9 @@ static int resolve_weapon_hit(struct char_data *ch, struct char_data *victim, in
     }
     else
     {
+      if (GET_HIT(victim) > 0 && cold_damage >= GET_HIT(victim) &&
+          combat_death_knight_survive_execution(ch, victim, DAM_COLD))
+        return HIT_MISS;
       /* Full damage + 3 round slow on failed save */
       struct affected_type af = {0};
       new_affect(&af);
@@ -18011,7 +18225,7 @@ int perform_attacks(struct char_data *ch, int mode, int phase)
     if (mode == NORMAL_ATTACK_ROUTINE && bite_dam > 0 && FIGHTING(ch) &&
         CLASS_LEVEL(ch, CLASS_DRAGON_DISCIPLE) >= 6)
     {
-      damage(ch, FIGHTING(ch), dice(1, 6), SPELL_DRACONIC_BLOODLINE_BREATHWEAPON,
+      epic_destiny_hostile_packet(ch, FIGHTING(ch), dice(1, 6), SPELL_DRACONIC_BLOODLINE_BREATHWEAPON,
              draconic_heritage_energy_types[GET_BLOODLINE_SUBTYPE(ch)],
              ATTACK_TYPE_PRIMARY_EVO_BITE);
     }
@@ -18804,7 +19018,7 @@ void perform_violence(struct char_data *ch, int phase)
       {
         act("\tD$N suffers under your profane dominion!\tn", FALSE, ch, 0, vict, TO_CHAR);
         act("\tDYou suffer under $n's profane dominion!\tn", FALSE, ch, 0, vict, TO_VICT);
-        damage(ch, vict, profane_dom_dam, TYPE_UNDEFINED, DAM_UNHOLY, FALSE);
+        epic_destiny_hostile_packet(ch, vict, profane_dom_dam, TYPE_UNDEFINED, DAM_UNHOLY, FALSE);
       }
     }
 

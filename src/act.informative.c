@@ -9,6 +9,7 @@
  **************************************************************************/
 
 #include "conf.h"
+#include "epic_destiny_player.h"
 #include "sysdep.h"
 #include <time.h>
 #include "structs.h"
@@ -4796,6 +4797,9 @@ ACMD(do_score_text)
   /* Display classes with proper pluralization */
   send_to_char(ch, "\tcClass%s : \tn%s\r\n", (counter == 1 ? "  " : "es"), buf);
 
+  if(!IS_NPC(ch) && epic_destiny_player_valid(ch,NULL,0))
+    send_to_char(ch,"Epic destiny: %s, level %d/10 (%lld XP). Use destiny status.\r\n",epic_destiny_catalog[EPIC_DESTINY(ch).destiny].name,epic_destiny_level(EPIC_DESTINY(ch).xp),(long long)EPIC_DESTINY(ch).xp);
+
   /* Display sex/gender */
   send_to_char(
       ch, "\tcSex  : \tn%-20s ",
@@ -5994,6 +5998,9 @@ static void display_identity_section(struct char_data *ch, int line_length)
 
   send_to_char(ch, "\tc|\tn \tcRace:\tn %-20s \tc|\tn \tcDeity:\tn %-30s \tc|\tn\r\n", race_display,
                deity_list[GET_DEITY(ch)].name ? CAP(dname) : "None");
+
+  if(!IS_NPC(ch) && epic_destiny_player_valid(ch,NULL,0))
+    send_to_char(ch,"Epic destiny: %s, level %d/10 (%lld XP). Use destiny status.\r\n",epic_destiny_catalog[EPIC_DESTINY(ch).destiny].name,epic_destiny_level(EPIC_DESTINY(ch).xp),(long long)EPIC_DESTINY(ch).xp);
 
   /* Build enhanced class display with colors */
   *class_buf = '\0';

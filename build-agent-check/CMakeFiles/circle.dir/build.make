@@ -1934,10 +1934,178 @@ CMakeFiles/circle.dir/src/legendary_transaction.c.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/legendary_transaction.c.s"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/legendary_transaction.c -o CMakeFiles/circle.dir/src/legendary_transaction.c.s
 
+CMakeFiles/circle.dir/src/epic_destiny.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny.c.o: /home/krynn/code/src/epic_destiny.c
+CMakeFiles/circle.dir/src/epic_destiny.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_134) "Building C object CMakeFiles/circle.dir/src/epic_destiny.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny.c.o -MF CMakeFiles/circle.dir/src/epic_destiny.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny.c.o -c /home/krynn/code/src/epic_destiny.c
+
+CMakeFiles/circle.dir/src/epic_destiny.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny.c > CMakeFiles/circle.dir/src/epic_destiny.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny.c -o CMakeFiles/circle.dir/src/epic_destiny.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_persistence.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_persistence.c.o: /home/krynn/code/src/epic_destiny_persistence.c
+CMakeFiles/circle.dir/src/epic_destiny_persistence.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_135) "Building C object CMakeFiles/circle.dir/src/epic_destiny_persistence.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_persistence.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_persistence.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_persistence.c.o -c /home/krynn/code/src/epic_destiny_persistence.c
+
+CMakeFiles/circle.dir/src/epic_destiny_persistence.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_persistence.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_persistence.c > CMakeFiles/circle.dir/src/epic_destiny_persistence.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_persistence.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_persistence.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_persistence.c -o CMakeFiles/circle.dir/src/epic_destiny_persistence.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_earnings.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_earnings.c.o: /home/krynn/code/src/epic_destiny_earnings.c
+CMakeFiles/circle.dir/src/epic_destiny_earnings.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_136) "Building C object CMakeFiles/circle.dir/src/epic_destiny_earnings.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_earnings.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_earnings.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_earnings.c.o -c /home/krynn/code/src/epic_destiny_earnings.c
+
+CMakeFiles/circle.dir/src/epic_destiny_earnings.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_earnings.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_earnings.c > CMakeFiles/circle.dir/src/epic_destiny_earnings.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_earnings.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_earnings.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_earnings.c -o CMakeFiles/circle.dir/src/epic_destiny_earnings.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_ui.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_ui.c.o: /home/krynn/code/src/epic_destiny_ui.c
+CMakeFiles/circle.dir/src/epic_destiny_ui.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_137) "Building C object CMakeFiles/circle.dir/src/epic_destiny_ui.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_ui.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_ui.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_ui.c.o -c /home/krynn/code/src/epic_destiny_ui.c
+
+CMakeFiles/circle.dir/src/epic_destiny_ui.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_ui.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_ui.c > CMakeFiles/circle.dir/src/epic_destiny_ui.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_ui.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_ui.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_ui.c -o CMakeFiles/circle.dir/src/epic_destiny_ui.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_catalog.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_catalog.c.o: /home/krynn/code/src/epic_destiny_catalog.c
+CMakeFiles/circle.dir/src/epic_destiny_catalog.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_138) "Building C object CMakeFiles/circle.dir/src/epic_destiny_catalog.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_catalog.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_catalog.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_catalog.c.o -c /home/krynn/code/src/epic_destiny_catalog.c
+
+CMakeFiles/circle.dir/src/epic_destiny_catalog.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_catalog.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_catalog.c > CMakeFiles/circle.dir/src/epic_destiny_catalog.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_catalog.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_catalog.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_catalog.c -o CMakeFiles/circle.dir/src/epic_destiny_catalog.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_runtime.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_runtime.c.o: /home/krynn/code/src/epic_destiny_runtime.c
+CMakeFiles/circle.dir/src/epic_destiny_runtime.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_139) "Building C object CMakeFiles/circle.dir/src/epic_destiny_runtime.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_runtime.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_runtime.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_runtime.c.o -c /home/krynn/code/src/epic_destiny_runtime.c
+
+CMakeFiles/circle.dir/src/epic_destiny_runtime.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_runtime.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_runtime.c > CMakeFiles/circle.dir/src/epic_destiny_runtime.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_runtime.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_runtime.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_runtime.c -o CMakeFiles/circle.dir/src/epic_destiny_runtime.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_undead.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_undead.c.o: /home/krynn/code/src/epic_destiny_undead.c
+CMakeFiles/circle.dir/src/epic_destiny_undead.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_140) "Building C object CMakeFiles/circle.dir/src/epic_destiny_undead.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_undead.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_undead.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_undead.c.o -c /home/krynn/code/src/epic_destiny_undead.c
+
+CMakeFiles/circle.dir/src/epic_destiny_undead.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_undead.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_undead.c > CMakeFiles/circle.dir/src/epic_destiny_undead.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_undead.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_undead.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_undead.c -o CMakeFiles/circle.dir/src/epic_destiny_undead.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_effects.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_effects.c.o: /home/krynn/code/src/epic_destiny_effects.c
+CMakeFiles/circle.dir/src/epic_destiny_effects.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_141) "Building C object CMakeFiles/circle.dir/src/epic_destiny_effects.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_effects.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_effects.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_effects.c.o -c /home/krynn/code/src/epic_destiny_effects.c
+
+CMakeFiles/circle.dir/src/epic_destiny_effects.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_effects.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_effects.c > CMakeFiles/circle.dir/src/epic_destiny_effects.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_effects.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_effects.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_effects.c -o CMakeFiles/circle.dir/src/epic_destiny_effects.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_commands.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_commands.c.o: /home/krynn/code/src/epic_destiny_commands.c
+CMakeFiles/circle.dir/src/epic_destiny_commands.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_142) "Building C object CMakeFiles/circle.dir/src/epic_destiny_commands.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_commands.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_commands.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_commands.c.o -c /home/krynn/code/src/epic_destiny_commands.c
+
+CMakeFiles/circle.dir/src/epic_destiny_commands.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_commands.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_commands.c > CMakeFiles/circle.dir/src/epic_destiny_commands.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_commands.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_commands.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_commands.c -o CMakeFiles/circle.dir/src/epic_destiny_commands.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_feats.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_feats.c.o: /home/krynn/code/src/epic_destiny_feats.c
+CMakeFiles/circle.dir/src/epic_destiny_feats.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_143) "Building C object CMakeFiles/circle.dir/src/epic_destiny_feats.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_feats.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_feats.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_feats.c.o -c /home/krynn/code/src/epic_destiny_feats.c
+
+CMakeFiles/circle.dir/src/epic_destiny_feats.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_feats.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_feats.c > CMakeFiles/circle.dir/src/epic_destiny_feats.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_feats.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_feats.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_feats.c -o CMakeFiles/circle.dir/src/epic_destiny_feats.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_mysql.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_mysql.c.o: /home/krynn/code/src/epic_destiny_mysql.c
+CMakeFiles/circle.dir/src/epic_destiny_mysql.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_144) "Building C object CMakeFiles/circle.dir/src/epic_destiny_mysql.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_mysql.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_mysql.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_mysql.c.o -c /home/krynn/code/src/epic_destiny_mysql.c
+
+CMakeFiles/circle.dir/src/epic_destiny_mysql.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_mysql.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_mysql.c > CMakeFiles/circle.dir/src/epic_destiny_mysql.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_mysql.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_mysql.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_mysql.c -o CMakeFiles/circle.dir/src/epic_destiny_mysql.c.s
+
+CMakeFiles/circle.dir/src/epic_destiny_player.c.o: CMakeFiles/circle.dir/flags.make
+CMakeFiles/circle.dir/src/epic_destiny_player.c.o: /home/krynn/code/src/epic_destiny_player.c
+CMakeFiles/circle.dir/src/epic_destiny_player.c.o: CMakeFiles/circle.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_145) "Building C object CMakeFiles/circle.dir/src/epic_destiny_player.c.o"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_destiny_player.c.o -MF CMakeFiles/circle.dir/src/epic_destiny_player.c.o.d -o CMakeFiles/circle.dir/src/epic_destiny_player.c.o -c /home/krynn/code/src/epic_destiny_player.c
+
+CMakeFiles/circle.dir/src/epic_destiny_player.c.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/circle.dir/src/epic_destiny_player.c.i"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/krynn/code/src/epic_destiny_player.c > CMakeFiles/circle.dir/src/epic_destiny_player.c.i
+
+CMakeFiles/circle.dir/src/epic_destiny_player.c.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/circle.dir/src/epic_destiny_player.c.s"
+	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/krynn/code/src/epic_destiny_player.c -o CMakeFiles/circle.dir/src/epic_destiny_player.c.s
+
 CMakeFiles/circle.dir/src/durable_file.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/durable_file.c.o: /home/krynn/code/src/durable_file.c
 CMakeFiles/circle.dir/src/durable_file.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_134) "Building C object CMakeFiles/circle.dir/src/durable_file.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_146) "Building C object CMakeFiles/circle.dir/src/durable_file.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/durable_file.c.o -MF CMakeFiles/circle.dir/src/durable_file.c.o.d -o CMakeFiles/circle.dir/src/durable_file.c.o -c /home/krynn/code/src/durable_file.c
 
 CMakeFiles/circle.dir/src/durable_file.c.i: cmake_force
@@ -1951,7 +2119,7 @@ CMakeFiles/circle.dir/src/durable_file.c.s: cmake_force
 CMakeFiles/circle.dir/src/legendary_store.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/legendary_store.c.o: /home/krynn/code/src/legendary_store.c
 CMakeFiles/circle.dir/src/legendary_store.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_135) "Building C object CMakeFiles/circle.dir/src/legendary_store.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_147) "Building C object CMakeFiles/circle.dir/src/legendary_store.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/legendary_store.c.o -MF CMakeFiles/circle.dir/src/legendary_store.c.o.d -o CMakeFiles/circle.dir/src/legendary_store.c.o -c /home/krynn/code/src/legendary_store.c
 
 CMakeFiles/circle.dir/src/legendary_store.c.i: cmake_force
@@ -1965,7 +2133,7 @@ CMakeFiles/circle.dir/src/legendary_store.c.s: cmake_force
 CMakeFiles/circle.dir/src/legendary_identity.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/legendary_identity.c.o: /home/krynn/code/src/legendary_identity.c
 CMakeFiles/circle.dir/src/legendary_identity.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_136) "Building C object CMakeFiles/circle.dir/src/legendary_identity.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_148) "Building C object CMakeFiles/circle.dir/src/legendary_identity.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/legendary_identity.c.o -MF CMakeFiles/circle.dir/src/legendary_identity.c.o.d -o CMakeFiles/circle.dir/src/legendary_identity.c.o -c /home/krynn/code/src/legendary_identity.c
 
 CMakeFiles/circle.dir/src/legendary_identity.c.i: cmake_force
@@ -1979,7 +2147,7 @@ CMakeFiles/circle.dir/src/legendary_identity.c.s: cmake_force
 CMakeFiles/circle.dir/src/auction_house.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/auction_house.c.o: /home/krynn/code/src/auction_house.c
 CMakeFiles/circle.dir/src/auction_house.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_137) "Building C object CMakeFiles/circle.dir/src/auction_house.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_149) "Building C object CMakeFiles/circle.dir/src/auction_house.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/auction_house.c.o -MF CMakeFiles/circle.dir/src/auction_house.c.o.d -o CMakeFiles/circle.dir/src/auction_house.c.o -c /home/krynn/code/src/auction_house.c
 
 CMakeFiles/circle.dir/src/auction_house.c.i: cmake_force
@@ -1993,7 +2161,7 @@ CMakeFiles/circle.dir/src/auction_house.c.s: cmake_force
 CMakeFiles/circle.dir/src/player_shop.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/player_shop.c.o: /home/krynn/code/src/player_shop.c
 CMakeFiles/circle.dir/src/player_shop.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_138) "Building C object CMakeFiles/circle.dir/src/player_shop.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_150) "Building C object CMakeFiles/circle.dir/src/player_shop.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/player_shop.c.o -MF CMakeFiles/circle.dir/src/player_shop.c.o.d -o CMakeFiles/circle.dir/src/player_shop.c.o -c /home/krynn/code/src/player_shop.c
 
 CMakeFiles/circle.dir/src/player_shop.c.i: cmake_force
@@ -2007,7 +2175,7 @@ CMakeFiles/circle.dir/src/player_shop.c.s: cmake_force
 CMakeFiles/circle.dir/src/hsedit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/hsedit.c.o: /home/krynn/code/src/hsedit.c
 CMakeFiles/circle.dir/src/hsedit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_139) "Building C object CMakeFiles/circle.dir/src/hsedit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_151) "Building C object CMakeFiles/circle.dir/src/hsedit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/hsedit.c.o -MF CMakeFiles/circle.dir/src/hsedit.c.o.d -o CMakeFiles/circle.dir/src/hsedit.c.o -c /home/krynn/code/src/hsedit.c
 
 CMakeFiles/circle.dir/src/hsedit.c.i: cmake_force
@@ -2021,7 +2189,7 @@ CMakeFiles/circle.dir/src/hsedit.c.s: cmake_force
 CMakeFiles/circle.dir/src/hunts.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/hunts.c.o: /home/krynn/code/src/hunts.c
 CMakeFiles/circle.dir/src/hunts.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_140) "Building C object CMakeFiles/circle.dir/src/hunts.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_152) "Building C object CMakeFiles/circle.dir/src/hunts.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/hunts.c.o -MF CMakeFiles/circle.dir/src/hunts.c.o.d -o CMakeFiles/circle.dir/src/hunts.c.o -c /home/krynn/code/src/hunts.c
 
 CMakeFiles/circle.dir/src/hunts.c.i: cmake_force
@@ -2035,7 +2203,7 @@ CMakeFiles/circle.dir/src/hunts.c.s: cmake_force
 CMakeFiles/circle.dir/src/ibt.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/ibt.c.o: /home/krynn/code/src/ibt.c
 CMakeFiles/circle.dir/src/ibt.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_141) "Building C object CMakeFiles/circle.dir/src/ibt.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_153) "Building C object CMakeFiles/circle.dir/src/ibt.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/ibt.c.o -MF CMakeFiles/circle.dir/src/ibt.c.o.d -o CMakeFiles/circle.dir/src/ibt.c.o -c /home/krynn/code/src/ibt.c
 
 CMakeFiles/circle.dir/src/ibt.c.i: cmake_force
@@ -2049,7 +2217,7 @@ CMakeFiles/circle.dir/src/ibt.c.s: cmake_force
 CMakeFiles/circle.dir/src/improved-edit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/improved-edit.c.o: /home/krynn/code/src/improved-edit.c
 CMakeFiles/circle.dir/src/improved-edit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_142) "Building C object CMakeFiles/circle.dir/src/improved-edit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_154) "Building C object CMakeFiles/circle.dir/src/improved-edit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/improved-edit.c.o -MF CMakeFiles/circle.dir/src/improved-edit.c.o.d -o CMakeFiles/circle.dir/src/improved-edit.c.o -c /home/krynn/code/src/improved-edit.c
 
 CMakeFiles/circle.dir/src/improved-edit.c.i: cmake_force
@@ -2063,7 +2231,7 @@ CMakeFiles/circle.dir/src/improved-edit.c.s: cmake_force
 CMakeFiles/circle.dir/src/interpreter.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/interpreter.c.o: /home/krynn/code/src/interpreter.c
 CMakeFiles/circle.dir/src/interpreter.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_143) "Building C object CMakeFiles/circle.dir/src/interpreter.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_155) "Building C object CMakeFiles/circle.dir/src/interpreter.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/interpreter.c.o -MF CMakeFiles/circle.dir/src/interpreter.c.o.d -o CMakeFiles/circle.dir/src/interpreter.c.o -c /home/krynn/code/src/interpreter.c
 
 CMakeFiles/circle.dir/src/interpreter.c.i: cmake_force
@@ -2077,7 +2245,7 @@ CMakeFiles/circle.dir/src/interpreter.c.s: cmake_force
 CMakeFiles/circle.dir/src/introduce.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/introduce.c.o: /home/krynn/code/src/introduce.c
 CMakeFiles/circle.dir/src/introduce.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_144) "Building C object CMakeFiles/circle.dir/src/introduce.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_156) "Building C object CMakeFiles/circle.dir/src/introduce.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/introduce.c.o -MF CMakeFiles/circle.dir/src/introduce.c.o.d -o CMakeFiles/circle.dir/src/introduce.c.o -c /home/krynn/code/src/introduce.c
 
 CMakeFiles/circle.dir/src/introduce.c.i: cmake_force
@@ -2091,7 +2259,7 @@ CMakeFiles/circle.dir/src/introduce.c.s: cmake_force
 CMakeFiles/circle.dir/src/kdtree.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/kdtree.c.o: /home/krynn/code/src/kdtree.c
 CMakeFiles/circle.dir/src/kdtree.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_145) "Building C object CMakeFiles/circle.dir/src/kdtree.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_157) "Building C object CMakeFiles/circle.dir/src/kdtree.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/kdtree.c.o -MF CMakeFiles/circle.dir/src/kdtree.c.o.d -o CMakeFiles/circle.dir/src/kdtree.c.o -c /home/krynn/code/src/kdtree.c
 
 CMakeFiles/circle.dir/src/kdtree.c.i: cmake_force
@@ -2105,7 +2273,7 @@ CMakeFiles/circle.dir/src/kdtree.c.s: cmake_force
 CMakeFiles/circle.dir/src/limits.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/limits.c.o: /home/krynn/code/src/limits.c
 CMakeFiles/circle.dir/src/limits.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_146) "Building C object CMakeFiles/circle.dir/src/limits.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_158) "Building C object CMakeFiles/circle.dir/src/limits.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/limits.c.o -MF CMakeFiles/circle.dir/src/limits.c.o.d -o CMakeFiles/circle.dir/src/limits.c.o -c /home/krynn/code/src/limits.c
 
 CMakeFiles/circle.dir/src/limits.c.i: cmake_force
@@ -2119,7 +2287,7 @@ CMakeFiles/circle.dir/src/limits.c.s: cmake_force
 CMakeFiles/circle.dir/src/lists.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/lists.c.o: /home/krynn/code/src/lists.c
 CMakeFiles/circle.dir/src/lists.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_147) "Building C object CMakeFiles/circle.dir/src/lists.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_159) "Building C object CMakeFiles/circle.dir/src/lists.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/lists.c.o -MF CMakeFiles/circle.dir/src/lists.c.o.d -o CMakeFiles/circle.dir/src/lists.c.o -c /home/krynn/code/src/lists.c
 
 CMakeFiles/circle.dir/src/lists.c.i: cmake_force
@@ -2133,7 +2301,7 @@ CMakeFiles/circle.dir/src/lists.c.s: cmake_force
 CMakeFiles/circle.dir/src/magic.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/magic.c.o: /home/krynn/code/src/magic.c
 CMakeFiles/circle.dir/src/magic.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_148) "Building C object CMakeFiles/circle.dir/src/magic.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_160) "Building C object CMakeFiles/circle.dir/src/magic.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/magic.c.o -MF CMakeFiles/circle.dir/src/magic.c.o.d -o CMakeFiles/circle.dir/src/magic.c.o -c /home/krynn/code/src/magic.c
 
 CMakeFiles/circle.dir/src/magic.c.i: cmake_force
@@ -2147,7 +2315,7 @@ CMakeFiles/circle.dir/src/magic.c.s: cmake_force
 CMakeFiles/circle.dir/src/spell_batch_final.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/spell_batch_final.c.o: /home/krynn/code/src/spell_batch_final.c
 CMakeFiles/circle.dir/src/spell_batch_final.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_149) "Building C object CMakeFiles/circle.dir/src/spell_batch_final.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_161) "Building C object CMakeFiles/circle.dir/src/spell_batch_final.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/spell_batch_final.c.o -MF CMakeFiles/circle.dir/src/spell_batch_final.c.o.d -o CMakeFiles/circle.dir/src/spell_batch_final.c.o -c /home/krynn/code/src/spell_batch_final.c
 
 CMakeFiles/circle.dir/src/spell_batch_final.c.i: cmake_force
@@ -2161,7 +2329,7 @@ CMakeFiles/circle.dir/src/spell_batch_final.c.s: cmake_force
 CMakeFiles/circle.dir/src/epic_magic.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/epic_magic.c.o: /home/krynn/code/src/epic_magic.c
 CMakeFiles/circle.dir/src/epic_magic.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_150) "Building C object CMakeFiles/circle.dir/src/epic_magic.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_162) "Building C object CMakeFiles/circle.dir/src/epic_magic.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_magic.c.o -MF CMakeFiles/circle.dir/src/epic_magic.c.o.d -o CMakeFiles/circle.dir/src/epic_magic.c.o -c /home/krynn/code/src/epic_magic.c
 
 CMakeFiles/circle.dir/src/epic_magic.c.i: cmake_force
@@ -2175,7 +2343,7 @@ CMakeFiles/circle.dir/src/epic_magic.c.s: cmake_force
 CMakeFiles/circle.dir/src/mail.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mail.c.o: /home/krynn/code/src/mail.c
 CMakeFiles/circle.dir/src/mail.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_151) "Building C object CMakeFiles/circle.dir/src/mail.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_163) "Building C object CMakeFiles/circle.dir/src/mail.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mail.c.o -MF CMakeFiles/circle.dir/src/mail.c.o.d -o CMakeFiles/circle.dir/src/mail.c.o -c /home/krynn/code/src/mail.c
 
 CMakeFiles/circle.dir/src/mail.c.i: cmake_force
@@ -2189,7 +2357,7 @@ CMakeFiles/circle.dir/src/mail.c.s: cmake_force
 CMakeFiles/circle.dir/src/medit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/medit.c.o: /home/krynn/code/src/medit.c
 CMakeFiles/circle.dir/src/medit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_152) "Building C object CMakeFiles/circle.dir/src/medit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_164) "Building C object CMakeFiles/circle.dir/src/medit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/medit.c.o -MF CMakeFiles/circle.dir/src/medit.c.o.d -o CMakeFiles/circle.dir/src/medit.c.o -c /home/krynn/code/src/medit.c
 
 CMakeFiles/circle.dir/src/medit.c.i: cmake_force
@@ -2203,7 +2371,7 @@ CMakeFiles/circle.dir/src/medit.c.s: cmake_force
 CMakeFiles/circle.dir/src/epic_feats.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/epic_feats.c.o: /home/krynn/code/src/epic_feats.c
 CMakeFiles/circle.dir/src/epic_feats.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_153) "Building C object CMakeFiles/circle.dir/src/epic_feats.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_165) "Building C object CMakeFiles/circle.dir/src/epic_feats.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_feats.c.o -MF CMakeFiles/circle.dir/src/epic_feats.c.o.d -o CMakeFiles/circle.dir/src/epic_feats.c.o -c /home/krynn/code/src/epic_feats.c
 
 CMakeFiles/circle.dir/src/epic_feats.c.i: cmake_force
@@ -2217,7 +2385,7 @@ CMakeFiles/circle.dir/src/epic_feats.c.s: cmake_force
 CMakeFiles/circle.dir/src/epic_feats2.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/epic_feats2.c.o: /home/krynn/code/src/epic_feats2.c
 CMakeFiles/circle.dir/src/epic_feats2.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_154) "Building C object CMakeFiles/circle.dir/src/epic_feats2.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_166) "Building C object CMakeFiles/circle.dir/src/epic_feats2.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_feats2.c.o -MF CMakeFiles/circle.dir/src/epic_feats2.c.o.d -o CMakeFiles/circle.dir/src/epic_feats2.c.o -c /home/krynn/code/src/epic_feats2.c
 
 CMakeFiles/circle.dir/src/epic_feats2.c.i: cmake_force
@@ -2231,7 +2399,7 @@ CMakeFiles/circle.dir/src/epic_feats2.c.s: cmake_force
 CMakeFiles/circle.dir/src/epic_feats3.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/epic_feats3.c.o: /home/krynn/code/src/epic_feats3.c
 CMakeFiles/circle.dir/src/epic_feats3.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_155) "Building C object CMakeFiles/circle.dir/src/epic_feats3.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_167) "Building C object CMakeFiles/circle.dir/src/epic_feats3.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/epic_feats3.c.o -MF CMakeFiles/circle.dir/src/epic_feats3.c.o.d -o CMakeFiles/circle.dir/src/epic_feats3.c.o -c /home/krynn/code/src/epic_feats3.c
 
 CMakeFiles/circle.dir/src/epic_feats3.c.i: cmake_force
@@ -2245,7 +2413,7 @@ CMakeFiles/circle.dir/src/epic_feats3.c.s: cmake_force
 CMakeFiles/circle.dir/src/class_improvements.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/class_improvements.c.o: /home/krynn/code/src/class_improvements.c
 CMakeFiles/circle.dir/src/class_improvements.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_156) "Building C object CMakeFiles/circle.dir/src/class_improvements.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_168) "Building C object CMakeFiles/circle.dir/src/class_improvements.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/class_improvements.c.o -MF CMakeFiles/circle.dir/src/class_improvements.c.o.d -o CMakeFiles/circle.dir/src/class_improvements.c.o -c /home/krynn/code/src/class_improvements.c
 
 CMakeFiles/circle.dir/src/class_improvements.c.i: cmake_force
@@ -2259,7 +2427,7 @@ CMakeFiles/circle.dir/src/class_improvements.c.s: cmake_force
 CMakeFiles/circle.dir/src/metamagic_science.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/metamagic_science.c.o: /home/krynn/code/src/metamagic_science.c
 CMakeFiles/circle.dir/src/metamagic_science.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_157) "Building C object CMakeFiles/circle.dir/src/metamagic_science.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_169) "Building C object CMakeFiles/circle.dir/src/metamagic_science.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/metamagic_science.c.o -MF CMakeFiles/circle.dir/src/metamagic_science.c.o.d -o CMakeFiles/circle.dir/src/metamagic_science.c.o -c /home/krynn/code/src/metamagic_science.c
 
 CMakeFiles/circle.dir/src/metamagic_science.c.i: cmake_force
@@ -2273,7 +2441,7 @@ CMakeFiles/circle.dir/src/metamagic_science.c.s: cmake_force
 CMakeFiles/circle.dir/src/missions.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/missions.c.o: /home/krynn/code/src/missions.c
 CMakeFiles/circle.dir/src/missions.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_158) "Building C object CMakeFiles/circle.dir/src/missions.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_170) "Building C object CMakeFiles/circle.dir/src/missions.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/missions.c.o -MF CMakeFiles/circle.dir/src/missions.c.o.d -o CMakeFiles/circle.dir/src/missions.c.o -c /home/krynn/code/src/missions.c
 
 CMakeFiles/circle.dir/src/missions.c.i: cmake_force
@@ -2287,7 +2455,7 @@ CMakeFiles/circle.dir/src/missions.c.s: cmake_force
 CMakeFiles/circle.dir/src/mob_act.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mob_act.c.o: /home/krynn/code/src/mob_act.c
 CMakeFiles/circle.dir/src/mob_act.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_159) "Building C object CMakeFiles/circle.dir/src/mob_act.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_171) "Building C object CMakeFiles/circle.dir/src/mob_act.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mob_act.c.o -MF CMakeFiles/circle.dir/src/mob_act.c.o.d -o CMakeFiles/circle.dir/src/mob_act.c.o -c /home/krynn/code/src/mob_act.c
 
 CMakeFiles/circle.dir/src/mob_act.c.i: cmake_force
@@ -2301,7 +2469,7 @@ CMakeFiles/circle.dir/src/mob_act.c.s: cmake_force
 CMakeFiles/circle.dir/src/mob_memory.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mob_memory.c.o: /home/krynn/code/src/mob_memory.c
 CMakeFiles/circle.dir/src/mob_memory.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_160) "Building C object CMakeFiles/circle.dir/src/mob_memory.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_172) "Building C object CMakeFiles/circle.dir/src/mob_memory.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mob_memory.c.o -MF CMakeFiles/circle.dir/src/mob_memory.c.o.d -o CMakeFiles/circle.dir/src/mob_memory.c.o -c /home/krynn/code/src/mob_memory.c
 
 CMakeFiles/circle.dir/src/mob_memory.c.i: cmake_force
@@ -2315,7 +2483,7 @@ CMakeFiles/circle.dir/src/mob_memory.c.s: cmake_force
 CMakeFiles/circle.dir/src/mob_utils.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mob_utils.c.o: /home/krynn/code/src/mob_utils.c
 CMakeFiles/circle.dir/src/mob_utils.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_161) "Building C object CMakeFiles/circle.dir/src/mob_utils.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_173) "Building C object CMakeFiles/circle.dir/src/mob_utils.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mob_utils.c.o -MF CMakeFiles/circle.dir/src/mob_utils.c.o.d -o CMakeFiles/circle.dir/src/mob_utils.c.o -c /home/krynn/code/src/mob_utils.c
 
 CMakeFiles/circle.dir/src/mob_utils.c.i: cmake_force
@@ -2329,7 +2497,7 @@ CMakeFiles/circle.dir/src/mob_utils.c.s: cmake_force
 CMakeFiles/circle.dir/src/mob_race.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mob_race.c.o: /home/krynn/code/src/mob_race.c
 CMakeFiles/circle.dir/src/mob_race.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_162) "Building C object CMakeFiles/circle.dir/src/mob_race.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_174) "Building C object CMakeFiles/circle.dir/src/mob_race.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mob_race.c.o -MF CMakeFiles/circle.dir/src/mob_race.c.o.d -o CMakeFiles/circle.dir/src/mob_race.c.o -c /home/krynn/code/src/mob_race.c
 
 CMakeFiles/circle.dir/src/mob_race.c.i: cmake_force
@@ -2343,7 +2511,7 @@ CMakeFiles/circle.dir/src/mob_race.c.s: cmake_force
 CMakeFiles/circle.dir/src/mob_psionic.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mob_psionic.c.o: /home/krynn/code/src/mob_psionic.c
 CMakeFiles/circle.dir/src/mob_psionic.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_163) "Building C object CMakeFiles/circle.dir/src/mob_psionic.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_175) "Building C object CMakeFiles/circle.dir/src/mob_psionic.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mob_psionic.c.o -MF CMakeFiles/circle.dir/src/mob_psionic.c.o.d -o CMakeFiles/circle.dir/src/mob_psionic.c.o -c /home/krynn/code/src/mob_psionic.c
 
 CMakeFiles/circle.dir/src/mob_psionic.c.i: cmake_force
@@ -2357,7 +2525,7 @@ CMakeFiles/circle.dir/src/mob_psionic.c.s: cmake_force
 CMakeFiles/circle.dir/src/mob_class.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mob_class.c.o: /home/krynn/code/src/mob_class.c
 CMakeFiles/circle.dir/src/mob_class.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_164) "Building C object CMakeFiles/circle.dir/src/mob_class.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_176) "Building C object CMakeFiles/circle.dir/src/mob_class.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mob_class.c.o -MF CMakeFiles/circle.dir/src/mob_class.c.o.d -o CMakeFiles/circle.dir/src/mob_class.c.o -c /home/krynn/code/src/mob_class.c
 
 CMakeFiles/circle.dir/src/mob_class.c.i: cmake_force
@@ -2371,7 +2539,7 @@ CMakeFiles/circle.dir/src/mob_class.c.s: cmake_force
 CMakeFiles/circle.dir/src/mob_known_spells.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mob_known_spells.c.o: /home/krynn/code/src/mob_known_spells.c
 CMakeFiles/circle.dir/src/mob_known_spells.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_165) "Building C object CMakeFiles/circle.dir/src/mob_known_spells.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_177) "Building C object CMakeFiles/circle.dir/src/mob_known_spells.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mob_known_spells.c.o -MF CMakeFiles/circle.dir/src/mob_known_spells.c.o.d -o CMakeFiles/circle.dir/src/mob_known_spells.c.o -c /home/krynn/code/src/mob_known_spells.c
 
 CMakeFiles/circle.dir/src/mob_known_spells.c.i: cmake_force
@@ -2385,7 +2553,7 @@ CMakeFiles/circle.dir/src/mob_known_spells.c.s: cmake_force
 CMakeFiles/circle.dir/src/mob_spells.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mob_spells.c.o: /home/krynn/code/src/mob_spells.c
 CMakeFiles/circle.dir/src/mob_spells.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_166) "Building C object CMakeFiles/circle.dir/src/mob_spells.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_178) "Building C object CMakeFiles/circle.dir/src/mob_spells.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mob_spells.c.o -MF CMakeFiles/circle.dir/src/mob_spells.c.o.d -o CMakeFiles/circle.dir/src/mob_spells.c.o -c /home/krynn/code/src/mob_spells.c
 
 CMakeFiles/circle.dir/src/mob_spells.c.i: cmake_force
@@ -2399,7 +2567,7 @@ CMakeFiles/circle.dir/src/mob_spells.c.s: cmake_force
 CMakeFiles/circle.dir/src/mob_spellslots.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mob_spellslots.c.o: /home/krynn/code/src/mob_spellslots.c
 CMakeFiles/circle.dir/src/mob_spellslots.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_167) "Building C object CMakeFiles/circle.dir/src/mob_spellslots.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_179) "Building C object CMakeFiles/circle.dir/src/mob_spellslots.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mob_spellslots.c.o -MF CMakeFiles/circle.dir/src/mob_spellslots.c.o.d -o CMakeFiles/circle.dir/src/mob_spellslots.c.o -c /home/krynn/code/src/mob_spellslots.c
 
 CMakeFiles/circle.dir/src/mob_spellslots.c.i: cmake_force
@@ -2413,7 +2581,7 @@ CMakeFiles/circle.dir/src/mob_spellslots.c.s: cmake_force
 CMakeFiles/circle.dir/src/modify.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/modify.c.o: /home/krynn/code/src/modify.c
 CMakeFiles/circle.dir/src/modify.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_168) "Building C object CMakeFiles/circle.dir/src/modify.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_180) "Building C object CMakeFiles/circle.dir/src/modify.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/modify.c.o -MF CMakeFiles/circle.dir/src/modify.c.o.d -o CMakeFiles/circle.dir/src/modify.c.o -c /home/krynn/code/src/modify.c
 
 CMakeFiles/circle.dir/src/modify.c.i: cmake_force
@@ -2427,7 +2595,7 @@ CMakeFiles/circle.dir/src/modify.c.s: cmake_force
 CMakeFiles/circle.dir/src/moon_bonus_spells.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/moon_bonus_spells.c.o: /home/krynn/code/src/moon_bonus_spells.c
 CMakeFiles/circle.dir/src/moon_bonus_spells.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_169) "Building C object CMakeFiles/circle.dir/src/moon_bonus_spells.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_181) "Building C object CMakeFiles/circle.dir/src/moon_bonus_spells.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/moon_bonus_spells.c.o -MF CMakeFiles/circle.dir/src/moon_bonus_spells.c.o.d -o CMakeFiles/circle.dir/src/moon_bonus_spells.c.o -c /home/krynn/code/src/moon_bonus_spells.c
 
 CMakeFiles/circle.dir/src/moon_bonus_spells.c.i: cmake_force
@@ -2441,7 +2609,7 @@ CMakeFiles/circle.dir/src/moon_bonus_spells.c.s: cmake_force
 CMakeFiles/circle.dir/src/msgedit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/msgedit.c.o: /home/krynn/code/src/msgedit.c
 CMakeFiles/circle.dir/src/msgedit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_170) "Building C object CMakeFiles/circle.dir/src/msgedit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_182) "Building C object CMakeFiles/circle.dir/src/msgedit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/msgedit.c.o -MF CMakeFiles/circle.dir/src/msgedit.c.o.d -o CMakeFiles/circle.dir/src/msgedit.c.o -c /home/krynn/code/src/msgedit.c
 
 CMakeFiles/circle.dir/src/msgedit.c.i: cmake_force
@@ -2455,7 +2623,7 @@ CMakeFiles/circle.dir/src/msgedit.c.s: cmake_force
 CMakeFiles/circle.dir/src/mud_event.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mud_event.c.o: /home/krynn/code/src/mud_event.c
 CMakeFiles/circle.dir/src/mud_event.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_171) "Building C object CMakeFiles/circle.dir/src/mud_event.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_183) "Building C object CMakeFiles/circle.dir/src/mud_event.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mud_event.c.o -MF CMakeFiles/circle.dir/src/mud_event.c.o.d -o CMakeFiles/circle.dir/src/mud_event.c.o -c /home/krynn/code/src/mud_event.c
 
 CMakeFiles/circle.dir/src/mud_event.c.i: cmake_force
@@ -2469,7 +2637,7 @@ CMakeFiles/circle.dir/src/mud_event.c.s: cmake_force
 CMakeFiles/circle.dir/src/mud_event_list.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mud_event_list.c.o: /home/krynn/code/src/mud_event_list.c
 CMakeFiles/circle.dir/src/mud_event_list.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_172) "Building C object CMakeFiles/circle.dir/src/mud_event_list.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_184) "Building C object CMakeFiles/circle.dir/src/mud_event_list.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mud_event_list.c.o -MF CMakeFiles/circle.dir/src/mud_event_list.c.o.d -o CMakeFiles/circle.dir/src/mud_event_list.c.o -c /home/krynn/code/src/mud_event_list.c
 
 CMakeFiles/circle.dir/src/mud_event_list.c.i: cmake_force
@@ -2483,7 +2651,7 @@ CMakeFiles/circle.dir/src/mud_event_list.c.s: cmake_force
 CMakeFiles/circle.dir/src/mysql.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mysql.c.o: /home/krynn/code/src/mysql.c
 CMakeFiles/circle.dir/src/mysql.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_173) "Building C object CMakeFiles/circle.dir/src/mysql.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_185) "Building C object CMakeFiles/circle.dir/src/mysql.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mysql.c.o -MF CMakeFiles/circle.dir/src/mysql.c.o.d -o CMakeFiles/circle.dir/src/mysql.c.o -c /home/krynn/code/src/mysql.c
 
 CMakeFiles/circle.dir/src/mysql.c.i: cmake_force
@@ -2497,7 +2665,7 @@ CMakeFiles/circle.dir/src/mysql.c.s: cmake_force
 CMakeFiles/circle.dir/src/mysql_boards.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/mysql_boards.c.o: /home/krynn/code/src/mysql_boards.c
 CMakeFiles/circle.dir/src/mysql_boards.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_174) "Building C object CMakeFiles/circle.dir/src/mysql_boards.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_186) "Building C object CMakeFiles/circle.dir/src/mysql_boards.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/mysql_boards.c.o -MF CMakeFiles/circle.dir/src/mysql_boards.c.o.d -o CMakeFiles/circle.dir/src/mysql_boards.c.o -c /home/krynn/code/src/mysql_boards.c
 
 CMakeFiles/circle.dir/src/mysql_boards.c.i: cmake_force
@@ -2511,7 +2679,7 @@ CMakeFiles/circle.dir/src/mysql_boards.c.s: cmake_force
 CMakeFiles/circle.dir/src/new_mail.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/new_mail.c.o: /home/krynn/code/src/new_mail.c
 CMakeFiles/circle.dir/src/new_mail.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_175) "Building C object CMakeFiles/circle.dir/src/new_mail.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_187) "Building C object CMakeFiles/circle.dir/src/new_mail.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/new_mail.c.o -MF CMakeFiles/circle.dir/src/new_mail.c.o.d -o CMakeFiles/circle.dir/src/new_mail.c.o -c /home/krynn/code/src/new_mail.c
 
 CMakeFiles/circle.dir/src/new_mail.c.i: cmake_force
@@ -2525,7 +2693,7 @@ CMakeFiles/circle.dir/src/new_mail.c.s: cmake_force
 CMakeFiles/circle.dir/src/oasis.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/oasis.c.o: /home/krynn/code/src/oasis.c
 CMakeFiles/circle.dir/src/oasis.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_176) "Building C object CMakeFiles/circle.dir/src/oasis.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_188) "Building C object CMakeFiles/circle.dir/src/oasis.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/oasis.c.o -MF CMakeFiles/circle.dir/src/oasis.c.o.d -o CMakeFiles/circle.dir/src/oasis.c.o -c /home/krynn/code/src/oasis.c
 
 CMakeFiles/circle.dir/src/oasis.c.i: cmake_force
@@ -2539,7 +2707,7 @@ CMakeFiles/circle.dir/src/oasis.c.s: cmake_force
 CMakeFiles/circle.dir/src/oasis_copy.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/oasis_copy.c.o: /home/krynn/code/src/oasis_copy.c
 CMakeFiles/circle.dir/src/oasis_copy.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_177) "Building C object CMakeFiles/circle.dir/src/oasis_copy.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_189) "Building C object CMakeFiles/circle.dir/src/oasis_copy.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/oasis_copy.c.o -MF CMakeFiles/circle.dir/src/oasis_copy.c.o.d -o CMakeFiles/circle.dir/src/oasis_copy.c.o -c /home/krynn/code/src/oasis_copy.c
 
 CMakeFiles/circle.dir/src/oasis_copy.c.i: cmake_force
@@ -2553,7 +2721,7 @@ CMakeFiles/circle.dir/src/oasis_copy.c.s: cmake_force
 CMakeFiles/circle.dir/src/oasis_delete.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/oasis_delete.c.o: /home/krynn/code/src/oasis_delete.c
 CMakeFiles/circle.dir/src/oasis_delete.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_178) "Building C object CMakeFiles/circle.dir/src/oasis_delete.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_190) "Building C object CMakeFiles/circle.dir/src/oasis_delete.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/oasis_delete.c.o -MF CMakeFiles/circle.dir/src/oasis_delete.c.o.d -o CMakeFiles/circle.dir/src/oasis_delete.c.o -c /home/krynn/code/src/oasis_delete.c
 
 CMakeFiles/circle.dir/src/oasis_delete.c.i: cmake_force
@@ -2567,7 +2735,7 @@ CMakeFiles/circle.dir/src/oasis_delete.c.s: cmake_force
 CMakeFiles/circle.dir/src/oasis_list.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/oasis_list.c.o: /home/krynn/code/src/oasis_list.c
 CMakeFiles/circle.dir/src/oasis_list.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_179) "Building C object CMakeFiles/circle.dir/src/oasis_list.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_191) "Building C object CMakeFiles/circle.dir/src/oasis_list.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/oasis_list.c.o -MF CMakeFiles/circle.dir/src/oasis_list.c.o.d -o CMakeFiles/circle.dir/src/oasis_list.c.o -c /home/krynn/code/src/oasis_list.c
 
 CMakeFiles/circle.dir/src/oasis_list.c.i: cmake_force
@@ -2581,7 +2749,7 @@ CMakeFiles/circle.dir/src/oasis_list.c.s: cmake_force
 CMakeFiles/circle.dir/src/objsave.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/objsave.c.o: /home/krynn/code/src/objsave.c
 CMakeFiles/circle.dir/src/objsave.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_180) "Building C object CMakeFiles/circle.dir/src/objsave.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_192) "Building C object CMakeFiles/circle.dir/src/objsave.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/objsave.c.o -MF CMakeFiles/circle.dir/src/objsave.c.o.d -o CMakeFiles/circle.dir/src/objsave.c.o -c /home/krynn/code/src/objsave.c
 
 CMakeFiles/circle.dir/src/objsave.c.i: cmake_force
@@ -2595,7 +2763,7 @@ CMakeFiles/circle.dir/src/objsave.c.s: cmake_force
 CMakeFiles/circle.dir/src/oedit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/oedit.c.o: /home/krynn/code/src/oedit.c
 CMakeFiles/circle.dir/src/oedit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_181) "Building C object CMakeFiles/circle.dir/src/oedit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_193) "Building C object CMakeFiles/circle.dir/src/oedit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/oedit.c.o -MF CMakeFiles/circle.dir/src/oedit.c.o.d -o CMakeFiles/circle.dir/src/oedit.c.o -c /home/krynn/code/src/oedit.c
 
 CMakeFiles/circle.dir/src/oedit.c.i: cmake_force
@@ -2609,7 +2777,7 @@ CMakeFiles/circle.dir/src/oedit.c.s: cmake_force
 CMakeFiles/circle.dir/src/perfmon.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/perfmon.c.o: /home/krynn/code/src/perfmon.c
 CMakeFiles/circle.dir/src/perfmon.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_182) "Building C object CMakeFiles/circle.dir/src/perfmon.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_194) "Building C object CMakeFiles/circle.dir/src/perfmon.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/perfmon.c.o -MF CMakeFiles/circle.dir/src/perfmon.c.o.d -o CMakeFiles/circle.dir/src/perfmon.c.o -c /home/krynn/code/src/perfmon.c
 
 CMakeFiles/circle.dir/src/perfmon.c.i: cmake_force
@@ -2623,7 +2791,7 @@ CMakeFiles/circle.dir/src/perfmon.c.s: cmake_force
 CMakeFiles/circle.dir/src/perks.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/perks.c.o: /home/krynn/code/src/perks.c
 CMakeFiles/circle.dir/src/perks.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_183) "Building C object CMakeFiles/circle.dir/src/perks.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_195) "Building C object CMakeFiles/circle.dir/src/perks.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/perks.c.o -MF CMakeFiles/circle.dir/src/perks.c.o.d -o CMakeFiles/circle.dir/src/perks.c.o -c /home/krynn/code/src/perks.c
 
 CMakeFiles/circle.dir/src/perks.c.i: cmake_force
@@ -2637,7 +2805,7 @@ CMakeFiles/circle.dir/src/perks.c.s: cmake_force
 CMakeFiles/circle.dir/src/perlin.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/perlin.c.o: /home/krynn/code/src/perlin.c
 CMakeFiles/circle.dir/src/perlin.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_184) "Building C object CMakeFiles/circle.dir/src/perlin.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_196) "Building C object CMakeFiles/circle.dir/src/perlin.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/perlin.c.o -MF CMakeFiles/circle.dir/src/perlin.c.o.d -o CMakeFiles/circle.dir/src/perlin.c.o -c /home/krynn/code/src/perlin.c
 
 CMakeFiles/circle.dir/src/perlin.c.i: cmake_force
@@ -2651,7 +2819,7 @@ CMakeFiles/circle.dir/src/perlin.c.s: cmake_force
 CMakeFiles/circle.dir/src/players.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/players.c.o: /home/krynn/code/src/players.c
 CMakeFiles/circle.dir/src/players.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_185) "Building C object CMakeFiles/circle.dir/src/players.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_197) "Building C object CMakeFiles/circle.dir/src/players.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/players.c.o -MF CMakeFiles/circle.dir/src/players.c.o.d -o CMakeFiles/circle.dir/src/players.c.o -c /home/krynn/code/src/players.c
 
 CMakeFiles/circle.dir/src/players.c.i: cmake_force
@@ -2665,7 +2833,7 @@ CMakeFiles/circle.dir/src/players.c.s: cmake_force
 CMakeFiles/circle.dir/src/prefedit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/prefedit.c.o: /home/krynn/code/src/prefedit.c
 CMakeFiles/circle.dir/src/prefedit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_186) "Building C object CMakeFiles/circle.dir/src/prefedit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_198) "Building C object CMakeFiles/circle.dir/src/prefedit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/prefedit.c.o -MF CMakeFiles/circle.dir/src/prefedit.c.o.d -o CMakeFiles/circle.dir/src/prefedit.c.o -c /home/krynn/code/src/prefedit.c
 
 CMakeFiles/circle.dir/src/prefedit.c.i: cmake_force
@@ -2679,7 +2847,7 @@ CMakeFiles/circle.dir/src/prefedit.c.s: cmake_force
 CMakeFiles/circle.dir/src/premadebuilds.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/premadebuilds.c.o: /home/krynn/code/src/premadebuilds.c
 CMakeFiles/circle.dir/src/premadebuilds.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_187) "Building C object CMakeFiles/circle.dir/src/premadebuilds.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_199) "Building C object CMakeFiles/circle.dir/src/premadebuilds.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/premadebuilds.c.o -MF CMakeFiles/circle.dir/src/premadebuilds.c.o.d -o CMakeFiles/circle.dir/src/premadebuilds.c.o -c /home/krynn/code/src/premadebuilds.c
 
 CMakeFiles/circle.dir/src/premadebuilds.c.i: cmake_force
@@ -2693,7 +2861,7 @@ CMakeFiles/circle.dir/src/premadebuilds.c.s: cmake_force
 CMakeFiles/circle.dir/src/protocol.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/protocol.c.o: /home/krynn/code/src/protocol.c
 CMakeFiles/circle.dir/src/protocol.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_188) "Building C object CMakeFiles/circle.dir/src/protocol.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_200) "Building C object CMakeFiles/circle.dir/src/protocol.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/protocol.c.o -MF CMakeFiles/circle.dir/src/protocol.c.o.d -o CMakeFiles/circle.dir/src/protocol.c.o -c /home/krynn/code/src/protocol.c
 
 CMakeFiles/circle.dir/src/protocol.c.i: cmake_force
@@ -2707,7 +2875,7 @@ CMakeFiles/circle.dir/src/protocol.c.s: cmake_force
 CMakeFiles/circle.dir/src/psionics.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/psionics.c.o: /home/krynn/code/src/psionics.c
 CMakeFiles/circle.dir/src/psionics.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_189) "Building C object CMakeFiles/circle.dir/src/psionics.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_201) "Building C object CMakeFiles/circle.dir/src/psionics.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/psionics.c.o -MF CMakeFiles/circle.dir/src/psionics.c.o.d -o CMakeFiles/circle.dir/src/psionics.c.o -c /home/krynn/code/src/psionics.c
 
 CMakeFiles/circle.dir/src/psionics.c.i: cmake_force
@@ -2721,7 +2889,7 @@ CMakeFiles/circle.dir/src/psionics.c.s: cmake_force
 CMakeFiles/circle.dir/src/pubsub.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/pubsub.c.o: /home/krynn/code/src/pubsub.c
 CMakeFiles/circle.dir/src/pubsub.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_190) "Building C object CMakeFiles/circle.dir/src/pubsub.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_202) "Building C object CMakeFiles/circle.dir/src/pubsub.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/pubsub.c.o -MF CMakeFiles/circle.dir/src/pubsub.c.o.d -o CMakeFiles/circle.dir/src/pubsub.c.o -c /home/krynn/code/src/pubsub.c
 
 CMakeFiles/circle.dir/src/pubsub.c.i: cmake_force
@@ -2735,7 +2903,7 @@ CMakeFiles/circle.dir/src/pubsub.c.s: cmake_force
 CMakeFiles/circle.dir/src/qedit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/qedit.c.o: /home/krynn/code/src/qedit.c
 CMakeFiles/circle.dir/src/qedit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_191) "Building C object CMakeFiles/circle.dir/src/qedit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_203) "Building C object CMakeFiles/circle.dir/src/qedit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/qedit.c.o -MF CMakeFiles/circle.dir/src/qedit.c.o.d -o CMakeFiles/circle.dir/src/qedit.c.o -c /home/krynn/code/src/qedit.c
 
 CMakeFiles/circle.dir/src/qedit.c.i: cmake_force
@@ -2749,7 +2917,7 @@ CMakeFiles/circle.dir/src/qedit.c.s: cmake_force
 CMakeFiles/circle.dir/src/quest.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/quest.c.o: /home/krynn/code/src/quest.c
 CMakeFiles/circle.dir/src/quest.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_192) "Building C object CMakeFiles/circle.dir/src/quest.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_204) "Building C object CMakeFiles/circle.dir/src/quest.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/quest.c.o -MF CMakeFiles/circle.dir/src/quest.c.o.d -o CMakeFiles/circle.dir/src/quest.c.o -c /home/krynn/code/src/quest.c
 
 CMakeFiles/circle.dir/src/quest.c.i: cmake_force
@@ -2763,7 +2931,7 @@ CMakeFiles/circle.dir/src/quest.c.s: cmake_force
 CMakeFiles/circle.dir/src/race.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/race.c.o: /home/krynn/code/src/race.c
 CMakeFiles/circle.dir/src/race.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_193) "Building C object CMakeFiles/circle.dir/src/race.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_205) "Building C object CMakeFiles/circle.dir/src/race.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/race.c.o -MF CMakeFiles/circle.dir/src/race.c.o.d -o CMakeFiles/circle.dir/src/race.c.o -c /home/krynn/code/src/race.c
 
 CMakeFiles/circle.dir/src/race.c.i: cmake_force
@@ -2777,7 +2945,7 @@ CMakeFiles/circle.dir/src/race.c.s: cmake_force
 CMakeFiles/circle.dir/src/random.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/random.c.o: /home/krynn/code/src/random.c
 CMakeFiles/circle.dir/src/random.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_194) "Building C object CMakeFiles/circle.dir/src/random.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_206) "Building C object CMakeFiles/circle.dir/src/random.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/random.c.o -MF CMakeFiles/circle.dir/src/random.c.o.d -o CMakeFiles/circle.dir/src/random.c.o -c /home/krynn/code/src/random.c
 
 CMakeFiles/circle.dir/src/random.c.i: cmake_force
@@ -2791,7 +2959,7 @@ CMakeFiles/circle.dir/src/random.c.s: cmake_force
 CMakeFiles/circle.dir/src/random_names.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/random_names.c.o: /home/krynn/code/src/random_names.c
 CMakeFiles/circle.dir/src/random_names.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_195) "Building C object CMakeFiles/circle.dir/src/random_names.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_207) "Building C object CMakeFiles/circle.dir/src/random_names.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/random_names.c.o -MF CMakeFiles/circle.dir/src/random_names.c.o.d -o CMakeFiles/circle.dir/src/random_names.c.o -c /home/krynn/code/src/random_names.c
 
 CMakeFiles/circle.dir/src/random_names.c.i: cmake_force
@@ -2805,7 +2973,7 @@ CMakeFiles/circle.dir/src/random_names.c.s: cmake_force
 CMakeFiles/circle.dir/src/rank.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/rank.c.o: /home/krynn/code/src/rank.c
 CMakeFiles/circle.dir/src/rank.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_196) "Building C object CMakeFiles/circle.dir/src/rank.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_208) "Building C object CMakeFiles/circle.dir/src/rank.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/rank.c.o -MF CMakeFiles/circle.dir/src/rank.c.o.d -o CMakeFiles/circle.dir/src/rank.c.o -c /home/krynn/code/src/rank.c
 
 CMakeFiles/circle.dir/src/rank.c.i: cmake_force
@@ -2819,7 +2987,7 @@ CMakeFiles/circle.dir/src/rank.c.s: cmake_force
 CMakeFiles/circle.dir/src/redit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/redit.c.o: /home/krynn/code/src/redit.c
 CMakeFiles/circle.dir/src/redit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_197) "Building C object CMakeFiles/circle.dir/src/redit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_209) "Building C object CMakeFiles/circle.dir/src/redit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/redit.c.o -MF CMakeFiles/circle.dir/src/redit.c.o.d -o CMakeFiles/circle.dir/src/redit.c.o -c /home/krynn/code/src/redit.c
 
 CMakeFiles/circle.dir/src/redit.c.i: cmake_force
@@ -2833,7 +3001,7 @@ CMakeFiles/circle.dir/src/redit.c.s: cmake_force
 CMakeFiles/circle.dir/src/resource_system.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/resource_system.c.o: /home/krynn/code/src/resource_system.c
 CMakeFiles/circle.dir/src/resource_system.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_198) "Building C object CMakeFiles/circle.dir/src/resource_system.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_210) "Building C object CMakeFiles/circle.dir/src/resource_system.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/resource_system.c.o -MF CMakeFiles/circle.dir/src/resource_system.c.o.d -o CMakeFiles/circle.dir/src/resource_system.c.o -c /home/krynn/code/src/resource_system.c
 
 CMakeFiles/circle.dir/src/resource_system.c.i: cmake_force
@@ -2847,7 +3015,7 @@ CMakeFiles/circle.dir/src/resource_system.c.s: cmake_force
 CMakeFiles/circle.dir/src/resource_depletion.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/resource_depletion.c.o: /home/krynn/code/src/resource_depletion.c
 CMakeFiles/circle.dir/src/resource_depletion.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_199) "Building C object CMakeFiles/circle.dir/src/resource_depletion.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_211) "Building C object CMakeFiles/circle.dir/src/resource_depletion.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/resource_depletion.c.o -MF CMakeFiles/circle.dir/src/resource_depletion.c.o.d -o CMakeFiles/circle.dir/src/resource_depletion.c.o -c /home/krynn/code/src/resource_depletion.c
 
 CMakeFiles/circle.dir/src/resource_depletion.c.i: cmake_force
@@ -2861,7 +3029,7 @@ CMakeFiles/circle.dir/src/resource_depletion.c.s: cmake_force
 CMakeFiles/circle.dir/src/resource_descriptions.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/resource_descriptions.c.o: /home/krynn/code/src/resource_descriptions.c
 CMakeFiles/circle.dir/src/resource_descriptions.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_200) "Building C object CMakeFiles/circle.dir/src/resource_descriptions.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_212) "Building C object CMakeFiles/circle.dir/src/resource_descriptions.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/resource_descriptions.c.o -MF CMakeFiles/circle.dir/src/resource_descriptions.c.o.d -o CMakeFiles/circle.dir/src/resource_descriptions.c.o -c /home/krynn/code/src/resource_descriptions.c
 
 CMakeFiles/circle.dir/src/resource_descriptions.c.i: cmake_force
@@ -2875,7 +3043,7 @@ CMakeFiles/circle.dir/src/resource_descriptions.c.s: cmake_force
 CMakeFiles/circle.dir/src/resource_regeneration.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/resource_regeneration.c.o: /home/krynn/code/src/resource_regeneration.c
 CMakeFiles/circle.dir/src/resource_regeneration.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_201) "Building C object CMakeFiles/circle.dir/src/resource_regeneration.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_213) "Building C object CMakeFiles/circle.dir/src/resource_regeneration.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/resource_regeneration.c.o -MF CMakeFiles/circle.dir/src/resource_regeneration.c.o.d -o CMakeFiles/circle.dir/src/resource_regeneration.c.o -c /home/krynn/code/src/resource_regeneration.c
 
 CMakeFiles/circle.dir/src/resource_regeneration.c.i: cmake_force
@@ -2889,7 +3057,7 @@ CMakeFiles/circle.dir/src/resource_regeneration.c.s: cmake_force
 CMakeFiles/circle.dir/src/roleplay.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/roleplay.c.o: /home/krynn/code/src/roleplay.c
 CMakeFiles/circle.dir/src/roleplay.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_202) "Building C object CMakeFiles/circle.dir/src/roleplay.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_214) "Building C object CMakeFiles/circle.dir/src/roleplay.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/roleplay.c.o -MF CMakeFiles/circle.dir/src/roleplay.c.o.d -o CMakeFiles/circle.dir/src/roleplay.c.o -c /home/krynn/code/src/roleplay.c
 
 CMakeFiles/circle.dir/src/roleplay.c.i: cmake_force
@@ -2903,7 +3071,7 @@ CMakeFiles/circle.dir/src/roleplay.c.s: cmake_force
 CMakeFiles/circle.dir/src/routing.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/routing.c.o: /home/krynn/code/src/routing.c
 CMakeFiles/circle.dir/src/routing.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_203) "Building C object CMakeFiles/circle.dir/src/routing.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_215) "Building C object CMakeFiles/circle.dir/src/routing.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/routing.c.o -MF CMakeFiles/circle.dir/src/routing.c.o.d -o CMakeFiles/circle.dir/src/routing.c.o -c /home/krynn/code/src/routing.c
 
 CMakeFiles/circle.dir/src/routing.c.i: cmake_force
@@ -2917,7 +3085,7 @@ CMakeFiles/circle.dir/src/routing.c.s: cmake_force
 CMakeFiles/circle.dir/src/sedit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/sedit.c.o: /home/krynn/code/src/sedit.c
 CMakeFiles/circle.dir/src/sedit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_204) "Building C object CMakeFiles/circle.dir/src/sedit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_216) "Building C object CMakeFiles/circle.dir/src/sedit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/sedit.c.o -MF CMakeFiles/circle.dir/src/sedit.c.o.d -o CMakeFiles/circle.dir/src/sedit.c.o -c /home/krynn/code/src/sedit.c
 
 CMakeFiles/circle.dir/src/sedit.c.i: cmake_force
@@ -2931,7 +3099,7 @@ CMakeFiles/circle.dir/src/sedit.c.s: cmake_force
 CMakeFiles/circle.dir/src/shop.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/shop.c.o: /home/krynn/code/src/shop.c
 CMakeFiles/circle.dir/src/shop.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_205) "Building C object CMakeFiles/circle.dir/src/shop.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_217) "Building C object CMakeFiles/circle.dir/src/shop.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/shop.c.o -MF CMakeFiles/circle.dir/src/shop.c.o.d -o CMakeFiles/circle.dir/src/shop.c.o -c /home/krynn/code/src/shop.c
 
 CMakeFiles/circle.dir/src/shop.c.i: cmake_force
@@ -2945,7 +3113,7 @@ CMakeFiles/circle.dir/src/shop.c.s: cmake_force
 CMakeFiles/circle.dir/src/spec_abilities.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/spec_abilities.c.o: /home/krynn/code/src/spec_abilities.c
 CMakeFiles/circle.dir/src/spec_abilities.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_206) "Building C object CMakeFiles/circle.dir/src/spec_abilities.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_218) "Building C object CMakeFiles/circle.dir/src/spec_abilities.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/spec_abilities.c.o -MF CMakeFiles/circle.dir/src/spec_abilities.c.o.d -o CMakeFiles/circle.dir/src/spec_abilities.c.o -c /home/krynn/code/src/spec_abilities.c
 
 CMakeFiles/circle.dir/src/spec_abilities.c.i: cmake_force
@@ -2959,7 +3127,7 @@ CMakeFiles/circle.dir/src/spec_abilities.c.s: cmake_force
 CMakeFiles/circle.dir/src/spec_assign.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/spec_assign.c.o: /home/krynn/code/src/spec_assign.c
 CMakeFiles/circle.dir/src/spec_assign.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_207) "Building C object CMakeFiles/circle.dir/src/spec_assign.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_219) "Building C object CMakeFiles/circle.dir/src/spec_assign.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/spec_assign.c.o -MF CMakeFiles/circle.dir/src/spec_assign.c.o.d -o CMakeFiles/circle.dir/src/spec_assign.c.o -c /home/krynn/code/src/spec_assign.c
 
 CMakeFiles/circle.dir/src/spec_assign.c.i: cmake_force
@@ -2973,7 +3141,7 @@ CMakeFiles/circle.dir/src/spec_assign.c.s: cmake_force
 CMakeFiles/circle.dir/src/spec_procs.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/spec_procs.c.o: /home/krynn/code/src/spec_procs.c
 CMakeFiles/circle.dir/src/spec_procs.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_208) "Building C object CMakeFiles/circle.dir/src/spec_procs.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_220) "Building C object CMakeFiles/circle.dir/src/spec_procs.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/spec_procs.c.o -MF CMakeFiles/circle.dir/src/spec_procs.c.o.d -o CMakeFiles/circle.dir/src/spec_procs.c.o -c /home/krynn/code/src/spec_procs.c
 
 CMakeFiles/circle.dir/src/spec_procs.c.i: cmake_force
@@ -2987,7 +3155,7 @@ CMakeFiles/circle.dir/src/spec_procs.c.s: cmake_force
 CMakeFiles/circle.dir/src/specs.artifacts.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/specs.artifacts.c.o: /home/krynn/code/src/specs.artifacts.c
 CMakeFiles/circle.dir/src/specs.artifacts.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_209) "Building C object CMakeFiles/circle.dir/src/specs.artifacts.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_221) "Building C object CMakeFiles/circle.dir/src/specs.artifacts.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/specs.artifacts.c.o -MF CMakeFiles/circle.dir/src/specs.artifacts.c.o.d -o CMakeFiles/circle.dir/src/specs.artifacts.c.o -c /home/krynn/code/src/specs.artifacts.c
 
 CMakeFiles/circle.dir/src/specs.artifacts.c.i: cmake_force
@@ -3001,7 +3169,7 @@ CMakeFiles/circle.dir/src/specs.artifacts.c.s: cmake_force
 CMakeFiles/circle.dir/src/casting_visuals.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/casting_visuals.c.o: /home/krynn/code/src/casting_visuals.c
 CMakeFiles/circle.dir/src/casting_visuals.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_210) "Building C object CMakeFiles/circle.dir/src/casting_visuals.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_222) "Building C object CMakeFiles/circle.dir/src/casting_visuals.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/casting_visuals.c.o -MF CMakeFiles/circle.dir/src/casting_visuals.c.o.d -o CMakeFiles/circle.dir/src/casting_visuals.c.o -c /home/krynn/code/src/casting_visuals.c
 
 CMakeFiles/circle.dir/src/casting_visuals.c.i: cmake_force
@@ -3015,7 +3183,7 @@ CMakeFiles/circle.dir/src/casting_visuals.c.s: cmake_force
 CMakeFiles/circle.dir/src/spellhelp.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/spellhelp.c.o: /home/krynn/code/src/spellhelp.c
 CMakeFiles/circle.dir/src/spellhelp.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_211) "Building C object CMakeFiles/circle.dir/src/spellhelp.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_223) "Building C object CMakeFiles/circle.dir/src/spellhelp.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/spellhelp.c.o -MF CMakeFiles/circle.dir/src/spellhelp.c.o.d -o CMakeFiles/circle.dir/src/spellhelp.c.o -c /home/krynn/code/src/spellhelp.c
 
 CMakeFiles/circle.dir/src/spellhelp.c.i: cmake_force
@@ -3029,7 +3197,7 @@ CMakeFiles/circle.dir/src/spellhelp.c.s: cmake_force
 CMakeFiles/circle.dir/src/spell_parser.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/spell_parser.c.o: /home/krynn/code/src/spell_parser.c
 CMakeFiles/circle.dir/src/spell_parser.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_212) "Building C object CMakeFiles/circle.dir/src/spell_parser.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_224) "Building C object CMakeFiles/circle.dir/src/spell_parser.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/spell_parser.c.o -MF CMakeFiles/circle.dir/src/spell_parser.c.o.d -o CMakeFiles/circle.dir/src/spell_parser.c.o -c /home/krynn/code/src/spell_parser.c
 
 CMakeFiles/circle.dir/src/spell_parser.c.i: cmake_force
@@ -3043,7 +3211,7 @@ CMakeFiles/circle.dir/src/spell_parser.c.s: cmake_force
 CMakeFiles/circle.dir/src/spell_prep.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/spell_prep.c.o: /home/krynn/code/src/spell_prep.c
 CMakeFiles/circle.dir/src/spell_prep.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_213) "Building C object CMakeFiles/circle.dir/src/spell_prep.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_225) "Building C object CMakeFiles/circle.dir/src/spell_prep.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/spell_prep.c.o -MF CMakeFiles/circle.dir/src/spell_prep.c.o.d -o CMakeFiles/circle.dir/src/spell_prep.c.o -c /home/krynn/code/src/spell_prep.c
 
 CMakeFiles/circle.dir/src/spell_prep.c.i: cmake_force
@@ -3057,7 +3225,7 @@ CMakeFiles/circle.dir/src/spell_prep.c.s: cmake_force
 CMakeFiles/circle.dir/src/spellbook_scroll.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/spellbook_scroll.c.o: /home/krynn/code/src/spellbook_scroll.c
 CMakeFiles/circle.dir/src/spellbook_scroll.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_214) "Building C object CMakeFiles/circle.dir/src/spellbook_scroll.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_226) "Building C object CMakeFiles/circle.dir/src/spellbook_scroll.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/spellbook_scroll.c.o -MF CMakeFiles/circle.dir/src/spellbook_scroll.c.o.d -o CMakeFiles/circle.dir/src/spellbook_scroll.c.o -c /home/krynn/code/src/spellbook_scroll.c
 
 CMakeFiles/circle.dir/src/spellbook_scroll.c.i: cmake_force
@@ -3071,7 +3239,7 @@ CMakeFiles/circle.dir/src/spellbook_scroll.c.s: cmake_force
 CMakeFiles/circle.dir/src/spells.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/spells.c.o: /home/krynn/code/src/spells.c
 CMakeFiles/circle.dir/src/spells.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_215) "Building C object CMakeFiles/circle.dir/src/spells.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_227) "Building C object CMakeFiles/circle.dir/src/spells.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/spells.c.o -MF CMakeFiles/circle.dir/src/spells.c.o.d -o CMakeFiles/circle.dir/src/spells.c.o -c /home/krynn/code/src/spells.c
 
 CMakeFiles/circle.dir/src/spells.c.i: cmake_force
@@ -3085,7 +3253,7 @@ CMakeFiles/circle.dir/src/spells.c.s: cmake_force
 CMakeFiles/circle.dir/src/staff_events.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/staff_events.c.o: /home/krynn/code/src/staff_events.c
 CMakeFiles/circle.dir/src/staff_events.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_216) "Building C object CMakeFiles/circle.dir/src/staff_events.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_228) "Building C object CMakeFiles/circle.dir/src/staff_events.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/staff_events.c.o -MF CMakeFiles/circle.dir/src/staff_events.c.o.d -o CMakeFiles/circle.dir/src/staff_events.c.o -c /home/krynn/code/src/staff_events.c
 
 CMakeFiles/circle.dir/src/staff_events.c.i: cmake_force
@@ -3099,7 +3267,7 @@ CMakeFiles/circle.dir/src/staff_events.c.s: cmake_force
 CMakeFiles/circle.dir/src/study.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/study.c.o: /home/krynn/code/src/study.c
 CMakeFiles/circle.dir/src/study.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_217) "Building C object CMakeFiles/circle.dir/src/study.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_229) "Building C object CMakeFiles/circle.dir/src/study.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/study.c.o -MF CMakeFiles/circle.dir/src/study.c.o.d -o CMakeFiles/circle.dir/src/study.c.o -c /home/krynn/code/src/study.c
 
 CMakeFiles/circle.dir/src/study.c.i: cmake_force
@@ -3113,7 +3281,7 @@ CMakeFiles/circle.dir/src/study.c.s: cmake_force
 CMakeFiles/circle.dir/src/talents.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/talents.c.o: /home/krynn/code/src/talents.c
 CMakeFiles/circle.dir/src/talents.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_218) "Building C object CMakeFiles/circle.dir/src/talents.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_230) "Building C object CMakeFiles/circle.dir/src/talents.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/talents.c.o -MF CMakeFiles/circle.dir/src/talents.c.o.d -o CMakeFiles/circle.dir/src/talents.c.o -c /home/krynn/code/src/talents.c
 
 CMakeFiles/circle.dir/src/talents.c.i: cmake_force
@@ -3127,7 +3295,7 @@ CMakeFiles/circle.dir/src/talents.c.s: cmake_force
 CMakeFiles/circle.dir/src/tedit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/tedit.c.o: /home/krynn/code/src/tedit.c
 CMakeFiles/circle.dir/src/tedit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_219) "Building C object CMakeFiles/circle.dir/src/tedit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_231) "Building C object CMakeFiles/circle.dir/src/tedit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/tedit.c.o -MF CMakeFiles/circle.dir/src/tedit.c.o.d -o CMakeFiles/circle.dir/src/tedit.c.o -c /home/krynn/code/src/tedit.c
 
 CMakeFiles/circle.dir/src/tedit.c.i: cmake_force
@@ -3141,7 +3309,7 @@ CMakeFiles/circle.dir/src/tedit.c.s: cmake_force
 CMakeFiles/circle.dir/src/templates.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/templates.c.o: /home/krynn/code/src/templates.c
 CMakeFiles/circle.dir/src/templates.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_220) "Building C object CMakeFiles/circle.dir/src/templates.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_232) "Building C object CMakeFiles/circle.dir/src/templates.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/templates.c.o -MF CMakeFiles/circle.dir/src/templates.c.o.d -o CMakeFiles/circle.dir/src/templates.c.o -c /home/krynn/code/src/templates.c
 
 CMakeFiles/circle.dir/src/templates.c.i: cmake_force
@@ -3155,7 +3323,7 @@ CMakeFiles/circle.dir/src/templates.c.s: cmake_force
 CMakeFiles/circle.dir/src/trade.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/trade.c.o: /home/krynn/code/src/trade.c
 CMakeFiles/circle.dir/src/trade.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_221) "Building C object CMakeFiles/circle.dir/src/trade.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_233) "Building C object CMakeFiles/circle.dir/src/trade.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/trade.c.o -MF CMakeFiles/circle.dir/src/trade.c.o.d -o CMakeFiles/circle.dir/src/trade.c.o -c /home/krynn/code/src/trade.c
 
 CMakeFiles/circle.dir/src/trade.c.i: cmake_force
@@ -3169,7 +3337,7 @@ CMakeFiles/circle.dir/src/trade.c.s: cmake_force
 CMakeFiles/circle.dir/src/transport.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/transport.c.o: /home/krynn/code/src/transport.c
 CMakeFiles/circle.dir/src/transport.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_222) "Building C object CMakeFiles/circle.dir/src/transport.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_234) "Building C object CMakeFiles/circle.dir/src/transport.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/transport.c.o -MF CMakeFiles/circle.dir/src/transport.c.o.d -o CMakeFiles/circle.dir/src/transport.c.o -c /home/krynn/code/src/transport.c
 
 CMakeFiles/circle.dir/src/transport.c.i: cmake_force
@@ -3183,7 +3351,7 @@ CMakeFiles/circle.dir/src/transport.c.s: cmake_force
 CMakeFiles/circle.dir/src/transport_unified.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/transport_unified.c.o: /home/krynn/code/src/transport_unified.c
 CMakeFiles/circle.dir/src/transport_unified.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_223) "Building C object CMakeFiles/circle.dir/src/transport_unified.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_235) "Building C object CMakeFiles/circle.dir/src/transport_unified.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/transport_unified.c.o -MF CMakeFiles/circle.dir/src/transport_unified.c.o.d -o CMakeFiles/circle.dir/src/transport_unified.c.o -c /home/krynn/code/src/transport_unified.c
 
 CMakeFiles/circle.dir/src/transport_unified.c.i: cmake_force
@@ -3197,7 +3365,7 @@ CMakeFiles/circle.dir/src/transport_unified.c.s: cmake_force
 CMakeFiles/circle.dir/src/traps_new.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/traps_new.c.o: /home/krynn/code/src/traps_new.c
 CMakeFiles/circle.dir/src/traps_new.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_224) "Building C object CMakeFiles/circle.dir/src/traps_new.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_236) "Building C object CMakeFiles/circle.dir/src/traps_new.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/traps_new.c.o -MF CMakeFiles/circle.dir/src/traps_new.c.o.d -o CMakeFiles/circle.dir/src/traps_new.c.o -c /home/krynn/code/src/traps_new.c
 
 CMakeFiles/circle.dir/src/traps_new.c.i: cmake_force
@@ -3211,7 +3379,7 @@ CMakeFiles/circle.dir/src/traps_new.c.s: cmake_force
 CMakeFiles/circle.dir/src/treasure.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/treasure.c.o: /home/krynn/code/src/treasure.c
 CMakeFiles/circle.dir/src/treasure.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_225) "Building C object CMakeFiles/circle.dir/src/treasure.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_237) "Building C object CMakeFiles/circle.dir/src/treasure.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/treasure.c.o -MF CMakeFiles/circle.dir/src/treasure.c.o.d -o CMakeFiles/circle.dir/src/treasure.c.o -c /home/krynn/code/src/treasure.c
 
 CMakeFiles/circle.dir/src/treasure.c.i: cmake_force
@@ -3225,7 +3393,7 @@ CMakeFiles/circle.dir/src/treasure.c.s: cmake_force
 CMakeFiles/circle.dir/src/treasure_const.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/treasure_const.c.o: /home/krynn/code/src/treasure_const.c
 CMakeFiles/circle.dir/src/treasure_const.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_226) "Building C object CMakeFiles/circle.dir/src/treasure_const.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_238) "Building C object CMakeFiles/circle.dir/src/treasure_const.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/treasure_const.c.o -MF CMakeFiles/circle.dir/src/treasure_const.c.o.d -o CMakeFiles/circle.dir/src/treasure_const.c.o -c /home/krynn/code/src/treasure_const.c
 
 CMakeFiles/circle.dir/src/treasure_const.c.i: cmake_force
@@ -3239,7 +3407,7 @@ CMakeFiles/circle.dir/src/treasure_const.c.s: cmake_force
 CMakeFiles/circle.dir/src/utils.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/utils.c.o: /home/krynn/code/src/utils.c
 CMakeFiles/circle.dir/src/utils.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_227) "Building C object CMakeFiles/circle.dir/src/utils.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_239) "Building C object CMakeFiles/circle.dir/src/utils.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/utils.c.o -MF CMakeFiles/circle.dir/src/utils.c.o.d -o CMakeFiles/circle.dir/src/utils.c.o -c /home/krynn/code/src/utils.c
 
 CMakeFiles/circle.dir/src/utils.c.i: cmake_force
@@ -3253,7 +3421,7 @@ CMakeFiles/circle.dir/src/utils.c.s: cmake_force
 CMakeFiles/circle.dir/src/vehicles.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/vehicles.c.o: /home/krynn/code/src/vehicles.c
 CMakeFiles/circle.dir/src/vehicles.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_228) "Building C object CMakeFiles/circle.dir/src/vehicles.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_240) "Building C object CMakeFiles/circle.dir/src/vehicles.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/vehicles.c.o -MF CMakeFiles/circle.dir/src/vehicles.c.o.d -o CMakeFiles/circle.dir/src/vehicles.c.o -c /home/krynn/code/src/vehicles.c
 
 CMakeFiles/circle.dir/src/vehicles.c.i: cmake_force
@@ -3267,7 +3435,7 @@ CMakeFiles/circle.dir/src/vehicles.c.s: cmake_force
 CMakeFiles/circle.dir/src/vehicles_commands.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/vehicles_commands.c.o: /home/krynn/code/src/vehicles_commands.c
 CMakeFiles/circle.dir/src/vehicles_commands.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_229) "Building C object CMakeFiles/circle.dir/src/vehicles_commands.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_241) "Building C object CMakeFiles/circle.dir/src/vehicles_commands.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/vehicles_commands.c.o -MF CMakeFiles/circle.dir/src/vehicles_commands.c.o.d -o CMakeFiles/circle.dir/src/vehicles_commands.c.o -c /home/krynn/code/src/vehicles_commands.c
 
 CMakeFiles/circle.dir/src/vehicles_commands.c.i: cmake_force
@@ -3281,7 +3449,7 @@ CMakeFiles/circle.dir/src/vehicles_commands.c.s: cmake_force
 CMakeFiles/circle.dir/src/vehicles_transport.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/vehicles_transport.c.o: /home/krynn/code/src/vehicles_transport.c
 CMakeFiles/circle.dir/src/vehicles_transport.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_230) "Building C object CMakeFiles/circle.dir/src/vehicles_transport.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_242) "Building C object CMakeFiles/circle.dir/src/vehicles_transport.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/vehicles_transport.c.o -MF CMakeFiles/circle.dir/src/vehicles_transport.c.o.d -o CMakeFiles/circle.dir/src/vehicles_transport.c.o -c /home/krynn/code/src/vehicles_transport.c
 
 CMakeFiles/circle.dir/src/vehicles_transport.c.i: cmake_force
@@ -3295,7 +3463,7 @@ CMakeFiles/circle.dir/src/vehicles_transport.c.s: cmake_force
 CMakeFiles/circle.dir/src/vessels.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/vessels.c.o: /home/krynn/code/src/vessels.c
 CMakeFiles/circle.dir/src/vessels.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_231) "Building C object CMakeFiles/circle.dir/src/vessels.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_243) "Building C object CMakeFiles/circle.dir/src/vessels.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/vessels.c.o -MF CMakeFiles/circle.dir/src/vessels.c.o.d -o CMakeFiles/circle.dir/src/vessels.c.o -c /home/krynn/code/src/vessels.c
 
 CMakeFiles/circle.dir/src/vessels.c.i: cmake_force
@@ -3309,7 +3477,7 @@ CMakeFiles/circle.dir/src/vessels.c.s: cmake_force
 CMakeFiles/circle.dir/src/vessels_autopilot.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/vessels_autopilot.c.o: /home/krynn/code/src/vessels_autopilot.c
 CMakeFiles/circle.dir/src/vessels_autopilot.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_232) "Building C object CMakeFiles/circle.dir/src/vessels_autopilot.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_244) "Building C object CMakeFiles/circle.dir/src/vessels_autopilot.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/vessels_autopilot.c.o -MF CMakeFiles/circle.dir/src/vessels_autopilot.c.o.d -o CMakeFiles/circle.dir/src/vessels_autopilot.c.o -c /home/krynn/code/src/vessels_autopilot.c
 
 CMakeFiles/circle.dir/src/vessels_autopilot.c.i: cmake_force
@@ -3323,7 +3491,7 @@ CMakeFiles/circle.dir/src/vessels_autopilot.c.s: cmake_force
 CMakeFiles/circle.dir/src/vessels_db.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/vessels_db.c.o: /home/krynn/code/src/vessels_db.c
 CMakeFiles/circle.dir/src/vessels_db.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_233) "Building C object CMakeFiles/circle.dir/src/vessels_db.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_245) "Building C object CMakeFiles/circle.dir/src/vessels_db.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/vessels_db.c.o -MF CMakeFiles/circle.dir/src/vessels_db.c.o.d -o CMakeFiles/circle.dir/src/vessels_db.c.o -c /home/krynn/code/src/vessels_db.c
 
 CMakeFiles/circle.dir/src/vessels_db.c.i: cmake_force
@@ -3337,7 +3505,7 @@ CMakeFiles/circle.dir/src/vessels_db.c.s: cmake_force
 CMakeFiles/circle.dir/src/vessels_docking.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/vessels_docking.c.o: /home/krynn/code/src/vessels_docking.c
 CMakeFiles/circle.dir/src/vessels_docking.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_234) "Building C object CMakeFiles/circle.dir/src/vessels_docking.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_246) "Building C object CMakeFiles/circle.dir/src/vessels_docking.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/vessels_docking.c.o -MF CMakeFiles/circle.dir/src/vessels_docking.c.o.d -o CMakeFiles/circle.dir/src/vessels_docking.c.o -c /home/krynn/code/src/vessels_docking.c
 
 CMakeFiles/circle.dir/src/vessels_docking.c.i: cmake_force
@@ -3351,7 +3519,7 @@ CMakeFiles/circle.dir/src/vessels_docking.c.s: cmake_force
 CMakeFiles/circle.dir/src/vessels_rooms.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/vessels_rooms.c.o: /home/krynn/code/src/vessels_rooms.c
 CMakeFiles/circle.dir/src/vessels_rooms.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_235) "Building C object CMakeFiles/circle.dir/src/vessels_rooms.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_247) "Building C object CMakeFiles/circle.dir/src/vessels_rooms.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/vessels_rooms.c.o -MF CMakeFiles/circle.dir/src/vessels_rooms.c.o.d -o CMakeFiles/circle.dir/src/vessels_rooms.c.o -c /home/krynn/code/src/vessels_rooms.c
 
 CMakeFiles/circle.dir/src/vessels_rooms.c.i: cmake_force
@@ -3365,7 +3533,7 @@ CMakeFiles/circle.dir/src/vessels_rooms.c.s: cmake_force
 CMakeFiles/circle.dir/src/weather.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/weather.c.o: /home/krynn/code/src/weather.c
 CMakeFiles/circle.dir/src/weather.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_236) "Building C object CMakeFiles/circle.dir/src/weather.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_248) "Building C object CMakeFiles/circle.dir/src/weather.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/weather.c.o -MF CMakeFiles/circle.dir/src/weather.c.o.d -o CMakeFiles/circle.dir/src/weather.c.o -c /home/krynn/code/src/weather.c
 
 CMakeFiles/circle.dir/src/weather.c.i: cmake_force
@@ -3379,7 +3547,7 @@ CMakeFiles/circle.dir/src/weather.c.s: cmake_force
 CMakeFiles/circle.dir/src/wilderness.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/wilderness.c.o: /home/krynn/code/src/wilderness.c
 CMakeFiles/circle.dir/src/wilderness.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_237) "Building C object CMakeFiles/circle.dir/src/wilderness.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_249) "Building C object CMakeFiles/circle.dir/src/wilderness.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/wilderness.c.o -MF CMakeFiles/circle.dir/src/wilderness.c.o.d -o CMakeFiles/circle.dir/src/wilderness.c.o -c /home/krynn/code/src/wilderness.c
 
 CMakeFiles/circle.dir/src/wilderness.c.i: cmake_force
@@ -3393,7 +3561,7 @@ CMakeFiles/circle.dir/src/wilderness.c.s: cmake_force
 CMakeFiles/circle.dir/src/wilderness_kb.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/wilderness_kb.c.o: /home/krynn/code/src/wilderness_kb.c
 CMakeFiles/circle.dir/src/wilderness_kb.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_238) "Building C object CMakeFiles/circle.dir/src/wilderness_kb.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_250) "Building C object CMakeFiles/circle.dir/src/wilderness_kb.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/wilderness_kb.c.o -MF CMakeFiles/circle.dir/src/wilderness_kb.c.o.d -o CMakeFiles/circle.dir/src/wilderness_kb.c.o -c /home/krynn/code/src/wilderness_kb.c
 
 CMakeFiles/circle.dir/src/wilderness_kb.c.i: cmake_force
@@ -3407,7 +3575,7 @@ CMakeFiles/circle.dir/src/wilderness_kb.c.s: cmake_force
 CMakeFiles/circle.dir/src/zedit.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/zedit.c.o: /home/krynn/code/src/zedit.c
 CMakeFiles/circle.dir/src/zedit.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_239) "Building C object CMakeFiles/circle.dir/src/zedit.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_251) "Building C object CMakeFiles/circle.dir/src/zedit.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/zedit.c.o -MF CMakeFiles/circle.dir/src/zedit.c.o.d -o CMakeFiles/circle.dir/src/zedit.c.o -c /home/krynn/code/src/zedit.c
 
 CMakeFiles/circle.dir/src/zedit.c.i: cmake_force
@@ -3421,7 +3589,7 @@ CMakeFiles/circle.dir/src/zedit.c.s: cmake_force
 CMakeFiles/circle.dir/src/zmalloc.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/zmalloc.c.o: /home/krynn/code/src/zmalloc.c
 CMakeFiles/circle.dir/src/zmalloc.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_240) "Building C object CMakeFiles/circle.dir/src/zmalloc.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_252) "Building C object CMakeFiles/circle.dir/src/zmalloc.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/zmalloc.c.o -MF CMakeFiles/circle.dir/src/zmalloc.c.o.d -o CMakeFiles/circle.dir/src/zmalloc.c.o -c /home/krynn/code/src/zmalloc.c
 
 CMakeFiles/circle.dir/src/zmalloc.c.i: cmake_force
@@ -3435,7 +3603,7 @@ CMakeFiles/circle.dir/src/zmalloc.c.s: cmake_force
 CMakeFiles/circle.dir/src/zone_procs.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/zone_procs.c.o: /home/krynn/code/src/zone_procs.c
 CMakeFiles/circle.dir/src/zone_procs.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_241) "Building C object CMakeFiles/circle.dir/src/zone_procs.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_253) "Building C object CMakeFiles/circle.dir/src/zone_procs.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/zone_procs.c.o -MF CMakeFiles/circle.dir/src/zone_procs.c.o.d -o CMakeFiles/circle.dir/src/zone_procs.c.o -c /home/krynn/code/src/zone_procs.c
 
 CMakeFiles/circle.dir/src/zone_procs.c.i: cmake_force
@@ -3449,7 +3617,7 @@ CMakeFiles/circle.dir/src/zone_procs.c.s: cmake_force
 CMakeFiles/circle.dir/src/movement.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/movement.c.o: /home/krynn/code/src/movement.c
 CMakeFiles/circle.dir/src/movement.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_242) "Building C object CMakeFiles/circle.dir/src/movement.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_254) "Building C object CMakeFiles/circle.dir/src/movement.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/movement.c.o -MF CMakeFiles/circle.dir/src/movement.c.o.d -o CMakeFiles/circle.dir/src/movement.c.o -c /home/krynn/code/src/movement.c
 
 CMakeFiles/circle.dir/src/movement.c.i: cmake_force
@@ -3463,7 +3631,7 @@ CMakeFiles/circle.dir/src/movement.c.s: cmake_force
 CMakeFiles/circle.dir/src/movement_validation.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/movement_validation.c.o: /home/krynn/code/src/movement_validation.c
 CMakeFiles/circle.dir/src/movement_validation.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_243) "Building C object CMakeFiles/circle.dir/src/movement_validation.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_255) "Building C object CMakeFiles/circle.dir/src/movement_validation.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/movement_validation.c.o -MF CMakeFiles/circle.dir/src/movement_validation.c.o.d -o CMakeFiles/circle.dir/src/movement_validation.c.o -c /home/krynn/code/src/movement_validation.c
 
 CMakeFiles/circle.dir/src/movement_validation.c.i: cmake_force
@@ -3477,7 +3645,7 @@ CMakeFiles/circle.dir/src/movement_validation.c.s: cmake_force
 CMakeFiles/circle.dir/src/movement_cost.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/movement_cost.c.o: /home/krynn/code/src/movement_cost.c
 CMakeFiles/circle.dir/src/movement_cost.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_244) "Building C object CMakeFiles/circle.dir/src/movement_cost.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_256) "Building C object CMakeFiles/circle.dir/src/movement_cost.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/movement_cost.c.o -MF CMakeFiles/circle.dir/src/movement_cost.c.o.d -o CMakeFiles/circle.dir/src/movement_cost.c.o -c /home/krynn/code/src/movement_cost.c
 
 CMakeFiles/circle.dir/src/movement_cost.c.i: cmake_force
@@ -3491,7 +3659,7 @@ CMakeFiles/circle.dir/src/movement_cost.c.s: cmake_force
 CMakeFiles/circle.dir/src/movement_position.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/movement_position.c.o: /home/krynn/code/src/movement_position.c
 CMakeFiles/circle.dir/src/movement_position.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_245) "Building C object CMakeFiles/circle.dir/src/movement_position.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_257) "Building C object CMakeFiles/circle.dir/src/movement_position.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/movement_position.c.o -MF CMakeFiles/circle.dir/src/movement_position.c.o.d -o CMakeFiles/circle.dir/src/movement_position.c.o -c /home/krynn/code/src/movement_position.c
 
 CMakeFiles/circle.dir/src/movement_position.c.i: cmake_force
@@ -3505,7 +3673,7 @@ CMakeFiles/circle.dir/src/movement_position.c.s: cmake_force
 CMakeFiles/circle.dir/src/movement_doors.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/movement_doors.c.o: /home/krynn/code/src/movement_doors.c
 CMakeFiles/circle.dir/src/movement_doors.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_246) "Building C object CMakeFiles/circle.dir/src/movement_doors.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_258) "Building C object CMakeFiles/circle.dir/src/movement_doors.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/movement_doors.c.o -MF CMakeFiles/circle.dir/src/movement_doors.c.o.d -o CMakeFiles/circle.dir/src/movement_doors.c.o -c /home/krynn/code/src/movement_doors.c
 
 CMakeFiles/circle.dir/src/movement_doors.c.i: cmake_force
@@ -3519,7 +3687,7 @@ CMakeFiles/circle.dir/src/movement_doors.c.s: cmake_force
 CMakeFiles/circle.dir/src/movement_falling.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/movement_falling.c.o: /home/krynn/code/src/movement_falling.c
 CMakeFiles/circle.dir/src/movement_falling.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_247) "Building C object CMakeFiles/circle.dir/src/movement_falling.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_259) "Building C object CMakeFiles/circle.dir/src/movement_falling.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/movement_falling.c.o -MF CMakeFiles/circle.dir/src/movement_falling.c.o.d -o CMakeFiles/circle.dir/src/movement_falling.c.o -c /home/krynn/code/src/movement_falling.c
 
 CMakeFiles/circle.dir/src/movement_falling.c.i: cmake_force
@@ -3533,7 +3701,7 @@ CMakeFiles/circle.dir/src/movement_falling.c.s: cmake_force
 CMakeFiles/circle.dir/src/movement_messages.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/movement_messages.c.o: /home/krynn/code/src/movement_messages.c
 CMakeFiles/circle.dir/src/movement_messages.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_248) "Building C object CMakeFiles/circle.dir/src/movement_messages.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_260) "Building C object CMakeFiles/circle.dir/src/movement_messages.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/movement_messages.c.o -MF CMakeFiles/circle.dir/src/movement_messages.c.o.d -o CMakeFiles/circle.dir/src/movement_messages.c.o -c /home/krynn/code/src/movement_messages.c
 
 CMakeFiles/circle.dir/src/movement_messages.c.i: cmake_force
@@ -3547,7 +3715,7 @@ CMakeFiles/circle.dir/src/movement_messages.c.s: cmake_force
 CMakeFiles/circle.dir/src/movement_tracks.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/movement_tracks.c.o: /home/krynn/code/src/movement_tracks.c
 CMakeFiles/circle.dir/src/movement_tracks.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_249) "Building C object CMakeFiles/circle.dir/src/movement_tracks.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_261) "Building C object CMakeFiles/circle.dir/src/movement_tracks.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/movement_tracks.c.o -MF CMakeFiles/circle.dir/src/movement_tracks.c.o.d -o CMakeFiles/circle.dir/src/movement_tracks.c.o -c /home/krynn/code/src/movement_tracks.c
 
 CMakeFiles/circle.dir/src/movement_tracks.c.i: cmake_force
@@ -3561,7 +3729,7 @@ CMakeFiles/circle.dir/src/movement_tracks.c.s: cmake_force
 CMakeFiles/circle.dir/src/movement_events.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/movement_events.c.o: /home/krynn/code/src/movement_events.c
 CMakeFiles/circle.dir/src/movement_events.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_250) "Building C object CMakeFiles/circle.dir/src/movement_events.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_262) "Building C object CMakeFiles/circle.dir/src/movement_events.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/movement_events.c.o -MF CMakeFiles/circle.dir/src/movement_events.c.o.d -o CMakeFiles/circle.dir/src/movement_events.c.o -c /home/krynn/code/src/movement_events.c
 
 CMakeFiles/circle.dir/src/movement_events.c.i: cmake_force
@@ -3575,7 +3743,7 @@ CMakeFiles/circle.dir/src/movement_events.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.o: /home/krynn/code/src/systems/pubsub/pubsub_handlers.c
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_251) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_263) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.o -MF CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.o.d -o CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.o -c /home/krynn/code/src/systems/pubsub/pubsub_handlers.c
 
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.i: cmake_force
@@ -3589,7 +3757,7 @@ CMakeFiles/circle.dir/src/systems/pubsub/pubsub_handlers.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.o: /home/krynn/code/src/systems/pubsub/pubsub_db.c
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_252) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_264) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.o -MF CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.o.d -o CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.o -c /home/krynn/code/src/systems/pubsub/pubsub_db.c
 
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.i: cmake_force
@@ -3603,7 +3771,7 @@ CMakeFiles/circle.dir/src/systems/pubsub/pubsub_db.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.o: /home/krynn/code/src/systems/pubsub/pubsub_commands.c
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_253) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_265) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.o -MF CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.o.d -o CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.o -c /home/krynn/code/src/systems/pubsub/pubsub_commands.c
 
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.i: cmake_force
@@ -3617,7 +3785,7 @@ CMakeFiles/circle.dir/src/systems/pubsub/pubsub_commands.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.o: /home/krynn/code/src/systems/pubsub/pubsub_queue.c
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_254) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_266) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.o -MF CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.o.d -o CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.o -c /home/krynn/code/src/systems/pubsub/pubsub_queue.c
 
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.i: cmake_force
@@ -3631,7 +3799,7 @@ CMakeFiles/circle.dir/src/systems/pubsub/pubsub_queue.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.o: /home/krynn/code/src/systems/pubsub/pubsub_spatial.c
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_255) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_267) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.o -MF CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.o.d -o CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.o -c /home/krynn/code/src/systems/pubsub/pubsub_spatial.c
 
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.i: cmake_force
@@ -3645,7 +3813,7 @@ CMakeFiles/circle.dir/src/systems/pubsub/pubsub_spatial.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.o: /home/krynn/code/src/systems/pubsub/pubsub_event_handlers.c
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_256) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_268) "Building C object CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.o -MF CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.o.d -o CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.o -c /home/krynn/code/src/systems/pubsub/pubsub_event_handlers.c
 
 CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.i: cmake_force
@@ -3659,7 +3827,7 @@ CMakeFiles/circle.dir/src/systems/pubsub/pubsub_event_handlers.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.o: /home/krynn/code/src/systems/spatial/spatial_core.c
 CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_257) "Building C object CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_269) "Building C object CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.o -MF CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.o.d -o CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.o -c /home/krynn/code/src/systems/spatial/spatial_core.c
 
 CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.i: cmake_force
@@ -3673,7 +3841,7 @@ CMakeFiles/circle.dir/src/systems/spatial/spatial_core.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.o: /home/krynn/code/src/systems/spatial/spatial_visual.c
 CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_258) "Building C object CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_270) "Building C object CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.o -MF CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.o.d -o CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.o -c /home/krynn/code/src/systems/spatial/spatial_visual.c
 
 CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.i: cmake_force
@@ -3687,7 +3855,7 @@ CMakeFiles/circle.dir/src/systems/spatial/spatial_visual.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.o: /home/krynn/code/src/systems/spatial/spatial_audio.c
 CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_259) "Building C object CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_271) "Building C object CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.o -MF CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.o.d -o CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.o -c /home/krynn/code/src/systems/spatial/spatial_audio.c
 
 CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.i: cmake_force
@@ -3701,7 +3869,7 @@ CMakeFiles/circle.dir/src/systems/spatial/spatial_audio.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.o: /home/krynn/code/src/systems/terrainbridge/terrain_bridge.c
 CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_260) "Building C object CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_272) "Building C object CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.o -MF CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.o.d -o CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.o -c /home/krynn/code/src/systems/terrainbridge/terrain_bridge.c
 
 CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.i: cmake_force
@@ -3715,7 +3883,7 @@ CMakeFiles/circle.dir/src/systems/terrainbridge/terrain_bridge.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.o: /home/krynn/code/src/systems/region_hints/region_hints.c
 CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_261) "Building C object CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_273) "Building C object CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.o -MF CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.o.d -o CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.o -c /home/krynn/code/src/systems/region_hints/region_hints.c
 
 CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.i: cmake_force
@@ -3729,7 +3897,7 @@ CMakeFiles/circle.dir/src/systems/region_hints/region_hints.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.o: /home/krynn/code/src/systems/narrative_weaver/narrative_weaver.c
 CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_262) "Building C object CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_274) "Building C object CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.o -MF CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.o.d -o CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.o -c /home/krynn/code/src/systems/narrative_weaver/narrative_weaver.c
 
 CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.i: cmake_force
@@ -3743,7 +3911,7 @@ CMakeFiles/circle.dir/src/systems/narrative_weaver/narrative_weaver.c.s: cmake_f
 CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.o: /home/krynn/code/src/systems/intermud3/i3_client.c
 CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_263) "Building C object CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_275) "Building C object CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.o -MF CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.o.d -o CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.o -c /home/krynn/code/src/systems/intermud3/i3_client.c
 
 CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.i: cmake_force
@@ -3757,7 +3925,7 @@ CMakeFiles/circle.dir/src/systems/intermud3/i3_client.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.o: /home/krynn/code/src/systems/intermud3/i3_commands.c
 CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_264) "Building C object CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_276) "Building C object CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.o -MF CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.o.d -o CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.o -c /home/krynn/code/src/systems/intermud3/i3_commands.c
 
 CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.i: cmake_force
@@ -3771,7 +3939,7 @@ CMakeFiles/circle.dir/src/systems/intermud3/i3_commands.c.s: cmake_force
 CMakeFiles/circle.dir/src/systems/intermud3/i3_utils.c.o: CMakeFiles/circle.dir/flags.make
 CMakeFiles/circle.dir/src/systems/intermud3/i3_utils.c.o: /home/krynn/code/src/systems/intermud3/i3_utils.c
 CMakeFiles/circle.dir/src/systems/intermud3/i3_utils.c.o: CMakeFiles/circle.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_265) "Building C object CMakeFiles/circle.dir/src/systems/intermud3/i3_utils.c.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_277) "Building C object CMakeFiles/circle.dir/src/systems/intermud3/i3_utils.c.o"
 	/usr/bin/cc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/circle.dir/src/systems/intermud3/i3_utils.c.o -MF CMakeFiles/circle.dir/src/systems/intermud3/i3_utils.c.o.d -o CMakeFiles/circle.dir/src/systems/intermud3/i3_utils.c.o -c /home/krynn/code/src/systems/intermud3/i3_utils.c
 
 CMakeFiles/circle.dir/src/systems/intermud3/i3_utils.c.i: cmake_force
@@ -3917,6 +4085,18 @@ circle_OBJECTS = \
 "CMakeFiles/circle.dir/src/legendary_commands.c.o" \
 "CMakeFiles/circle.dir/src/legendary_earnings.c.o" \
 "CMakeFiles/circle.dir/src/legendary_transaction.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_persistence.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_earnings.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_ui.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_catalog.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_runtime.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_undead.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_effects.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_commands.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_feats.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_mysql.c.o" \
+"CMakeFiles/circle.dir/src/epic_destiny_player.c.o" \
 "CMakeFiles/circle.dir/src/durable_file.c.o" \
 "CMakeFiles/circle.dir/src/legendary_store.c.o" \
 "CMakeFiles/circle.dir/src/legendary_identity.c.o" \
@@ -4186,6 +4366,18 @@ circle_EXTERNAL_OBJECTS =
 /home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/legendary_commands.c.o
 /home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/legendary_earnings.c.o
 /home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/legendary_transaction.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_persistence.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_earnings.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_ui.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_catalog.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_runtime.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_undead.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_effects.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_commands.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_feats.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_mysql.c.o
+/home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/epic_destiny_player.c.o
 /home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/durable_file.c.o
 /home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/legendary_store.c.o
 /home/krynn/code/bin/circle: CMakeFiles/circle.dir/src/legendary_identity.c.o
@@ -4326,7 +4518,7 @@ circle_EXTERNAL_OBJECTS =
 /home/krynn/code/bin/circle: /usr/lib/x86_64-linux-gnu/libcrypto.so
 /home/krynn/code/bin/circle: /usr/lib/x86_64-linux-gnu/libjson-c.so
 /home/krynn/code/bin/circle: CMakeFiles/circle.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_266) "Linking C executable /home/krynn/code/bin/circle"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/krynn/code/build-agent-check/CMakeFiles --progress-num=$(CMAKE_PROGRESS_278) "Linking C executable /home/krynn/code/bin/circle"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/circle.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

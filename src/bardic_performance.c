@@ -7,6 +7,7 @@
 
 #include "conf.h"
 #include "sysdep.h"
+#include "epic_destiny_effects.h"
 #include "structs.h"
 #include "class_improvements.h"
 #include "utils.h"
@@ -1237,7 +1238,7 @@ void pulse_bardic_performance()
             {
               send_to_char(tch, "\tRThe discordant sounds assault your senses! [%d damage]\tn\r\n",
                            dam);
-              damage(ch, tch, dam, -1, DAM_SOUND, FALSE);
+              epic_destiny_hostile_packet(ch, tch, dam, -1, DAM_SOUND, FALSE);
             }
           }
         }

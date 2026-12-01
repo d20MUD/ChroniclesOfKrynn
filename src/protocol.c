@@ -1137,6 +1137,26 @@ const char *ProtocolOutput(descriptor_t *apDescriptor, const char *apData, int *
       /* Avoid accidental triggering of old-style MSP triggers */
       Result[i++] = '?';
     }
+    else if (!pProtocol->pVariables[eMSDP_UTF_8]->ValueInt &&
+             (unsigned char)apData[j] == 0xe2 &&
+             (*apLength <= 0 || j + 2 < *apLength) &&
+             apData[j + 1] && apData[j + 2] &&
+             (unsigned char)apData[j + 1] == 0x80 &&
+             ((unsigned char)apData[j + 2] == 0x98 ||
+              (unsigned char)apData[j + 2] == 0x99 ||
+              (unsigned char)apData[j + 2] == 0x9c ||
+              (unsigned char)apData[j + 2] == 0x9d ||
+              (unsigned char)apData[j + 2] == 0x93 ||
+              (unsigned char)apData[j + 2] == 0x94))
+    {
+      /* Raw UTF-8 punctuation also occurs in game data. Clients which have
+       * not negotiated UTF-8 need an ASCII equivalent, just like explicit
+       * protocol Unicode substitutions. Leave other characters untouched. */
+      unsigned char punctuation = (unsigned char)apData[j + 2];
+      Result[i++] = punctuation == 0x98 || punctuation == 0x99 ? '\'' :
+                    punctuation == 0x9c || punctuation == 0x9d ? '"' : '-';
+      j += 2;
+    }
     else /* Just copy the character normally */
     {
       Result[i++] = apData[j];

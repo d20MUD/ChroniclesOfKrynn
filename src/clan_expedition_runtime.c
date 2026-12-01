@@ -1,4 +1,5 @@
 #include "conf.h"
+#include "epic_destiny_runtime.h"
 #include "sysdep.h"
 #include "structs.h"
 #include "utils.h"
@@ -234,6 +235,8 @@ ACMD(do_clanexpeditions)
     {
       int64_t favor = num(get(get(paid, "decision"), "delta"), "favor_eighths");
       send_to_char(ch, "Expedition Favor credited: %.3f.\r\n", (double)favor / 8.0);
+      if (!epic_destiny_clan_receipt(ch,paid))
+        send_to_char(ch,"Your destiny award is pending recovery.\r\n");
       json_object_put(paid);
     }
     mysql_pool_release(connection);
@@ -355,6 +358,13 @@ ACMD(do_clanexpeditions)
           else
             r = clan_expedition_start(connection->conn, str(outing, "outing_uid"), report.clan.uid,
                                       self.player, members, n, now, config);
+          if (r==CLAN_REPO_OK) {
+            size_t j;
+            for (j=0;j<n;++j)
+              for (other=world[IN_ROOM(ch)].people;other;other=other->next_in_room)
+                if (!IS_NPC(other) && GET_IDNUM(other)==members[j].player)
+                  epic_destiny_contract_begin(connection->conn,other,str(outing,"outing_uid"),DESTINY_EXPEDITIONS,now);
+          }
           json_object_put(frozen);
         }
       }

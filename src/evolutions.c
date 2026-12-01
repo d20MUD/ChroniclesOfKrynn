@@ -9,6 +9,7 @@
 #include "structs.h"
 #include "utils.h"
 #include "epic_feats3.h"
+#include "epic_destiny_effects.h"
 #include "comm.h"
 #include "spells.h"
 #include "handler.h"
@@ -875,13 +876,13 @@ void process_evolution_breath_damage(struct char_data *ch)
   int level = GET_CALL_EIDOLON_LEVEL(ch);
 
   if (HAS_EVOLUTION(ch, EVOLUTION_FIRE_BREATH))
-    AoEDamageRoom(ch, dice(level, 6), SPELL_FIRE_BREATHE, DAM_FIRE);
+    AoEDamageRoom(ch, epic_destiny_energy_ability_amount(ch,DAM_FIRE,dice(level, 6)), SPELL_FIRE_BREATHE, DAM_FIRE);
   else if (HAS_EVOLUTION(ch, EVOLUTION_ACID_BREATH))
     AoEDamageRoom(ch, dice(level, 6), SPELL_ACID_BREATHE, DAM_ACID);
   else if (HAS_EVOLUTION(ch, EVOLUTION_COLD_BREATH))
-    AoEDamageRoom(ch, dice(level, 6), SPELL_FROST_BREATHE, DAM_COLD);
+    AoEDamageRoom(ch, epic_destiny_energy_ability_amount(ch,DAM_COLD,dice(level, 6)), SPELL_FROST_BREATHE, DAM_COLD);
   else if (HAS_EVOLUTION(ch, EVOLUTION_ELECTRIC_BREATH))
-    AoEDamageRoom(ch, dice(level, 6), SPELL_LIGHTNING_BREATHE, DAM_ELECTRIC);
+    AoEDamageRoom(ch, epic_destiny_energy_ability_amount(ch,DAM_ELECTRIC,dice(level, 6)), SPELL_LIGHTNING_BREATHE, DAM_ELECTRIC);
 }
 
 void assign_eidolon_evolutions(struct char_data *ch, struct char_data *mob, bool from_db)

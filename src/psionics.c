@@ -6,6 +6,7 @@
 
 #include "conf.h"
 #include "sysdep.h"
+#include "epic_destiny_effects.h"
 #include "structs.h"
 #include "utils.h"
 #include "epic_feats.h"
@@ -606,7 +607,7 @@ ACMDU(do_discharge)
     act(buf, FALSE, ch, 0, victim, TO_CHAR);
     snprintf(buf, sizeof(buf), "$n fires a beam of %s at YOU!", damtypes[dam_type]);
     act(buf, FALSE, ch, 0, victim, TO_VICT);
-    damage(ch, victim, ch->player_specials->energy_conversion[dam_type], PSIONIC_ENERGY_CONVERSION,
+    epic_destiny_hostile_packet(ch, victim, ch->player_specials->energy_conversion[dam_type], PSIONIC_ENERGY_CONVERSION,
            dam_type, FALSE);
     ch->player_specials->energy_conversion[dam_type] = 0;
     return;

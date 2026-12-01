@@ -11,6 +11,7 @@
 #include <zconf.h>
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
 #include "sysdep.h"
 #include "legendary_foundations.h"
 #include "legendary_techniques.h"
@@ -511,6 +512,7 @@ void perform_icerabbit(struct char_data *ch, struct char_data *vict)
   }
 
   /* Apply cold damage */
+  dam = epic_destiny_energy_ability_amount(ch, DAM_COLD, dam);
   damage(ch, vict, dam, SKILL_SWARMING_ICE_RABBIT, DAM_COLD, FALSE);
 }
 
@@ -570,6 +572,8 @@ int flamesofphoenix_callback(struct char_data *ch, struct char_data *tch, void *
   /* Calculate effective level for DC: monk level / 2
    * savingthrow will add 10 + this level + WIS bonus to get DC = 10 + WIS bonus + (monk level / 2) */
   save_level = MONK_TYPE(ch);
+
+  dam = epic_destiny_energy_ability_amount(ch, DAM_FIRE, dam);
 
   /* Apply reflex save - half damage on success, set on fire on failure */
   if (savingthrow(ch, tch, SAVING_REFL, 0, CAST_INNATE, save_level, NOSCHOOL))
@@ -1006,6 +1010,7 @@ int breathofwinter_callback(struct char_data *ch, struct char_data *tch, void *d
   }
 
   /* Apply cold damage */
+  dam = epic_destiny_energy_ability_amount(ch, DAM_COLD, dam);
   damage(ch, tch, dam, SKILL_BREATH_OF_WINTER, DAM_COLD, FALSE);
 
   /* Check for fortitude save - if failed, apply slow effect */
@@ -1680,6 +1685,12 @@ bool perform_knockdown(struct char_data *ch, struct char_data *vict, int skill, 
     break;
   case SKILL_BODYSLAM:
     attack_check = GET_WIS_BONUS(ch);
+    /* Equal-sized targets are harder to lift; one size larger is harder still.
+     * This modifies the knockdown contest, not the initial touch attack. */
+    if (GET_SIZE(vict) == GET_SIZE(ch))
+      attack_check -= 4;
+    else if (GET_SIZE(vict) > GET_SIZE(ch))
+      attack_check -= 8;
     if (is_flying(vict))
     {
       send_to_char(ch, "Impossible, your target is flying!\r\n");
@@ -1758,6 +1769,7 @@ bool perform_knockdown(struct char_data *ch, struct char_data *vict, int skill, 
     defense_check += legendary_foundation_value(vict, LEG_F13, 0);
     defense_check += bloodline_knockdown_bonus(vict);
     defense_check += epic_chassis_bonus(vict, COMBAT_MANEUVER_TYPE_KNOCKDOWN);
+    defense_check += epic_destiny_maneuver(vict,COMBAT_MANEUVER_TYPE_KNOCKDOWN);
 
     /* Root cantrip: +3 resistance vs trip/knockdown/grapple */
     if (affected_by_spell(vict, SPELL_ROOT))
@@ -1887,6 +1899,7 @@ bool perform_knockdown(struct char_data *ch, struct char_data *vict, int skill, 
         defense_check = (d20(ch) + MAX(GET_STR_BONUS(ch), GET_DEX_BONUS(ch)));
         attack_check += legendary_technique_maneuver(vict,COMBAT_MANEUVER_TYPE_KNOCKDOWN,false);
         defense_check += legendary_technique_maneuver(ch,COMBAT_MANEUVER_TYPE_KNOCKDOWN,true);
+        defense_check += epic_destiny_maneuver(ch,COMBAT_MANEUVER_TYPE_KNOCKDOWN);
 
         if (GET_RACE(ch) == RACE_DWARF || GET_RACE(ch) == RACE_DUERGAR ||
             GET_RACE(ch) == RACE_CRYSTAL_DWARF) /* Dwarves get a stability bonus. */
@@ -3444,6 +3457,8 @@ int perform_turnundead(struct char_data *ch, struct char_data *vict, int turn_le
     }
     break;
   case 2: /* Undead is automatically destroyed */
+    if (combat_death_knight_survive_execution(ch, vict, DAM_HOLY))
+      return 1;
     act("The mighty force of your faith blasts $N out of existence!", FALSE, ch, 0, vict, TO_CHAR);
     act("The mighty force of $N's faith blasts you out of existence!", FALSE, vict, 0, ch, TO_CHAR);
     act("The mighty force of $N's faith blasts $n out of existence!", FALSE, vict, 0, ch,
@@ -3481,7 +3496,7 @@ int perform_turnundead(struct char_data *ch, struct char_data *vict, int turn_le
         turn_damage += dice(paladin_turn_damage_bonus, 6);
     }
 
-    damage(ch, vict, turn_damage, SPELL_GREATER_RUIN, DAM_HOLY, FALSE);
+    epic_destiny_hostile_packet(ch, vict, turn_damage, SPELL_GREATER_RUIN, DAM_HOLY, FALSE);
     break;
   }
 
@@ -3527,6 +3542,10 @@ ACMD(do_turnundead)
     send_to_char(ch, "You can only attempt to turn undead!\r\n");
     return;
   }
+
+  if ((!IS_NPC(vict) || (vict->master && !IS_NPC(vict->master))) &&
+      !pvp_ok(ch, vict, TRUE))
+    return;
 
   /* too powerful */
   if (GET_LEVEL(vict) >= LVL_IMMORT)
@@ -4733,12 +4752,9 @@ static int dragonborn_breath_callback(struct char_data *ch, struct char_data *tc
 {
   struct dragonborn_breath_data *breath_data = (struct dragonborn_breath_data *)data;
 
-  if (breath_data->level <= 15)
-    damage(ch, tch, dice(breath_data->level, 6), SPELL_DRAGONBORN_ANCESTRY_BREATH,
-           breath_data->dam_type, FALSE);
-  else
-    damage(ch, tch, dice(breath_data->level, 14), SPELL_DRAGONBORN_ANCESTRY_BREATH,
-           breath_data->dam_type, FALSE);
+  int amount=dice(breath_data->level, breath_data->level <= 15 ? 6:14);
+  amount=epic_destiny_energy_ability_amount(ch,breath_data->dam_type,amount);
+  epic_destiny_hostile_packet(ch, tch, amount, SPELL_DRAGONBORN_ANCESTRY_BREATH, breath_data->dam_type, FALSE);
 
   return 1;
 }
@@ -5849,10 +5865,13 @@ static int arrowswarm_callback(struct char_data *ch, struct char_data *tch, void
 /* Callback for Arrow Storm AoE - applies flat 6d6 damage per target if ammo is available */
 static int arrowstorm_callback(struct char_data *ch, struct char_data *tch, void *data)
 {
+  if ((!IS_NPC(tch) || (tch->master && !IS_NPC(tch->master))) &&
+      !pvp_ok(ch, tch, FALSE))
+    return 0;
   if (can_fire_ammo(ch, TRUE))
   {
     int dam = dice(6, 6);
-    damage(ch, tch, dam, TYPE_UNDEFINED, DAM_PUNCTURE, FALSE);
+    epic_destiny_hostile_packet(ch, tch, dam, TYPE_UNDEFINED, DAM_PUNCTURE, FALSE);
     return 1;
   }
   return 0;
@@ -5914,6 +5933,7 @@ ACMD(do_intimidate)
     send_to_char(ch, "Aren't we funny today...\r\n");
     return;
   }
+
   if (MOB_FLAGGED(vict, MOB_NOKILL))
   {
     send_to_char(ch, "This mob is protected.\r\n");
@@ -6311,7 +6331,7 @@ ACMDCHECK(can_tailspikes)
 /* Callback for tailspikes AoE damage */
 static int tailspikes_damage_callback(struct char_data *ch, struct char_data *tch, void *data)
 {
-  damage(ch, tch, dice(3, 6) + 10, SPELL_GENERIC_AOE, DAM_PUNCTURE, FALSE);
+  epic_destiny_hostile_packet(ch, tch, dice(3, 6) + 10, SPELL_GENERIC_AOE, DAM_PUNCTURE, FALSE);
   return 1;
 }
 
@@ -6502,7 +6522,7 @@ static int breath_weapon_callback(struct char_data *ch, struct char_data *tch, v
   if (process_iron_golem_immunity(ch, tch, breath->dam_type, breath->dam))
     return 0;
 
-  damage(ch, tch, breath->dam, breath->spellnum, breath->dam_type, FALSE);
+  epic_destiny_hostile_packet(ch, tch, breath->dam, breath->spellnum, breath->dam_type, FALSE);
 
   return 1;
 }
@@ -6594,7 +6614,7 @@ ACMD(do_breathe)
     dam = dice(cast_level, 6);
 
   struct breath_weapon_data breath_data;
-  breath_data.dam = dam;
+  breath_data.dam = epic_destiny_energy_ability_amount(ch, dam_type, dam);
   breath_data.dam_type = dam_type;
   breath_data.spellnum = spellnum;
   aoe_effect(ch, spellnum, breath_weapon_callback, &breath_data);
@@ -8030,7 +8050,7 @@ static int sorcerer_breath_callback(struct char_data *ch, struct char_data *tch,
   if (process_iron_golem_immunity(ch, tch, breath->damtype, breath->dam))
     return 0;
 
-  damage(ch, tch, breath->dam, SPELL_DRACONIC_BLOODLINE_BREATHWEAPON, breath->damtype, FALSE);
+  epic_destiny_hostile_packet(ch, tch, breath->dam, SPELL_DRACONIC_BLOODLINE_BREATHWEAPON, breath->damtype, FALSE);
   return 1;
 }
 
@@ -8135,7 +8155,7 @@ ACMD(do_sorcerer_claw_attack)
     bite_dam =
         perform_natural_attack(ch, MODE_NORMAL_HIT, 0, ATTACK_TYPE_PRIMARY_EVO_BITE, 1, FALSE);
     if (bite_dam > 0 && FIGHTING(ch) && CLASS_LEVEL(ch, CLASS_DRAGON_DISCIPLE) >= 6)
-      damage(ch, FIGHTING(ch), dice(1, 6), SPELL_DRACONIC_BLOODLINE_BREATHWEAPON,
+      epic_destiny_hostile_packet(ch, FIGHTING(ch), dice(1, 6), SPELL_DRACONIC_BLOODLINE_BREATHWEAPON,
              draconic_heritage_energy_types[GET_BLOODLINE_SUBTYPE(ch)],
              ATTACK_TYPE_PRIMARY_EVO_BITE);
   }
@@ -10874,7 +10894,7 @@ EVENTFUNC(event_radiant_aura)
     act("\tYYour radiant aura burns $N with holy fire!\tn", FALSE, ch, 0, vict, TO_CHAR);
     act("\tY$n's radiant aura burns you with holy fire!\tn", FALSE, ch, 0, vict, TO_VICT);
 
-    damage(ch, vict, dam, SKILL_RADIANT_AURA, DAM_HOLY, FALSE);
+    epic_destiny_hostile_packet(ch, vict, dam, SKILL_RADIANT_AURA, DAM_HOLY, FALSE);
   }
 
   /* Continue the event every 6 seconds */
@@ -11438,13 +11458,11 @@ ACMD(do_bodyslam)
     return;
   }
 
-#if defined(CAMPAIGN_DL)
-  if (GET_SIZE(vict) >= GET_SIZE(ch))
+  if (GET_SIZE(vict) - GET_SIZE(ch) > 1)
   {
-    send_to_char(ch, "You can only bodyslam targets smaller than yourself.\r\n");
+    send_to_char(ch, "You can only bodyslam targets up to one size larger than yourself.\r\n");
     return;
   }
-#endif
 
   perform_knockdown(ch, vict, SKILL_BODYSLAM, true, true);
 }
@@ -13084,6 +13102,11 @@ ACMD(do_process_attack)
    return FALSE if attack failed to execute */
 bool perform_lichtouch(struct char_data *ch, struct char_data *vict)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_LICH)) {
+    char use[MAX_INPUT_LENGTH];
+    snprintf(use,sizeof(use),"2 %s",vict==ch ? "self" : (vict ? GET_NAME(vict) : ""));
+    epic_destiny_undead_use(ch,use);return FALSE;
+  }
   if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_SINGLEFILE) && ch->next_in_room != vict &&
       vict->next_in_room != ch)
   {
@@ -13197,6 +13220,7 @@ bool perform_lichtouch(struct char_data *ch, struct char_data *vict)
 /* the potent touch of a lich */
 ACMD(do_lichtouch)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_LICH)) { char use[MAX_INPUT_LENGTH];snprintf(use,sizeof(use),"2 %s",argument);epic_destiny_undead_use(ch,use);return; }
   int uses_remaining = 0;
   char arg[MAX_INPUT_LENGTH] = {'\0'};
   struct char_data *vict = NULL;
@@ -13283,6 +13307,7 @@ static int lich_fear_callback(struct char_data *ch, struct char_data *tch, void 
 
 bool perform_lichfear(struct char_data *ch)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_LICH)) { epic_destiny_undead_use(ch,"4");return FALSE; }
   if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_SINGLEFILE))
   {
     send_to_char(ch, "You simply can't reach that far.\r\n");
@@ -13306,6 +13331,7 @@ bool perform_lichfear(struct char_data *ch)
 
 ACMD(do_lichfear)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_LICH)) { char use[MAX_INPUT_LENGTH];snprintf(use,sizeof(use),"4 %s",argument);epic_destiny_undead_use(ch,use);return; }
   int uses_remaining = 0;
 
   if (!IS_LICH(ch))
@@ -13850,7 +13876,7 @@ void throw_hedging_weapon(struct char_data *ch)
       {
         dam = 0;
       }
-      damage(ch, FIGHTING(ch), dam, SPELL_HEDGING_WEAPONS, DAM_FORCE, FALSE);
+      epic_destiny_hostile_packet(ch, FIGHTING(ch), dam, SPELL_HEDGING_WEAPONS, DAM_FORCE, FALSE);
       af->modifier--;
       if (af->modifier < 1)
         remove = true;
@@ -14306,6 +14332,10 @@ ACMDU(do_inexorable_judgment)
     return;
   }
 
+  if ((!IS_NPC(vict) || (vict->master && !IS_NPC(vict->master))) &&
+      !pvp_ok(ch, vict, TRUE))
+    return;
+
   if (char_has_mud_event(ch, eINEXORABLE_JUDGMENT_USED))
   {
     send_to_char(ch, "You have already pronounced Inexorable Judgment today.\r\n");
@@ -14324,7 +14354,7 @@ ACMDU(do_inexorable_judgment)
   }
   else
   {
-    damage(ch, vict, dam, TYPE_UNDEFINED, DAM_FORCE, FALSE);
+    epic_destiny_hostile_packet(ch, vict, dam, TYPE_UNDEFINED, DAM_FORCE, FALSE);
   }
 
   USE_STANDARD_ACTION(ch);
@@ -14882,6 +14912,7 @@ void perform_true_judgement(struct char_data *ch)
 
 ACMDCHECK(can_children_of_the_night)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) return CAN_CMD;
   ACMDCHECK_PREREQ_HASFEAT(FEAT_VAMPIRE_CHILDREN_OF_THE_NIGHT, "You have no idea how.\r\n");
   ACMDCHECK_TEMPFAIL_IF(affected_by_spell(ch, VAMPIRE_ABILITY_CHILDREN_OF_THE_NIGHT),
                         "You have already called your children of the night!\r\n");
@@ -14897,6 +14928,7 @@ ACMDCHECK(can_children_of_the_night)
 
 ACMD(do_children_of_the_night)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) { char use[MAX_INPUT_LENGTH];snprintf(use,sizeof(use),"5 %s",argument);epic_destiny_undead_use(ch,use);return; }
   PREREQ_CHECK(can_children_of_the_night);
   PREREQ_HAS_USES(FEAT_VAMPIRE_CHILDREN_OF_THE_NIGHT,
                   "You must recover before you can call your children of the night.\r\n");
@@ -14913,6 +14945,7 @@ ACMD(do_children_of_the_night)
 
 void perform_children_of_the_night(struct char_data *ch)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) { epic_destiny_undead_use(ch,"5");return; }
   if (!IS_NPC(ch))
     start_daily_use_cooldown(ch, FEAT_VAMPIRE_CHILDREN_OF_THE_NIGHT);
 
@@ -14924,6 +14957,7 @@ void perform_children_of_the_night(struct char_data *ch)
 
 ACMDCHECK(can_create_vampire_spawn)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) return CAN_CMD;
   ACMDCHECK_PREREQ_HASFEAT(FEAT_VAMPIRE_CREATE_SPAWN, "You have no idea how.\r\n");
 
   // if (check_npc_followers(ch, NPC_MODE_FLAG, MOB_VAMP_SPWN))
@@ -14938,6 +14972,7 @@ ACMDCHECK(can_create_vampire_spawn)
 
 ACMDU(do_create_vampire_spawn)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) { char use[MAX_INPUT_LENGTH];snprintf(use,sizeof(use),"9 %s",argument);epic_destiny_undead_use(ch,use);return; }
   PREREQ_CHECK(can_create_vampire_spawn);
 
   if (!CAN_USE_VAMPIRE_ABILITY(ch))
@@ -14984,6 +15019,7 @@ ACMDU(do_create_vampire_spawn)
 
 ACMDCHECK(can_vampiric_gaseous_form)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) return CAN_CMD;
   ACMDCHECK_PREREQ_HASFEAT(FEAT_VAMPIRE_GASEOUS_FORM, "You have no idea how.\r\n");
 
   return CAN_CMD;
@@ -14991,6 +15027,7 @@ ACMDCHECK(can_vampiric_gaseous_form)
 
 ACMD(do_vampiric_gaseous_form)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) { char use[MAX_INPUT_LENGTH];snprintf(use,sizeof(use),"8 %s",argument);epic_destiny_undead_use(ch,use);return; }
   PREREQ_CHECK(can_vampiric_gaseous_form);
 
   if (!CAN_USE_VAMPIRE_ABILITY(ch))
@@ -15009,6 +15046,7 @@ ACMD(do_vampiric_gaseous_form)
 
 ACMDCHECK(can_vampiric_shape_change)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) return CAN_CMD;
   ACMDCHECK_PREREQ_HASFEAT(FEAT_VAMPIRE_CHANGE_SHAPE, "You have no idea how.\r\n");
 
   return CAN_CMD;
@@ -15016,6 +15054,7 @@ ACMDCHECK(can_vampiric_shape_change)
 
 ACMDU(do_vampiric_shape_change)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) { char use[MAX_INPUT_LENGTH];snprintf(use,sizeof(use),"4 %s",argument);epic_destiny_undead_use(ch,use);return; }
   PREREQ_CHECK(can_vampiric_shape_change);
 
   if (!CAN_USE_VAMPIRE_ABILITY(ch))
@@ -15048,6 +15087,7 @@ ACMDU(do_vampiric_shape_change)
 
 ACMDCHECK(can_vampiric_dominate)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) return CAN_CMD;
   ACMDCHECK_PREREQ_HASFEAT(FEAT_VAMPIRE_DOMINATE, "You have no idea how.\r\n");
 
   return CAN_CMD;
@@ -15055,6 +15095,7 @@ ACMDCHECK(can_vampiric_dominate)
 
 ACMDU(do_vampiric_dominate)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) { char use[MAX_INPUT_LENGTH];snprintf(use,sizeof(use),"6 %s",argument);epic_destiny_undead_use(ch,use);return; }
   PREREQ_CHECK(can_vampiric_dominate);
 
   if (!CAN_USE_VAMPIRE_ABILITY(ch))
@@ -15155,11 +15196,13 @@ void perform_slam(struct char_data *ch, struct char_data *vict)
   /* An unconscious target cannot anticipate a repeated slam. */
   if (vict->char_specials.recently_slammed == 0 || !AWAKE(vict))
   {
+    epic_destiny_undead_slam(ch,vict,false);
     if (combat_maneuver_check(ch, vict, COMBAT_MANEUVER_TYPE_SLAM, 0) > 0)
     {
+      epic_destiny_undead_slam(ch,vict,true);
       damage(ch, vict, dice(diceOne, diceTwo) + GET_STR_BONUS(ch), SKILL_SLAM, DAM_BLUDGEON, FALSE);
 
-      if (HAS_FEAT(ch, FEAT_VAMPIRE_ENERGY_DRAIN) && IS_LIVING(vict) && CAN_USE_VAMPIRE_ABILITY(ch))
+      if (!epic_destiny_undead_level(ch,DESTINY_VAMPIRE) && HAS_FEAT(ch, FEAT_VAMPIRE_ENERGY_DRAIN) && IS_LIVING(vict) && CAN_USE_VAMPIRE_ABILITY(ch))
       {
         if (daily_uses_remaining(ch, FEAT_VAMPIRE_ENERGY_DRAIN) > 0)
         {
@@ -15229,6 +15272,7 @@ ACMD(do_slam)
 
 ACMD(do_blood_drain)
 {
+  if(epic_destiny_undead_level(ch,DESTINY_VAMPIRE)) { char use[MAX_INPUT_LENGTH];snprintf(use,sizeof(use),"2 %s",argument);epic_destiny_undead_use(ch,use);return; }
   struct char_data *vict = NULL;
   char arg[200];
   int uses_remaining;
@@ -15611,16 +15655,18 @@ struct chimeric_breath_data
 static int chimeric_breath_cb(struct char_data *ch, struct char_data *tch, void *data)
 {
   struct chimeric_breath_data *bd = (struct chimeric_breath_data *)data;
+  int fire=epic_destiny_energy_ability_amount(ch,DAM_FIRE,bd->fire_dam);
+  int cold=epic_destiny_energy_ability_amount(ch,DAM_COLD,bd->cold_dam);
 
   /* Handle immunities (e.g., iron golem immunity to poison) */
-  if (!process_iron_golem_immunity(ch, tch, DAM_FIRE, bd->fire_dam))
-    damage(ch, tch, bd->fire_dam, SPELL_FIRE_BREATHE, DAM_FIRE, FALSE);
+  if (!process_iron_golem_immunity(ch, tch, DAM_FIRE, fire))
+    epic_destiny_hostile_packet(ch, tch, fire, SPELL_FIRE_BREATHE, DAM_FIRE, FALSE);
 
   if (!process_iron_golem_immunity(ch, tch, DAM_POISON, bd->poison_dam))
-    damage(ch, tch, bd->poison_dam, SPELL_POISON_BREATHE, DAM_POISON, FALSE);
+    epic_destiny_hostile_packet(ch, tch, bd->poison_dam, SPELL_POISON_BREATHE, DAM_POISON, FALSE);
 
-  if (!process_iron_golem_immunity(ch, tch, DAM_COLD, bd->cold_dam))
-    damage(ch, tch, bd->cold_dam, SPELL_FROST_BREATHE, DAM_COLD, FALSE);
+  if (!process_iron_golem_immunity(ch, tch, DAM_COLD, cold))
+    epic_destiny_hostile_packet(ch, tch, cold, SPELL_FROST_BREATHE, DAM_COLD, FALSE);
 
   return 1;
 }
@@ -16071,6 +16117,9 @@ ACMD(do_curtain_call)
     /* Simple hit/miss and damage */
     damage = get_bard_curtain_call_damage_bonus(ch) + dice(1, 4) + 2;
 
+    if (GET_HIT(victim) > 0 && damage >= GET_HIT(victim) &&
+        combat_death_knight_survive_execution(ch, victim, DAM_SOUND))
+      continue;
     GET_HIT(victim) -= damage;
 
     send_to_char(ch, "\tYYour curtain call strikes $N for \tR%d\tn\tY damage!\tn\r\n", damage);
@@ -16584,6 +16633,7 @@ int sweepingcinder_callback(struct char_data *ch, struct char_data *tch, void *d
   dam = dice(2, 6);
 
   /* Apply fire damage with resistance checks */
+  dam = epic_destiny_energy_ability_amount(ch, DAM_FIRE, dam);
   damage(ch, tch, dam, SKILL_SWEEPING_CINDER_STRIKE, DAM_FIRE, FALSE);
 
   /* Calculate effective level for DC: WIS bonus + (monk level / 2)
@@ -16789,6 +16839,7 @@ void perform_clenchofnorthwind(struct char_data *ch, struct char_data *vict)
   dam = dice(2, 6);
 
   /* Apply cold damage with resistance checks */
+  dam = epic_destiny_energy_ability_amount(ch, DAM_COLD, dam);
   damage(ch, vict, dam, SKILL_CLENCH_OF_NORTH_WIND, DAM_COLD, FALSE);
 
   /* Calculate effective level for DC: 10 + (monk level / 2) + WIS bonus */
@@ -17098,7 +17149,7 @@ static void bloodline_timed_affect(struct char_data *vict, int spell, int durati
 
 static int bloodline_thunderbolt_target(struct char_data *ch, struct char_data *vict, void *data)
 {
-  int level = CLASS_LEVEL(ch, CLASS_SORCERER), dam, sonic;
+  int level = CLASS_LEVEL(ch, CLASS_SORCERER), dam, sonic, electric, bonus;
   bool saved;
   (void)data;
   if (DEAD(ch) || !bloodline_hostile_target(ch, vict))
@@ -17107,12 +17158,17 @@ static int bloodline_thunderbolt_target(struct char_data *ch, struct char_data *
                              10 + level / 2 + GET_CHA_BONUS(ch), CAST_INNATE, EVOCATION,
                              AFFECT_THUNDERBOLT);
   dam = dice(MIN(level, 30), 6);
+  electric = dam - dam / 2;
+  bonus = epic_destiny_energy_ability_amount(ch, DAM_ELECTRIC, electric) - electric;
   if (saved)
+  {
     dam /= 2;
+    bonus /= 2;
+  }
   sonic = dam / 2;
   if (!saved && !HAS_FEAT(vict, FEAT_STORM_LORD))
     bloodline_timed_affect(vict, AFFECT_THUNDERBOLT, 1, 0, AFF_DEAF);
-  if (damage(ch, vict, dam - sonic, AFFECT_THUNDERBOLT, DAM_ELECTRIC, FALSE) < 0)
+  if (damage(ch, vict, dam - sonic + bonus, AFFECT_THUNDERBOLT, DAM_ELECTRIC, FALSE) < 0)
     return 1;
   if (!DEAD(ch) && !DEAD(vict))
     damage(ch, vict, sonic, AFFECT_THUNDERBOLT, DAM_SOUND, FALSE);
@@ -17145,6 +17201,7 @@ static int bloodline_elemental_blast_target(struct char_data *ch, struct char_da
                              10 + level / 2 + GET_CHA_BONUS(ch), CAST_INNATE, EVOCATION,
                              AFFECT_ELEMENTAL_BLAST);
   dam = dice(MIN(level, 30), 6);
+  dam = epic_destiny_energy_ability_amount(ch, energy, dam);
   if (saved)
     dam /= 2;
   if (damage(ch, vict, dam, AFFECT_ELEMENTAL_BLAST, energy, FALSE) < 0)
@@ -17390,9 +17447,14 @@ ACMD(do_bloodline)
       send_to_char(ch, "Your bloodline ray misses.\r\n");
       return;
     }
-    damage(ch, vict, dice(1, feat == FEAT_ELEMENTAL_RAY ? 6 : 12) + level / 2,
-           feat == FEAT_ELEMENTAL_RAY ? AFFECT_ELEMENTAL_RAY : AFFECT_HEAVENLY_FIRE,
-           feat == FEAT_ELEMENTAL_RAY ? bloodline_element_damage(ch) : DAM_HOLY, FALSE);
+    {
+      int energy=feat == FEAT_ELEMENTAL_RAY ? bloodline_element_damage(ch) : DAM_HOLY;
+      int amount=dice(1, feat == FEAT_ELEMENTAL_RAY ? 6 : 12) + level / 2;
+      if(feat == FEAT_ELEMENTAL_RAY)
+        amount=epic_destiny_energy_ability_amount(ch,energy,amount);
+      damage(ch, vict, amount, feat == FEAT_ELEMENTAL_RAY ? AFFECT_ELEMENTAL_RAY : AFFECT_HEAVENLY_FIRE,
+             energy, FALSE);
+    }
     return;
   case FEAT_ABYSSAL_CLAWS:
     PREREQ_NOT_PEACEFUL_ROOM();

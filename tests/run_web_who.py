@@ -9,6 +9,7 @@ a=s.index('ACMD(do_who_text)')
 b=s.index('      /* Only anonymous players require an introduction on the who list. */',a)
 a=s.rfind('      if (d->original)',a,b)
 selection=s[a:b]
+staff_title=s[s.index('static void web_who_staff_title('):s.index('\n}',s.index('static void web_who_staff_title('))+2]
 code=r'''
 #include <stdbool.h>
 #include <string.h>
@@ -29,6 +30,7 @@ code=r'''
 #define GET_LEVEL(c) ((c)->level)
 #define GET_NAME(c) ((c)->name)
 #define GET_TITLE(c) ((c)->title)
+#define GET_IMM_TITLE(c) ((c)->imm_title)
 #define PRF_FLAGGED(c,f) (((c)->flags&(f))!=0)
 #define PLR_FLAGGED(c,f) PRF_FLAGGED(c,f)
 #define CAN_SEE(c,t) ((t)->visible)
@@ -42,7 +44,7 @@ code=r'''
 #define PERS(t,c) ((t)->known ? (t)->name : "an unknown traveler")
 #define str_cmp strcasecmp
 struct group { struct char_data *leader; };
-struct char_data { char *name,*title; int flags,level,room,classnum,clan,clanrank; bool visible,known; struct group *group; struct descriptor_data *desc; };
+struct char_data { char *name,*title,*imm_title; int flags,level,room,classnum,clan,clanrank; bool visible,known; struct group *group; struct descriptor_data *desc; };
 struct output_capture { struct json_object *web_data; bool truncated; };
 struct descriptor_data { struct char_data *original,*character; bool playing; struct output_capture *output_capture; };
 #define IS_PLAYING(d) ((d)->playing)
@@ -54,6 +56,7 @@ static struct { int zone; } world[2]={{1},{2}};
 static int low=0,high=100,short_list,outlaws,questwho,localwho,who_room,showclass,showrace,showgroup,showleader;
 static char name_search[128];
 static struct { int min_level,max_level; } rank[]={{0,100}};
+''' + staff_title + r'''
 static struct json_object *selected(struct char_data *ch,struct descriptor_data *d) {
  struct char_data *tch; int i=0,c_n;
  for(int once=0;once<1;once++) {

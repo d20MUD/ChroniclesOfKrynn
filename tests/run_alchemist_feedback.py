@@ -97,6 +97,10 @@ static void save_char(struct char_data *ch,int unused) { saved++; }
 static void start_action_cooldown(struct char_data *ch,int type,int duration) {
   action=type; cooldown=duration;
 }
+static void epic_bomb_changed(struct char_data *ch,int slot) { (void)ch;(void)slot; }
+#define BLOODLINE_ROLL_ATTACK 1
+static int bloodline_conviction_roll(struct char_data *ch,int roll,int kind)
+{ (void)ch;(void)kind;return roll; }
 static int d20(struct char_data *ch) { return natural_roll; }
 static int is_spellnum_psionic(int s) { return s==888; }
 static int compute_spells_circle(struct char_data *ch,int c,int s,int m,int unused) { return 4; }

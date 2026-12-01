@@ -54,6 +54,8 @@
 #include "structs.h"
 #include "utils.h"
 #include "epic_feats.h"
+#include "epic_destiny_effects.h"
+#include "epic_destiny_player.h"
 #include "interpreter.h"
 #include "db.h"
 #include "comm.h"
@@ -1007,6 +1009,92 @@ void innate_magic_add(struct char_data *ch, int ch_class, int circle, int metama
   /* Add to head of list */
   entry->next = INNATE_MAGIC(ch, ch_class);
   INNATE_MAGIC(ch, ch_class) = entry;
+}
+
+bool spell_prep_archmage_spent_slots(struct char_data *ch,int ch_class,int mask)
+{
+  struct innate_magic_data *entry,*new_head=NULL,**tail,*next;
+  int circle,count=0,needed=0,c;
+  bool spontaneous;
+  if(!ch || IS_NPC(ch) || !ch->player_specials || ch_class<0 || ch_class>=NUM_CLASSES ||
+      !(mask&7) || (mask&~7) || CLASS_LEVEL(ch,ch_class)<=0) return false;
+  switch(ch_class) {
+    case CLASS_SORCERER:case CLASS_BARD:case CLASS_INQUISITOR:case CLASS_SUMMONER:
+      spontaneous=true;break;
+    case CLASS_WIZARD:case CLASS_CLERIC:case CLASS_DRUID:case CLASS_PALADIN:
+    case CLASS_BLACKGUARD:case CLASS_RANGER:case CLASS_ALCHEMIST:
+      spontaneous=false;break;
+    default:return false;
+  }
+  for(circle=1;circle<=3;++circle) if(mask&(1<<(circle-1))) {
+    if(get_class_highest_circle(ch,ch_class)<circle || compute_slots_by_circle(ch,ch_class,circle)<=0)
+      return false;
+    ++needed;
+  }
+  /* Prepared casters must select a spell and finish native preparation before
+   * the new capacity can be cast; there is no ready spell to remove. */
+  if(!spontaneous) return true;
+  /* The pfile loader caps the complete section, not only one class. */
+  for(c=0;c<NUM_CLASSES;++c)
+    for(entry=INNATE_MAGIC(ch,c);entry;entry=entry->next) ++count;
+  if(count+needed>=MAX_INNATE_QUEUE_SIZE || count+needed>=MAX_MEM) return false;
+  tail=&new_head;
+  for(circle=1;circle<=3;++circle) if(mask&(1<<(circle-1))) {
+    entry=calloc(1,sizeof(*entry));
+    if(!entry) {
+      for(entry=new_head;entry;entry=next) { next=entry->next;free(entry); }
+      return false;
+    }
+    entry->circle=circle;entry->prep_time=compute_spells_prep_time(ch,ch_class,circle,0);
+    *tail=entry;tail=&entry->next;
+  }
+  tail=&INNATE_MAGIC(ch,ch_class);
+  while(*tail) tail=&(*tail)->next;
+  *tail=new_head;
+  return true;
+}
+
+static int count_circle_domain_preparations(struct char_data *,int,int);
+bool spell_prep_archmage_revoke_slots(struct char_data *ch,int ch_class,int mask)
+{
+  struct prep_collection_spell_data *entry,*chosen;
+  int circle,base,other,used,allowance,domains;
+  if(!ch || IS_NPC(ch) || !ch->player_specials || ch_class<0 || ch_class>=NUM_CLASSES ||
+      !(mask&7) || (mask&~7)) return false;
+  switch(ch_class) {
+    /* Spent slots remain spent: removing a recovery entry here would create a
+     * free spontaneous cast. Native capacity already bounds future casts. */
+    case CLASS_SORCERER:case CLASS_BARD:case CLASS_INQUISITOR:case CLASS_SUMMONER:
+      return true;
+    case CLASS_WIZARD:case CLASS_CLERIC:case CLASS_DRUID:case CLASS_PALADIN:
+    case CLASS_BLACKGUARD:case CLASS_RANGER:case CLASS_ALCHEMIST:break;
+    default:return false;
+  }
+  for(circle=1;circle<=3;++circle) if(mask&(1<<(circle-1))) {
+    base=compute_slots_by_circle(ch,ch_class,circle);
+    if(ch_class==CLASS_CLERIC) {
+      /* Cleric domain perks provide extra slots shared across circles. Do not
+       * remove a spell that fits in those independently earned slots. */
+      used=0;
+      for(other=1;other<=get_class_highest_circle(ch,ch_class);++other) if(other!=circle) {
+        int over=MAX(0,count_total_slots(ch,ch_class,other)-compute_slots_by_circle(ch,ch_class,other));
+        used+=MIN(over,count_circle_domain_preparations(ch,ch_class,other));
+      }
+      domains=count_circle_domain_preparations(ch,ch_class,circle);
+      allowance=MAX(0,get_cleric_bonus_domain_spells(ch)-used);
+      base+=MIN(domains,allowance);
+    }
+    if(count_total_slots(ch,ch_class,circle)<=base) continue;
+    chosen=NULL;
+    /* Prefer the last queued spell so an in-progress preparation is kept. */
+    for(entry=SPELL_PREP_QUEUE(ch,ch_class);entry;entry=entry->next)
+      if(compute_spells_circle(ch,ch_class,entry->spell,entry->metamagic,entry->domain)==circle) chosen=entry;
+    if(chosen) { prep_queue_remove(ch,chosen,ch_class);continue; }
+    for(entry=SPELL_COLLECTION(ch,ch_class);entry;entry=entry->next)
+      if(compute_spells_circle(ch,ch_class,entry->spell,entry->metamagic,entry->domain)==circle) chosen=entry;
+    if(chosen) collection_remove(ch,chosen,ch_class);
+  }
+  return true;
 }
 /**
  * collection_add - Add prepared spell to collection
@@ -3218,6 +3306,14 @@ int compute_slots_by_circle(struct char_data *ch, int class, int circle)
   if (spell_slots <= 0)
     return FALSE;
 
+  if(circle>=1 && circle<=3 && !IS_NPC(ch) && ch->player_specials &&
+      ch->player_specials->destiny_archmage_slot_ready &&
+      ch->player_specials->saved.destiny_archmage_slot_class==class+1 &&
+      (ch->player_specials->saved.destiny_archmage_slot_mask & (1<<(circle-1))) &&
+      epic_destiny_effects_eligible(ch) && EPIC_DESTINY(ch).destiny==DESTINY_ARCHMAGE &&
+      EPIC_DESTINY(ch).choices[4].branch==2 && EPIC_DESTINY(ch).choices[4].detail==class)
+    ++spell_slots;
+
   return spell_slots;
 }
 
@@ -4540,7 +4636,7 @@ int compute_spells_prep_time(struct char_data *ch, int class, int circle, int do
       log("SYSERR: Invalid CONFIG_ARCANE_PREP_TIME %d", CONFIG_ARCANE_PREP_TIME);
       prep_time = prep_time; /* No change */
     }
-    else if (prep_time > INT_MAX / CONFIG_ARCANE_PREP_TIME)
+    else if (CONFIG_ARCANE_PREP_TIME > 0 && prep_time > INT_MAX / CONFIG_ARCANE_PREP_TIME)
     {
       log("SYSERR: Integer overflow in arcane prep time calculation");
       prep_time = INT_MAX / 100;
@@ -4564,7 +4660,7 @@ int compute_spells_prep_time(struct char_data *ch, int class, int circle, int do
       log("SYSERR: Invalid CONFIG_DIVINE_PREP_TIME %d", CONFIG_DIVINE_PREP_TIME);
       prep_time = prep_time; /* No change */
     }
-    else if (prep_time > INT_MAX / CONFIG_DIVINE_PREP_TIME)
+    else if (CONFIG_DIVINE_PREP_TIME > 0 && prep_time > INT_MAX / CONFIG_DIVINE_PREP_TIME)
     {
       log("SYSERR: Integer overflow in divine prep time calculation");
       prep_time = INT_MAX / 100;
@@ -4587,7 +4683,7 @@ int compute_spells_prep_time(struct char_data *ch, int class, int circle, int do
       log("SYSERR: Invalid CONFIG_ALCHEMY_PREP_TIME %d", CONFIG_ALCHEMY_PREP_TIME);
       prep_time = prep_time; /* No change */
     }
-    else if (prep_time > INT_MAX / CONFIG_ALCHEMY_PREP_TIME)
+    else if (CONFIG_ALCHEMY_PREP_TIME > 0 && prep_time > INT_MAX / CONFIG_ALCHEMY_PREP_TIME)
     {
       log("SYSERR: Integer overflow in alchemy prep time calculation");
       prep_time = INT_MAX / 100;

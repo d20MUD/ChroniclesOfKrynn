@@ -335,6 +335,8 @@ SPECIAL_DECL(cryogenicist);
 /* Functions from players.c */
 void tag_argument(char *argument, char *tag);
 int load_char(const char *name, struct char_data *ch);
+bool epic_destiny_remove_legacy_feats(struct char_data *ch, int race);
+int epic_destiny_migrate_login(struct char_data *ch);
 void save_char(struct char_data *ch, int mode);
 /* False can mean rename succeeded; retain receipts and retry. */
 bool save_char_checked(struct char_data *ch, int mode);

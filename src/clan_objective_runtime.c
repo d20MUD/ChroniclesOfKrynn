@@ -1,4 +1,5 @@
 #include "conf.h"
+#include "epic_destiny_runtime.h"
 #include "sysdep.h"
 #include "structs.h"
 #include "utils.h"
@@ -125,6 +126,7 @@ bool clan_objective_flush(struct char_data *ch)
       if (receipt)
       {
         struct json_object *delta = get(get(receipt, "decision"), "delta");
+        if (!epic_destiny_clan_receipt(ch,receipt)) { json_object_put(receipt); return false; }
         send_to_char(
             ch, "Your %s contract is complete: %.3f lifetime Influence, %.3f Influence, %.3f Favor%s.\r\n",
             family == CLAN_SOURCE_GATHERING ? "gathering" : "bounty",
@@ -398,6 +400,8 @@ ACMD(do_clancontracts)
     else
       r = clan_objective_accept(connection->conn, &catalog.entries[i], uid, report.clan.uid,
                                 GET_IDNUM(ch), ch->desc->account->id, GET_LEVEL(ch), now);
+    if (r==CLAN_REPO_OK) epic_destiny_contract_begin(connection->conn,ch,uid,
+      family==CLAN_SOURCE_BOUNTY ? DESTINY_BOUNTIES : DESTINY_LOGISTICS,now);
   }
   else if (!strcmp(command, "abandon"))
     r = clan_objective_abandon(connection->conn, GET_IDNUM(ch), family);

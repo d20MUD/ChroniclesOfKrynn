@@ -13,6 +13,9 @@
 #define _STRUCTS_H_
 
 #include <time.h>     /* for time_t */
+#include "epic_destiny.h"
+#include "epic_destiny_earnings.h"
+#include "epic_destiny_feats.h"
 #include <stddef.h>   /* for size_t */
 #include "bool.h"     /* for bool */
 #include "protocol.h" /* Kavir Plugin*/
@@ -7399,6 +7402,7 @@ struct player_special_data_saved
   int spells_to_learn;              // prac sessions left
   int abilities_to_learn;           // training sessiosn left
   ubyte boosts;                     // stat boosts left
+  ubyte legacy_undead_boost_version; /* One-time migration boost grant. */
   ubyte favored_enemy[MAX_ENEMIES]; // list of ranger favored enemies
 
   /* old spell prep system, can be removed */
@@ -7702,6 +7706,14 @@ struct player_special_data_saved
   struct epic_feat_timers epic_timers;
   struct epic_second_state epic_second;
   struct epic_third_state epic_third;
+  struct epic_destiny_state epic_destiny;
+  int destiny_feats_spent; /* Ordinary pfile progress, saved with selected feats. */
+  struct epic_destiny_feat_pick destiny_feat_picks[DESTINY_FEAT_PICKS];
+  int64_t destiny_respec_ack;
+  int64_t destiny_archmage_slot_ack; /* Last native slot intent in this pfile. */
+  int destiny_archmage_slot_class; /* Native class + 1 while reserve is owned. */
+  int destiny_archmage_slot_mask; /* Circles whose acquisition was checkpointed. */
+  struct epic_destiny_earnings destiny_earnings;
   time_t last_device_destruction;  /**< Timestamp of last device destruction */
   int devices_destroyed_today;     /**< Number of devices destroyed in past 24 hours */
   time_t device_creation_cooldown; /**< Timestamp until when device creation is blocked */
@@ -7831,6 +7843,19 @@ struct blocker_stealth_check
 
 struct player_special_data
 {
+  uint64_t destiny_revision;
+  bool destiny_flush_busy;
+  bool destiny_sql_uncertain;
+  bool destiny_respec_pending;
+  bool destiny_archmage_slot_pending, destiny_archmage_slot_ready;
+  char destiny_respec_code[9];
+  int destiny_respec_target, destiny_respec_deity, destiny_respec_energy;
+  int64_t destiny_respec_sequence, destiny_respec_expires;
+  char destiny_respec_purchases[1024];
+  int64_t destiny_notice_after;
+  bool destiny_load_failed; /* Refuse saves after a quarantined destiny load. */
+  bool legacy_pfile_digest_valid;
+  unsigned char legacy_pfile_digest[32]; /* Session-only migration concurrency check. */
   int religion_pending_action, religion_pending_deity, religion_pending_source, religion_pending_temple;
   unsigned long religion_pending_revision;
   int religion_task_preview[6]; /* temple, slot, quest, deity, week, story-only */
@@ -8034,6 +8059,8 @@ struct affected_type
   sh_int specific;
   long epic_source; /* Persistent player identity; zero means unknown/NPC. */
   int epic_cl, epic_ward, epic_save_dc, epic_save_type, epic_flags;
+  int destiny_source, destiny_pool, destiny_variant, destiny_tier; /* Temporary destiny affect provenance; never serialized. */
+  int64_t destiny_expiry, destiny_next_tick;
   int64_t epic_cast_serial;
   int64_t epic_baseline; /* Original performance expiry, never extended on refresh. */
   int legendary_flags; /* Scripted/boss-locked condition provenance. */
@@ -8116,6 +8143,9 @@ struct level_data
   int feat_points;
   int class_feat_points;
   int epic_feat_points;
+  int destiny_feat_points, epic_feat_points_initial; /* Study scratch only. */
+  int destiny_pick_count, destiny_last_pick;
+  struct epic_destiny_feat_pick destiny_feat_picks[DESTINY_FEAT_PICKS];
   int epic_class_feat_points;
   int teamwork_feat_points;
 
@@ -8316,6 +8346,13 @@ struct char_data
   struct player_special_data *player_specials; /**< PC specials		  */
   struct mob_special_data mob_specials;        /**< NPC specials		  */
 
+  int64_t destiny_undead_tick, destiny_drain_tick, destiny_drain_end, destiny_summon_end;
+  long destiny_drain_target, destiny_summon_owner, destiny_slam_target;
+  int destiny_form; /* Native vampire form owned by this destiny; transient. */
+  int destiny_champion_strike; /* Scoped to one committed native attack. */
+  int destiny_death_strike; /* Negative-energy bonus for one committed hit. */
+  int destiny_hostile_depth; /* Scoped to audited direct hostile damage. */
+  int destiny_alignment_state; /* Transient Death Knight eligibility reconciliation. */
   int epic_spell_context, epic_cast_context, epic_spell_depth, epic_device_depth;
   bool epic_device_check; /* One resistance check in a committed manual device activation. */
   bool epic_swim_checked; /* Set only after a successful native swimming skill check. */
@@ -8328,6 +8365,7 @@ struct char_data
   long epic_shared_pet;
   bool epic_lethal_packet; /* Scoped to damage update_pos, never sacrifice/extraction. */
   char epic_pet_uuid[33];
+  bool destiny_companion_hp_applied; /* Derived in memory; never saved. */
   int epic_summon_doctrine;
   time_t epic_summon_expiry;
   bool epic_manifest_damaged; /* Damage since the last manifestation concentration check. */

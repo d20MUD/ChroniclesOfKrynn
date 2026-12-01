@@ -9,6 +9,8 @@
  ************************************************************************ */
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
+#include "epic_destiny_player.h"
 #include "legendary_identity.h"
 #include "sysdep.h"
 #include "legendary_effects.h"
@@ -494,6 +496,7 @@ void reset_char_points(struct char_data *ch)
 
   ch->points.max_psp = ch->real_points.max_psp;
   ch->points.max_hit = ch->real_points.max_hit;
+  ch->destiny_companion_hp_applied = false;
   ch->points.max_move = ch->real_points.max_move;
   ch->points.armor = ch->real_points.armor;
   ch->points.spell_res = ch->real_points.spell_res;
@@ -1029,6 +1032,13 @@ void affect_total_plus(struct char_data *ch, int at_armor)
   if (!(IS_NPC(ch)))
     (ch)->points.armor = at_armor;
 
+  ch->aff_abils.str+=epic_destiny_undead_stat(ch,0);
+  ch->aff_abils.dex+=epic_destiny_undead_stat(ch,1);
+  ch->aff_abils.con+=epic_destiny_undead_stat(ch,2);
+  ch->aff_abils.intel+=epic_destiny_undead_stat(ch,3);
+  ch->aff_abils.wis+=epic_destiny_undead_stat(ch,4);
+  ch->aff_abils.cha+=epic_destiny_undead_stat(ch,5);
+
   /* add gear back on */
   for (i = 0; i < NUM_WEARS; i++)
   {
@@ -1097,11 +1107,20 @@ void affect_total_plus(struct char_data *ch, int at_armor)
 
   /* cap character */
   compute_char_cap(ch, 0);
+  /* Deep Reserves adds its full capacity after native caps without refilling it. */
+  if (!IS_NPC(ch) && GET_MAX_PSP(ch) > 0 && epic_destiny_effects_eligible(ch) &&
+      EPIC_DESTINY(ch).destiny == DESTINY_ARCHMAGE &&
+      epic_destiny_ability_available(&EPIC_DESTINY(ch), 504) &&
+      EPIC_DESTINY(ch).choices[4].branch == 1)
+    GET_MAX_PSP(ch) += 30;
   legendary_foundations_apply(ch);
 
   /* any dynamic stats need to be modified? (example, con -> hps) */
   if (IS_NPC(ch))
+  {
     GET_MAX_HIT(ch) += ((GET_CON(ch) - GET_REAL_CON(ch)) / 2 * GET_LEVEL(ch));
+    epic_destiny_companion_refresh(ch);
+  }
   else
     calculate_max_hp(ch, false); /* HP perk bonuses applied inside this function */
 }
@@ -2246,6 +2265,7 @@ bool violates_only_equip_one(struct char_data *ch, struct obj_data *obj)
 void equip_char(struct char_data *ch, struct obj_data *obj, int pos)
 {
   int j;
+  bool creation_focus_before;
   room_rnum r_rnum = NOWHERE;
 
   if (pos < 0 || pos >= NUM_WEARS)
@@ -2282,6 +2302,10 @@ void equip_char(struct char_data *ch, struct obj_data *obj, int pos)
     obj_to_char(obj, ch);
     return;
   }
+  if(!ch->legendary_serializing && !epic_destiny_undead_item_allowed(ch,obj)) {
+    send_to_char(ch,"That item's Lich/Vampire restriction conflicts with your current destiny identity.\r\n");
+    obj_to_char(obj,ch);return;
+  }
   /*  Changed this - proficiencies are handles in the places where they apply penalties.
    *  You can wear whatever you want. - Ornir */
   /* if (invalid_align(ch, obj) || invalid_class(ch, obj) || invalid_prof(ch, obj)) { */
@@ -2301,6 +2325,7 @@ void equip_char(struct char_data *ch, struct obj_data *obj, int pos)
     }
   }
 
+  creation_focus_before = !ch->legendary_serializing && epic_destiny_focus_eligible(ch);
   GET_EQ(ch, pos) = obj;
   obj->worn_by = ch;
   obj->worn_on = pos;
@@ -2352,7 +2377,13 @@ void equip_char(struct char_data *ch, struct obj_data *obj, int pos)
     }
   }
 
+  /* Equipping an ineligible wielded object can interrupt Creation's focus
+   * just as removal can. Cancel before the next game pulse. */
+  if (creation_focus_before && !epic_destiny_focus_eligible(ch))
+    epic_destiny_equipment_changed(ch,pos);
   affect_total(ch);
+  if (creation_focus_before && !epic_destiny_focus_eligible(ch))
+    GET_HIT(ch)=MIN(GET_HIT(ch),GET_MAX_HIT(ch));
   legendary_object_live(obj);
   legendary_loadout_invalidate(ch);
 }
@@ -2361,7 +2392,7 @@ struct obj_data *unequip_char(struct char_data *ch, int pos)
 {
   int j;
   struct obj_data *obj;
-  bool was_two_handed;
+  bool was_two_handed, creation_focus_before;
 
   if ((pos < 0 || pos >= NUM_WEARS) || GET_EQ(ch, pos) == NULL)
   {
@@ -2369,6 +2400,7 @@ struct obj_data *unequip_char(struct char_data *ch, int pos)
     return (NULL);
   }
 
+  creation_focus_before = !ch->legendary_serializing && epic_destiny_focus_eligible(ch);
   obj = GET_EQ(ch, pos);
   was_two_handed = is_weapon_wielded_two_handed(obj, ch);
   obj->worn_by = NULL;
@@ -2388,6 +2420,7 @@ struct obj_data *unequip_char(struct char_data *ch, int pos)
 
   epic_infusion_unwield(ch, obj);
   GET_EQ(ch, pos) = NULL;
+  epic_destiny_equipment_changed(ch,pos);
 
   for (j = 0; j < MAX_OBJ_AFFECT; j++)
   {
@@ -2418,6 +2451,8 @@ struct obj_data *unequip_char(struct char_data *ch, int pos)
   }
   legendary_loadout_invalidate(ch);
   affect_total(ch);
+  if (creation_focus_before && !epic_destiny_focus_eligible(ch))
+    GET_HIT(ch)=MIN(GET_HIT(ch),GET_MAX_HIT(ch));
 
   return (obj);
 }
@@ -2983,6 +3018,10 @@ void extract_char_final(struct char_data *ch)
       forget(temp, ch); /* forget() is safe to use without a check. */
   }
 
+  /* The player-file save below runs after removal from the room. Preserve
+   * housing identity while the final location is still available. */
+  if (!IS_NPC(ch))
+    housing_capture_location(ch);
   char_from_room(ch);
 
   if (IS_NPC(ch))

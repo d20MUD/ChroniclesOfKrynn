@@ -34,6 +34,7 @@ static bool returning, rejected, move_ready=true, swift_ready=true;
 static int move_used,swift_used,subtype_choice,weapon_choice;
 int rand_number(int low,int high) {if(low==0 && high==5)return subtype_choice;int value=weapon_choice++;if(weapon_choice>high)weapon_choice=low;return value;}
 int get_feat_value(struct char_data *ch,int feat) {return feats[feat];}
+bool affected_by_spell(struct char_data *ch,int spell) {return false;}
 int MAX(int a,int b) {return a>b?a:b;}
 int MIN(int a,int b) {return a<b?a:b;}
 struct weapon_table weapon_list[NUM_WEAPON_TYPES];

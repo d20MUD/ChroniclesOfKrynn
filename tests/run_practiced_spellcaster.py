@@ -23,6 +23,11 @@ struct feat_info feat_list[NUM_FEATS];
 struct player_special_data dummy_mob;
 static struct char_data *live;
 static int menus;
+void epic_destiny_study_purchase(struct char_data *ch,int f) {}
+void epic_destiny_study_detail(struct char_data *ch,int k,int d,int e) {}
+bool is_expansion_epic(int feat) { return false; }
+bool epic_feat_available(struct char_data *ch,int feat) { return true; }
+void epic_third_cast_done(struct char_data *ch,struct char_data *vict,int spell,int level,int casttype,bool success) {}
 int MIN(int a,int b) { return a<b?a:b; }
 int MAX(int a,int b) { return a>b?a:b; }
 void basic_mud_log(const char *format,...) {}

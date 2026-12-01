@@ -10,6 +10,8 @@
 
 #include "conf.h"
 #include "sysdep.h"
+#include <inttypes.h>
+#include <openssl/evp.h>
 #include "legendary_equipment.h"
 #include "durable_file.h"
 #include "legendary_identity.h"
@@ -23,12 +25,17 @@
 #include "epic_feats.h"
 #include "epic_feats2.h"
 #include "epic_feats3.h"
+#include "epic_destiny_player.h"
+#include "epic_destiny_mysql.h"
+#include "race.h"
+#include "epic_destiny_runtime.h"
 #include "mob_utils.h"
 #include "estate.h"
 #include "mudlim.h"
 #include "epic_magic.h"
 #include "db.h"
 #include "handler.h"
+#include "act.h"
 #include "pfdefaults.h"
 #include "dg_scripts.h"
 #include "comm.h"
@@ -402,8 +409,259 @@ static void load_eidolon_training(struct char_data *ch, const char *line)
     ch->player_specials->saved.eidolon_training_skills[i] = skills[i];
 }
 
+/* Hash the same open file that supplied the character, so a later login
+ * migration cannot overwrite changes made after the initial load. */
+static bool epic_destiny_digest_loaded_file(FILE *fl,unsigned char digest[32])
+{
+  EVP_MD_CTX *ctx; unsigned char buf[8192]; unsigned int len=0; size_t n;
+  bool ok=false;
+  if (!fl || fseek(fl,0,SEEK_SET) || !(ctx=EVP_MD_CTX_new())) return false;
+  if (EVP_DigestInit_ex(ctx,EVP_sha256(),NULL)!=1) goto done;
+  while ((n=fread(buf,1,sizeof(buf),fl))>0)
+    if (EVP_DigestUpdate(ctx,buf,n)!=1) goto done;
+  if (ferror(fl) || EVP_DigestFinal_ex(ctx,digest,&len)!=1 || len!=32) goto done;
+  ok=true;
+done:
+  EVP_MD_CTX_free(ctx); return ok;
+}
+
+/* Count repeated race grants individually, without reducing below zero. */
+bool epic_destiny_remove_legacy_feats(struct char_data *ch, int race)
+{
+  struct race_feat_assign *grant;
+  int count[NUM_FEATS] = {0}, i, feat;
+  if (!ch || IS_NPC(ch) || (race != RACE_LICH && race != RACE_VAMPIRE) ||
+      GET_REAL_RACE(ch) != race || !race_list[race].featassign_list)
+    return false;
+  for (grant = race_list[race].featassign_list; grant; grant = grant->next)
+  {
+    feat = grant->feat_num;
+    if (feat < 0 || feat >= NUM_FEATS || count[feat] == INT_MAX) return false;
+    ++count[feat];
+  }
+  for (i = 0; i < NUM_FEATS; ++i)
+    if (count[i] && HAS_REAL_FEAT(ch, i) > 0)
+      SET_FEAT(ch, i, MAX(0, HAS_REAL_FEAT(ch, i) - count[i]));
+  return true;
+}
+
+/* Only these prototypes are exclusive to the two vampire summoning powers. */
+static int legacy_vampire_summon_limit(int vnum)
+{
+  if (vnum == MOB_CREATE_VAMPIRE_SPAWN) return 600;
+  if (vnum == MOB_CHILDREN_OF_THE_NIGHT_WOLVES ||
+      vnum == MOB_CHILDREN_OF_THE_NIGHT_RATS ||
+      vnum == MOB_CHILDREN_OF_THE_NIGHT_BATS) return 180;
+  return 0;
+}
+
+static long legacy_vampire_summon_pulses(int vnum, long prior_pulses)
+{
+  int limit = legacy_vampire_summon_limit(vnum);
+  long maximum;
+  if (!limit) return prior_pulses;
+  maximum = (long)limit * PASSES_PER_SEC;
+  return prior_pulses > 0 && prior_pulses < maximum ? prior_pulses : maximum;
+}
+
+/* Claim the absolute expiry before exposing a legacy summon. The pet save is
+ * transactional, but may never run after a crash; a relative timer alone would
+ * therefore grant the full cap again on each restart. */
+static bool legacy_vampire_summon_expiry(MYSQL *db, long pet_id, int vnum,
+    long prior_pulses, int64_t now, int64_t *expiry)
+{
+  char query[512]; MYSQL_RES *result; MYSQL_ROW row; int64_t candidate;
+  long pulses;
+  if (!db || pet_id <= 0 || !expiry || now <= 0 || prior_pulses < 0 ||
+      !legacy_vampire_summon_limit(vnum)) return false;
+  pulses=legacy_vampire_summon_pulses(vnum,prior_pulses);
+  if (pulses < 0 || now > EPIC_DESTINY_MAX_TIME - pulses/PASSES_PER_SEC) return false;
+  candidate=now+pulses/PASSES_PER_SEC;
+  snprintf(query,sizeof(query),
+      "UPDATE pet_data SET epic_expiry=CASE WHEN epic_expiry>0 AND epic_expiry<%" PRId64
+      " THEN epic_expiry ELSE %" PRId64 " END WHERE pet_data_id=%ld AND vnum=%d AND purchased_pet=0 AND pet_dead=0",
+      candidate,candidate,pet_id,vnum);
+  if (mysql_query(db,query)) return false;
+  snprintf(query,sizeof(query),
+      "SELECT epic_expiry FROM pet_data WHERE pet_data_id=%ld AND vnum=%d AND purchased_pet=0 AND pet_dead=0",
+      pet_id,vnum);
+  if (mysql_query(db,query) || !(result=mysql_store_result(db))) return false;
+  row=mysql_fetch_row(result);
+  if (!row || !row[0]) { mysql_free_result(result); return false; }
+  *expiry=(int64_t)atoll(row[0]);
+  mysql_free_result(result);
+  return *expiry>0 && *expiry<=candidate;
+}
+
+/* The old event queue stores time in pulses. Preserve any recorded cooldown,
+ * including abilities not yet unlocked at the level-three destination. */
+static bool epic_destiny_map_legacy_events(struct char_data *ch,
+    const struct epic_destiny_state *prepared,struct epic_destiny_state *mapped)
+{
+  static const int lich_events[11]={0,0,eLICH_TOUCH,0,eLICH_FEAR,0,eLICH_REJUV,0,0,0,0};
+  static const int vampire_events[11]={0,0,eVAMPIREBLOODDRAIN,0,0,eCHILDRENOFTHENIGHT,0,eVAMPIREENERGYDRAIN,0,0,0};
+  const int *events=prepared->destiny==DESTINY_LICH ? lich_events : vampire_events;
+  bool spent[11]={false}; int64_t expiry[11]={0}; int i;
+  struct mud_event_data *event;
+  for (i=1;i<=9;++i) {
+    long ticks; int64_t seconds;
+    if (!events[i]) continue;
+    event=char_has_mud_event(ch,events[i]);
+    if (!event) {
+      /* Legacy Lich events were not saved; even Vampire events can be absent
+       * after a crash or a mode-1 save. Their prior use cannot be reconstructed.
+       * Conservatively wait one old mud day once, journalled with migration. */
+      if (prepared->enrolled_at>EPIC_DESTINY_MAX_TIME-SECS_PER_MUD_DAY) return false;
+      spent[i]=true; expiry[i]=prepared->enrolled_at+SECS_PER_MUD_DAY;
+      continue;
+    }
+    if (!event->pEvent || (ticks=event_time(event->pEvent))<0) return false;
+    seconds=ticks/PASSES_PER_SEC+(ticks%PASSES_PER_SEC!=0);
+    if (seconds>EPIC_DESTINY_MAX_TIME-prepared->enrolled_at) return false;
+    spent[i]=true; expiry[i]=prepared->enrolled_at+seconds;
+  }
+  return epic_destiny_legacy_timers(prepared,prepared->enrolled_at,spent,expiry,mapped);
+}
+
+/* Called only after account/character authentication and duplicate checks.
+ * SQL retains the exact original file until the checked player save succeeds. */
+int epic_destiny_migrate_login(struct char_data *ch)
+{
+  struct epic_destiny_state prepared, mapped, before;
+  struct epic_destiny_earnings *earnings;
+  MYSQL_POOL_CONN *connection;
+  enum epic_destiny_store_result result;
+  char filename[40]; FILE *fl; long size;
+  void *data=NULL,*backup=NULL;
+  unsigned char current_digest[32]; unsigned int digest_length=0;
+  size_t backup_size=0;
+  int race, target, journal_source=0, journal_target=0;
+  int old_feats[NUM_FEATS], old_hit, old_move, old_psp, old_boosts, old_boost_version;
+  bool found=false, complete=false, ok=false;
+  uint64_t old_revision;
+  if (!ch || IS_NPC(ch) || !ch->player_specials) return -1;
+  race=GET_REAL_RACE(ch);
+  if (race!=RACE_LICH && race!=RACE_VAMPIRE) {
+    /* Award the new grant to characters converted before it was introduced. */
+    if (EPIC_DESTINY(ch).migration_version==1 &&
+        (race==RACE_HUMAN || race==DL_RACE_HUMAN) &&
+        !ch->player_specials->saved.legacy_undead_boost_version) {
+      unsigned char digest[32]; FILE *current;
+      if (!ch->player_specials->legacy_pfile_digest_valid ||
+          !get_filename(filename,sizeof(filename),PLR_FILE,GET_NAME(ch)) ||
+          !(current=fopen(filename,"rb"))) return -1;
+      ok=epic_destiny_digest_loaded_file(current,digest);
+      if (fclose(current)) ok=false;
+      if (!ok || memcmp(digest,ch->player_specials->legacy_pfile_digest,sizeof(digest)) ||
+          GET_BOOSTS(ch)>UCHAR_MAX-2) return -1;
+      old_boosts=GET_BOOSTS(ch);
+      if (EPIC_DESTINY(ch).migration_race==RACE_VAMPIRE &&
+          (IS_WILDSHAPED(ch) || IS_MORPHED(ch)) &&
+          (GET_DISGUISE_RACE(ch)==RACE_WOLF || GET_DISGUISE_RACE(ch)==RACE_BAT)) {
+        ch->destiny_form=1;
+        wildshape_return(ch);
+      }
+      GET_BOOSTS(ch)=old_boosts+2;
+      ch->player_specials->saved.legacy_undead_boost_version=1;
+      if (!save_char_checked(ch,0)) {
+        GET_BOOSTS(ch)=old_boosts;
+        ch->player_specials->saved.legacy_undead_boost_version=0;
+        return -1;
+      }
+      ok=true;
+    }
+    if (EPIC_DESTINY(ch).migration_version==1 &&
+        (race==RACE_HUMAN || race==DL_RACE_HUMAN) && mysql_available &&
+        (connection=mysql_pool_acquire())) {
+      epic_destiny_mysql_migration_complete(connection->conn,GET_IDNUM(ch),
+          EPIC_DESTINY(ch).migration_race,race,ch->player_specials->destiny_revision);
+      mysql_pool_release(connection);
+    }
+    return ok ? 2 : 0;
+  }
+#ifdef CAMPAIGN_DL
+  target=DL_RACE_HUMAN;
+#else
+  target=RACE_HUMAN;
+#endif
+  if (!get_filename(filename,sizeof(filename),PLR_FILE,GET_NAME(ch)) || !(fl=fopen(filename,"rb"))) return -1;
+  if (fseek(fl,0,SEEK_END) || (size=ftell(fl))<=0 || size>4*1024*1024 || fseek(fl,0,SEEK_SET) ||
+      !(data=malloc((size_t)size))) { fclose(fl); return -1; }
+  if (fread(data,1,(size_t)size,fl)!=(size_t)size) { fclose(fl); free(data); return -1; }
+  if (fclose(fl)) { free(data); return -1; }
+  if (!ch->player_specials->legacy_pfile_digest_valid ||
+      EVP_Digest(data,(size_t)size,current_digest,&digest_length,EVP_sha256(),NULL)!=1 ||
+      digest_length!=sizeof(current_digest) ||
+      memcmp(current_digest,ch->player_specials->legacy_pfile_digest,sizeof(current_digest))) {
+    free(data); return -1;
+  }
+  if (!mysql_available || !(connection=mysql_pool_acquire())) { free(data); return -1; }
+  before=EPIC_DESTINY(ch); old_revision=ch->player_specials->destiny_revision;
+  earnings=&ch->player_specials->saved.destiny_earnings;
+  if (!epic_destiny_mysql_migration_read(connection->conn,GET_IDNUM(ch),&found,&journal_source,
+      &journal_target,&complete,&backup,&backup_size)) goto done;
+  if (found) {
+    if (journal_source!=race || journal_target!=target || complete || backup_size!=(size_t)size ||
+        memcmp(backup,data,backup_size) || before.migration_version!=1 || before.migration_race!=race ||
+        before.migration_credit!=EPIC_DESTINY_LEGACY_XP || before.xp!=EPIC_DESTINY_LEGACY_XP ||
+        before.destiny!=(race==RACE_LICH ? DESTINY_LICH : DESTINY_VAMPIRE)) goto done;
+  } else {
+    if (!epic_destiny_prepare_legacy(&before,race,GET_LEVEL(ch),time(NULL),&prepared) ||
+        !epic_destiny_map_legacy_events(ch,&prepared,&mapped)) goto done;
+    prepared=mapped;
+  }
+  old_boosts=GET_BOOSTS(ch); old_boost_version=ch->player_specials->saved.legacy_undead_boost_version;
+  if (old_boost_version || old_boosts > UCHAR_MAX-2) goto done;
+  memcpy(old_feats,ch->char_specials.saved.feats,sizeof(old_feats));
+  if (!epic_destiny_remove_legacy_feats(ch,race)) goto done;
+  if (!found) {
+    result=epic_destiny_mysql_migration_begin(connection->conn,GET_IDNUM(ch),&EPIC_DESTINY(ch),
+        &prepared,earnings,&ch->player_specials->destiny_revision,target,data,(size_t)size);
+    if (result!=DESTINY_STORE_COMMITTED && result!=DESTINY_STORE_DUPLICATE) {
+      memcpy(ch->char_specials.saved.feats,old_feats,sizeof(old_feats)); goto done;
+    }
+  }
+  mysql_pool_release(connection); connection=NULL;
+  old_hit=GET_HIT(ch); old_move=GET_MOVE(ch); old_psp=GET_PSP(ch);
+  /* The old form did not record whether it came from vampire, druid or
+   * polymorph. The migration explicitly ends wolf/bat forms in all cases. */
+  if (race==RACE_VAMPIRE && (IS_WILDSHAPED(ch) || IS_MORPHED(ch)) &&
+      (GET_DISGUISE_RACE(ch)==RACE_WOLF || GET_DISGUISE_RACE(ch)==RACE_BAT)) {
+    ch->destiny_form=1; /* Suppress wildshape_return's independent save. */
+    wildshape_return(ch);
+  }
+  GET_REAL_RACE(ch)=target;
+  GET_BOOSTS(ch)=old_boosts+2;
+  ch->player_specials->saved.legacy_undead_boost_version=1;
+  affect_total(ch);
+  GET_HIT(ch)=MIN(old_hit,GET_MAX_HIT(ch)); GET_MOVE(ch)=MIN(old_move,GET_MAX_MOVE(ch));
+  GET_PSP(ch)=MIN(old_psp,GET_MAX_PSP(ch));
+  if (!save_char_checked(ch,0)) {
+    GET_REAL_RACE(ch)=race; GET_BOOSTS(ch)=old_boosts;
+    ch->player_specials->saved.legacy_undead_boost_version=old_boost_version;
+    memcpy(ch->char_specials.saved.feats,old_feats,sizeof(old_feats));
+    EPIC_DESTINY(ch)=before; ch->player_specials->destiny_revision=old_revision;
+    affect_total(ch); GET_HIT(ch)=old_hit; GET_MOVE(ch)=old_move; GET_PSP(ch)=old_psp;
+    goto done;
+  }
+  ok=true;
+  if ((connection=mysql_pool_acquire())) {
+    if (!epic_destiny_mysql_migration_complete(connection->conn,GET_IDNUM(ch),race,target,
+        ch->player_specials->destiny_revision))
+      log("SYSERR: Destiny migration acknowledgement pending for %s",GET_NAME(ch));
+  } else
+    log("SYSERR: Destiny migration acknowledgement pending for %s",GET_NAME(ch));
+done:
+  if (connection) mysql_pool_release(connection);
+  free(backup); free(data);
+  return ok ? 1 : -1;
+}
+
 int load_char(const char *name, struct char_data *ch)
 {
+  bool destiny_seen = false, earnings_seen = false, destiny_feat_seen = false, destiny_ack_seen = false, destiny_slot_ack_seen = false, destiny_slot_class_seen = false, destiny_slot_mask_seen = false;
+  bool destiny_picks_seen[DESTINY_FEAT_PICKS] = {false};
+  char destiny_error[160];
   int id, i, j;
   FILE *fl;
   char filename[40];
@@ -423,6 +681,17 @@ int load_char(const char *name, struct char_data *ch)
       mudlog(NRM, LVL_STAFF, TRUE, "SYSERR: Couldn't open player file %s", filename);
       return (-1);
     }
+
+    epic_destiny_init(&EPIC_DESTINY(ch));
+    memset(&DESTINY_EARN(ch),0,sizeof(DESTINY_EARN(ch)));
+    ch->player_specials->destiny_flush_busy = false;
+    ch->player_specials->destiny_revision = 0;
+    ch->player_specials->destiny_sql_uncertain = false;
+    ch->player_specials->destiny_respec_pending=false;
+    ch->player_specials->destiny_archmage_slot_pending=false;
+    ch->player_specials->destiny_archmage_slot_ready=false;
+    ch->player_specials->destiny_load_failed = false;
+    ch->player_specials->legacy_pfile_digest_valid = false;
 
     /* Character initializations. Necessary to keep some things straight. */
     religion_clear_confirmation(ch);
@@ -490,6 +759,12 @@ int load_char(const char *name, struct char_data *ch)
     GET_HOMETOWN(ch) = 0;
     GET_FEAT_POINTS(ch) = 0;
     GET_EPIC_FEAT_POINTS(ch) = 0;
+    ch->player_specials->saved.destiny_feats_spent = 0;
+    memset(ch->player_specials->saved.destiny_feat_picks,0,sizeof(ch->player_specials->saved.destiny_feat_picks));
+    ch->player_specials->saved.destiny_respec_ack=0;
+    ch->player_specials->saved.destiny_archmage_slot_ack=0;
+    ch->player_specials->saved.destiny_archmage_slot_class=0;
+    ch->player_specials->saved.destiny_archmage_slot_mask=0;
     destroy_spell_prep_queue(ch);
     destroy_innate_magic_queue(ch);
     destroy_spell_collection(ch);
@@ -519,6 +794,7 @@ int load_char(const char *name, struct char_data *ch)
     GET_PRACTICES(ch) = PFDEF_PRACTICES;
     GET_TRAINS(ch) = PFDEF_TRAINS;
     GET_BOOSTS(ch) = PFDEF_BOOSTS;
+    ch->player_specials->saved.legacy_undead_boost_version = 0;
     GET_SPECIALTY_SCHOOL(ch) = PFDEF_SPECIALTY_SCHOOL;
     GET_PREFERRED_ARCANE(ch) = PFDEF_PREFERRED_ARCANE;
     GET_PREFERRED_DIVINE(ch) = PFDEF_PREFERRED_DIVINE;
@@ -827,6 +1103,114 @@ int load_char(const char *name, struct char_data *ch)
     {
       tag_argument(line, tag);
 
+      if (!strcmp(tag,"Dfpk"))
+      {
+        int index;struct epic_destiny_feat_pick pick;
+        if (!epic_destiny_feat_read_pick(line,&index,&pick) || destiny_picks_seen[index]) {
+          ch->player_specials->destiny_load_failed=true;
+          fclose(fl); return -1;
+        }
+        destiny_picks_seen[index]=true;
+        ch->player_specials->saved.destiny_feat_picks[index]=pick;
+        continue;
+      }
+      if (!strcmp(tag,"Dfra"))
+      {
+        char *end;intmax_t ack;bool converted;
+        errno=0;ack=strtoimax(line,&end,10);converted=end!=line;
+        while (*end && isspace((unsigned char)*end)) ++end;
+        if (destiny_ack_seen || errno || !converted || *end || ack<0 || ack>INT64_MAX) {
+          ch->player_specials->destiny_load_failed=true;
+          fclose(fl);return -1;
+        }
+        destiny_ack_seen=true;ch->player_specials->saved.destiny_respec_ack=(int64_t)ack;
+        continue;
+      }
+      if (!strcmp(tag,"Dasq"))
+      {
+        char *end;intmax_t ack;bool converted;
+        errno=0;ack=strtoimax(line,&end,10);converted=end!=line;
+        while (*end && isspace((unsigned char)*end)) ++end;
+        if (destiny_slot_ack_seen || errno || !converted || *end || ack<0 || ack>INT64_MAX) {
+          ch->player_specials->destiny_load_failed=true;
+          fclose(fl);return -1;
+        }
+        destiny_slot_ack_seen=true;ch->player_specials->saved.destiny_archmage_slot_ack=(int64_t)ack;
+        continue;
+      }
+      if (!strcmp(tag,"Dasc"))
+      {
+        char *end;long value;errno=0;value=strtol(line,&end,10);
+        while (*end && isspace((unsigned char)*end)) ++end;
+        if (destiny_slot_class_seen || errno || end==line || *end || value<0 || value>NUM_CLASSES) {
+          ch->player_specials->destiny_load_failed=true;fclose(fl);return -1;
+        }
+        destiny_slot_class_seen=true;ch->player_specials->saved.destiny_archmage_slot_class=(int)value;
+        continue;
+      }
+      if (!strcmp(tag,"Dasm"))
+      {
+        char *end;long value;errno=0;value=strtol(line,&end,10);
+        while (*end && isspace((unsigned char)*end)) ++end;
+        if (destiny_slot_mask_seen || errno || end==line || *end || value<0 || value>7) {
+          ch->player_specials->destiny_load_failed=true;fclose(fl);return -1;
+        }
+        destiny_slot_mask_seen=true;ch->player_specials->saved.destiny_archmage_slot_mask=(int)value;
+        continue;
+      }
+      if (!strcmp(tag,"Dfsp"))
+      {
+        char *end; long spent; bool converted;
+        errno=0; spent=strtol(line,&end,10); converted=end!=line;
+        while (*end && isspace((unsigned char)*end)) ++end;
+        if (destiny_feat_seen || errno || !converted || *end || spent<0 || spent>5) {
+          ch->player_specials->destiny_load_failed=true;
+          fclose(fl); return -1;
+        }
+        destiny_feat_seen=true;
+        ch->player_specials->saved.destiny_feats_spent=(int)spent;
+        continue;
+      }
+      if (!strcmp(tag, "Earn"))
+      {
+        ch->player_specials->destiny_load_failed = true;
+        if (earnings_seen || !epic_destiny_earnings_read(fl,line,&DESTINY_EARN(ch)))
+        {
+          log("SYSERR: Invalid destiny earnings block in %s; original retained",filename);
+          fclose(fl); return -1;
+        }
+        earnings_seen = true;
+        continue;
+      }
+      if (!strcmp(tag,"Edat") || !strcmp(tag,"Eend"))
+      {
+        ch->player_specials->destiny_load_failed = true;
+        log("SYSERR: Orphan destiny earnings field in %s; original retained",filename);
+        fclose(fl); return -1;
+      }
+      if (!strcmp(tag, "Dest"))
+      {
+        ch->player_specials->destiny_load_failed = true;
+        if (destiny_seen || !epic_destiny_read(fl, line, &EPIC_DESTINY(ch),
+                                              destiny_error, sizeof(destiny_error)))
+        {
+          log("SYSERR: Invalid destiny record in %s: %s; original file retained", filename,
+              destiny_seen ? "duplicate Dest block" : destiny_error);
+          fclose(fl);
+          return -1;
+        }
+        destiny_seen = true;
+        continue;
+      }
+      if (!strcmp(tag,"Dcor") || !strcmp(tag,"Dmig") || !strcmp(tag,"Dday") ||
+          !strcmp(tag,"Dpet") || !strcmp(tag,"Dlev") || !strcmp(tag,"Dbnd") || !strcmp(tag,"Dend"))
+      {
+        ch->player_specials->destiny_load_failed = true;
+        log("SYSERR: Orphan destiny field in %s; original file retained", filename);
+        fclose(fl);
+        return -1;
+      }
+
       switch (*tag)
       {
       case 'A':
@@ -1009,6 +1393,12 @@ int load_char(const char *name, struct char_data *ch)
           load_bombs(fl, ch);
         else if (!strcmp(tag, "Bost"))
           GET_BOOSTS(ch) = atoi(line);
+        else if (!strcmp(tag, "Bmgv"))
+        {
+          int version;
+          if (sscanf(line, "%d", &version) != 1 || version != 1) { fclose(fl); return -1; }
+          ch->player_specials->saved.legacy_undead_boost_version = version;
+        }
         else if (!strcmp(tag, "Bank"))
           GET_BANK_GOLD(ch) = atoi(line);
         else if (!strcmp(tag, "Brth"))
@@ -2527,6 +2917,7 @@ int load_char(const char *name, struct char_data *ch)
   /* initialization for imms */
   if (GET_LEVEL(ch) >= LVL_IMMORT)
   {
+    ensure_default_imm_title(ch);
     for (i = 1; i < MAX_SKILLS; i++)
       GET_SKILL(ch, i) = 100;
     for (i = 1; i <= MAX_ABILITIES; i++)
@@ -2548,11 +2939,21 @@ int load_char(const char *name, struct char_data *ch)
     GET_CRAFT(ch).craft_variant = -1; // Ensure proper initialization
   }
 
+  if (!epic_destiny_digest_loaded_file(fl,ch->player_specials->legacy_pfile_digest)) {
+    fclose(fl); return -1;
+  }
+  ch->player_specials->legacy_pfile_digest_valid = true;
   fclose(fl);
+  ch->player_specials->destiny_load_failed = false;
+  /* Recovery may need the checked saver before the caller receives our return
+   * value. Bind its native index and reconcile authoritative clan mirrors first. */
+  GET_PFILEPOS(ch) = id;
   auto_select_preferred_classes(ch);
   clan_persistence_reconcile_player(ch);
+  if (!epic_destiny_player_restore(ch, filename)) return -1;
   religion_tasks_restore(ch);
   religion_blessing_restore(ch);
+  if (!epic_destiny_flush(ch)) log("DESTINY: %s has pending activity receipts",GET_NAME(ch));
   return (id);
 }
 
@@ -2570,6 +2971,19 @@ static bool player_write_string_field(FILE *fl, const char *name, const char *va
   ok = fprintf(fl, "%s:\n%s~\n", name, stripped) >= 0;
   free(stripped);
   return ok;
+}
+
+/* Save the room vnum, not the transient room index. The idle void keeps the
+ * actual location in was_in_room. Staff-assigned load rooms take precedence. */
+static void capture_login_room(struct char_data *ch)
+{
+  room_rnum location;
+  if (PLR_FLAGGED(ch, PLR_LOADROOM)) return;
+  location = IN_ROOM(ch);
+  if (location == 1 && VALID_ROOM_RNUM(GET_WAS_IN(ch)))
+    location = GET_WAS_IN(ch);
+  if (VALID_ROOM_RNUM(location))
+    GET_LOADROOM(ch) = GET_ROOM_VNUM(location);
 }
 
 /* This is the ASCII Player Files save routine. */
@@ -2602,6 +3016,12 @@ bool save_char_checked(struct char_data *ch, int mode)
 
   if (IS_NPC(ch) || GET_PFILEPOS(ch) < 0 || ch->legendary_serializing)
     return false;
+  if (!epic_destiny_player_valid(ch, NULL, 0))
+  {
+    log("SYSERR: Refusing to overwrite invalid destiny state for %s", GET_NAME(ch));
+    return false;
+  }
+  if (!epic_destiny_player_checkpoint(ch)) return false;
   if (!clan_persistence_before_player_save(ch)) return false;
 
 /* Direct helper writers and tagged fields share one ordered memory stream. */
@@ -2706,10 +3126,14 @@ bool save_char_checked(struct char_data *ch, int mode)
 
   /* end char_to_store code */
 
+  /* Progress belongs in the pfile. Temporal state and the award recovery
+   * snapshot live in SQL; do not serialize cooldowns or daily activity here. */
+  if (!epic_destiny_write_progress(fl,&EPIC_DESTINY(ch))) goto restore_character;
   if (GET_NAME(ch))
     BUFFER_WRITE("Name: %s\n", GET_NAME(ch));
   if (GET_PASSWD(ch))
     BUFFER_WRITE("Pass: %s\n", GET_PASSWD(ch));
+
   if (ch->desc && ch->desc->account && ch->desc->account->name)
   {
     BUFFER_WRITE("Acct: %s\n", ch->desc->account->name);
@@ -2718,7 +3142,8 @@ bool save_char_checked(struct char_data *ch, int mode)
 
   if (GET_TITLE(ch))
     BUFFER_WRITE("Titl: %s\n", GET_TITLE(ch));
-  if (GET_IMM_TITLE(ch) && GET_LEVEL(ch) >= LVL_IMMORT)
+  /* Retain a staff member's chosen title across demotion and later promotion. */
+  if (GET_IMM_TITLE(ch))
     BUFFER_WRITE("ITtl: %s\n", GET_IMM_TITLE(ch));
 
   /*save todo lists*/
@@ -2771,15 +3196,15 @@ bool save_char_checked(struct char_data *ch, int mode)
     BUFFER_WRITE("SySt: %d\n", HAS_SET_STATS_STUDY(ch));
   if (GET_LEVEL(ch) != PFDEF_LEVEL)
     BUFFER_WRITE("Levl: %d\n", GET_LEVEL(ch));
-  if (GET_DISGUISE_RACE(ch))
+  if (!ch->destiny_form && GET_DISGUISE_RACE(ch))
     BUFFER_WRITE("DRac: %d\n", GET_DISGUISE_RACE(ch));
-  if (GET_DISGUISE_STR(ch))
+  if (!ch->destiny_form && GET_DISGUISE_STR(ch))
     BUFFER_WRITE("DStr: %d\n", GET_DISGUISE_STR(ch));
-  if (GET_DISGUISE_DEX(ch))
+  if (!ch->destiny_form && GET_DISGUISE_DEX(ch))
     BUFFER_WRITE("DDex: %d\n", GET_DISGUISE_DEX(ch));
-  if (GET_DISGUISE_CON(ch))
+  if (!ch->destiny_form && GET_DISGUISE_CON(ch))
     BUFFER_WRITE("DCon: %d\n", GET_DISGUISE_CON(ch));
-  if (GET_DISGUISE_AC(ch))
+  if (!ch->destiny_form && GET_DISGUISE_AC(ch))
     BUFFER_WRITE("DAC: %d\n", GET_DISGUISE_AC(ch));
   if (NEW_ARCANA_SLOT(ch, 0))
     BUFFER_WRITE("NAr0: %d\n", NEW_ARCANA_SLOT(ch, 0));
@@ -2791,6 +3216,7 @@ bool save_char_checked(struct char_data *ch, int mode)
     BUFFER_WRITE("NAr3: %d\n", NEW_ARCANA_SLOT(ch, 3));
   if (NECROMANCER_CAST_TYPE(ch))
     BUFFER_WRITE("NecC: %d\n", NECROMANCER_CAST_TYPE(ch));
+  capture_login_room(ch);
   housing_capture_location(ch);
   if (*ch->player_specials->clan_objective_pending[0])
     BUFFER_WRITE("ClGQ: %s\n",ch->player_specials->clan_objective_pending[0]);
@@ -2872,10 +3298,12 @@ bool save_char_checked(struct char_data *ch, int mode)
   sprintascii(bits4, PLR_FLAGS(ch)[3]);
   BUFFER_WRITE("Act : %s %s %s %s\n", bits, bits2, bits3, bits4);
 
+  if(ch->destiny_form) REMOVE_BIT_AR(AFF_FLAGS(ch),AFF_WILD_SHAPE);
   sprintascii(bits, AFF_FLAGS(ch)[0]);
   sprintascii(bits2, AFF_FLAGS(ch)[1]);
   sprintascii(bits3, AFF_FLAGS(ch)[2]);
   sprintascii(bits4, AFF_FLAGS(ch)[3]);
+  if(ch->destiny_form) SET_BIT_AR(AFF_FLAGS(ch),AFF_WILD_SHAPE);
   BUFFER_WRITE("Aff : %s %s %s %s\n", bits, bits2, bits3, bits4);
 
   sprintascii(bits, PRF_FLAGS(ch)[0]);
@@ -2964,6 +3392,8 @@ bool save_char_checked(struct char_data *ch, int mode)
     BUFFER_WRITE("Trns: %d\n", GET_TRAINS(ch));
   if (GET_BOOSTS(ch) != PFDEF_BOOSTS)
     BUFFER_WRITE("Bost: %d\n", GET_BOOSTS(ch));
+  if (ch->player_specials->saved.legacy_undead_boost_version)
+    BUFFER_WRITE("Bmgv: %d\n", ch->player_specials->saved.legacy_undead_boost_version);
 
   if (GET_1ST_DOMAIN(ch) != PFDEF_DOMAIN_1)
     BUFFER_WRITE("Dom1: %d\n", GET_1ST_DOMAIN(ch));
@@ -3011,6 +3441,15 @@ bool save_char_checked(struct char_data *ch, int mode)
       BUFFER_WRITE("%d %d\n", i, GET_CLASS_FEATS(ch, i));
   BUFFER_WRITE("0\n");
 
+  BUFFER_WRITE("Dfsp: %d\n",ch->player_specials->saved.destiny_feats_spent);
+  BUFFER_WRITE("Dfra: %lld\n",(long long)ch->player_specials->saved.destiny_respec_ack);
+  BUFFER_WRITE("Dasq: %lld\n",(long long)ch->player_specials->saved.destiny_archmage_slot_ack);
+  BUFFER_WRITE("Dasc: %d\n",ch->player_specials->saved.destiny_archmage_slot_class);
+  BUFFER_WRITE("Dasm: %d\n",ch->player_specials->saved.destiny_archmage_slot_mask);
+  for (i=0;i<DESTINY_FEAT_PICKS;++i) {
+    const struct epic_destiny_feat_pick *pick=&ch->player_specials->saved.destiny_feat_picks[i];
+    if (pick->feat) BUFFER_WRITE("Dfpk: %d %d %d %d %d %d\n",i,pick->feat,pick->rank,pick->kind,pick->detail,pick->detail2);
+  }
   if (GET_EPIC_FEAT_POINTS(ch) != 0)
     BUFFER_WRITE("Efpt: %d\n", GET_EPIC_FEAT_POINTS(ch));
 
@@ -3088,7 +3527,7 @@ bool save_char_checked(struct char_data *ch, int mode)
     BUFFER_WRITE("Drol: %d\n", GET_DAMROLL(ch));
   if (GET_SPELL_RES(ch) != PFDEF_SPELL_RES)
     BUFFER_WRITE("SpRs: %d\n", GET_SPELL_RES(ch));
-  if (IS_MORPHED(ch) != PFDEF_MORPHED)
+  if (!ch->destiny_form && IS_MORPHED(ch) != PFDEF_MORPHED)
     BUFFER_WRITE("Mrph: %d\n", IS_MORPHED(ch));
   if (MERGE_FORMS_TIMER(ch) != 0)
     BUFFER_WRITE("MFrm: %d\n", MERGE_FORMS_TIMER(ch));
@@ -4235,6 +4674,14 @@ bool save_char_checked(struct char_data *ch, int mode)
       BUFFER_WRITE("%d %ld %d\n", pMudEvent->iId, event_time(pMudEvent->pEvent),
                    get_daily_uses(ch, FEAT_TRUE_JUDGEMENT) -
                        daily_uses_remaining(ch, FEAT_TRUE_JUDGEMENT));
+    if ((pMudEvent = char_has_mud_event(ch, eLICH_TOUCH)))
+      BUFFER_WRITE("%d %ld %d\n", pMudEvent->iId, event_time(pMudEvent->pEvent),
+                   get_daily_uses(ch, FEAT_LICH_TOUCH) - daily_uses_remaining(ch, FEAT_LICH_TOUCH));
+    if ((pMudEvent = char_has_mud_event(ch, eLICH_FEAR)))
+      BUFFER_WRITE("%d %ld %d\n", pMudEvent->iId, event_time(pMudEvent->pEvent),
+                   get_daily_uses(ch, FEAT_LICH_FEAR) - daily_uses_remaining(ch, FEAT_LICH_FEAR));
+    if ((pMudEvent = char_has_mud_event(ch, eLICH_REJUV)))
+      BUFFER_WRITE("%d %ld\n", pMudEvent->iId, event_time(pMudEvent->pEvent));
     if ((pMudEvent = char_has_mud_event(ch, eCHILDRENOFTHENIGHT)))
       BUFFER_WRITE("%d %ld %d\n", pMudEvent->iId, event_time(pMudEvent->pEvent),
                    get_daily_uses(ch, FEAT_VAMPIRE_CHILDREN_OF_THE_NIGHT) -
@@ -4475,7 +4922,7 @@ bool save_char_checked(struct char_data *ch, int mode)
     for (i = MAX_AFFECT - 1; i >= 0; i--)
     {
       aff = &tmp_aff[i];
-      if (aff->spell)
+      if (aff->spell && aff->spell!=AFFECT_EPIC_DESTINY && !aff->destiny_source)
         BUFFER_WRITE("%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %lld %ld %d %d %d %d %d %lld %lld\n", aff->spell, aff->duration,
                      aff->modifier, aff->location, aff->bitvector[0], aff->bitvector[1],
                      aff->bitvector[2], aff->bitvector[3], aff->bonus_type, aff->specific,
@@ -6270,7 +6717,7 @@ static bool persist_char_pets_returning(struct char_data *ch, struct char_data *
   for (f = ch->followers; f; f = f->next)
   {
     tch = f->follower;
-    if (!IS_NPC(tch) || (MOB_FLAGGED(tch, MOB_NOTDEADYET) && companion_training_kind(tch) == 4))
+    if (tch->destiny_summon_owner || !IS_NPC(tch) || (MOB_FLAGGED(tch, MOB_NOTDEADYET) && companion_training_kind(tch) == 4))
       continue;
     if (tch == returning)
     {
@@ -6518,7 +6965,7 @@ static struct char_data *load_char_pets_filtered(struct char_data *ch, int reviv
   }
   snprintf(query, sizeof(query),
            "SELECT vnum, level, hp, max_hp, str, con, dex, ac, intel, wis, cha, pet_name, "
-           "pet_sdesc, pet_ldesc, pet_ddesc, pet_data_id, COALESCE(purge_mob_timer, 0), purchased_pet, pet_experience, pet_hitroll, pet_damroll, pet_damnodice, pet_damsizedice, pet_kind, pet_training_rank, pet_training_exp, pet_skill_health, pet_skill_attack, pet_skill_damage, pet_skill_armor, pet_skill_saves, pet_save_fort, pet_save_reflex, pet_save_will, pet_save_poison, pet_save_death, pet_gold, epic_doctrine, epic_expiry, epic_identity FROM pet_data WHERE owner_name='%s' AND pet_dead=%d",
+           "pet_sdesc, pet_ldesc, pet_ddesc, pet_data_id, COALESCE(purge_mob_timer, 0), purchased_pet, pet_experience, pet_hitroll, pet_damroll, pet_damnodice, pet_damsizedice, pet_kind, pet_training_rank, pet_training_exp, pet_skill_health, pet_skill_attack, pet_skill_damage, pet_skill_armor, pet_skill_saves, pet_save_fort, pet_save_reflex, pet_save_will, pet_save_poison, pet_save_death, pet_gold, epic_doctrine, COALESCE(epic_expiry,0), epic_identity FROM pet_data WHERE owner_name='%s' AND pet_dead=%d",
            escaped_name, revive_id > 0 ? 1 : 0);
   if (revive_id > 0)
     snprintf(query + strlen(query), sizeof(query) - strlen(query),
@@ -6538,6 +6985,16 @@ static struct char_data *load_char_pets_filtered(struct char_data *ch, int reviv
 
   while ((row = mysql_fetch_row(result)))
   {
+    int64_t legacy_expiry=0;
+    if (revive_id <= 0 && !atoi(row[17]) &&
+        EPIC_DESTINY(ch).migration_version == 1 && EPIC_DESTINY(ch).migration_race == RACE_VAMPIRE &&
+        legacy_vampire_summon_limit(atoi(row[0])) &&
+        !legacy_vampire_summon_expiry(conn,atol(row[15]),atoi(row[0]),atol(row[16]),time(NULL),&legacy_expiry))
+    {
+      log("SYSERR: Unable to checkpoint legacy summon expiry for %s",GET_NAME(ch));
+      restore_failed=TRUE;
+      continue;
+    }
     mob = read_mobile(atoi(row[0]), VIRTUAL);
     if (!mob)
     {
@@ -6605,7 +7062,7 @@ static struct char_data *load_char_pets_filtered(struct char_data *ch, int reviv
     GET_GOLD(mob) = LIMIT(atoi(row[36]), 0, MAX_GOLD);
     restore_companion_kind(mob, atoi(row[23]));
     mob->epic_summon_doctrine=LIMIT(atoi(row[37]),0,2);
-    mob->epic_summon_expiry=atoll(row[38]);
+    mob->epic_summon_expiry=legacy_expiry ? legacy_expiry : atoll(row[38]);
     if(legendary_uuid_valid(row[39])) strlcpy(mob->epic_pet_uuid,row[39],33);
     mob->mob_specials.pet_training_rank = LIMIT(atoi(row[24]), 0, PET_TRAINING_RANK_CAP);
     mob->mob_specials.pet_training_experience = MAX(0, atoi(row[25]));
@@ -6664,8 +7121,23 @@ static struct char_data *load_char_pets_filtered(struct char_data *ch, int reviv
     
     /* Restore ePURGEMOB event if timer was saved */
     long purge_timer = atol(row[16]);
-    if(mob->epic_summon_expiry>0)
-      purge_timer=MAX(1,MIN(purge_timer,(mob->epic_summon_expiry-time(NULL))*PASSES_PER_SEC));
+    if(mob->epic_summon_expiry>0) {
+      int64_t remaining=mob->epic_summon_expiry-(int64_t)time(NULL);
+      long expiry_pulses=remaining<=0 ? 1 : remaining>LONG_MAX/PASSES_PER_SEC ? LONG_MAX : (long)remaining*PASSES_PER_SEC;
+      purge_timer=purge_timer>0 ? MIN(purge_timer,expiry_pulses) : expiry_pulses;
+    }
+    /* Migrated vampire summons keep no more than their destination lifetime.
+     * Match dedicated prototypes rather than broad flags shared by other powers. */
+    if (revive_id <= 0 && !mob->mob_specials.purchased_pet &&
+        EPIC_DESTINY(ch).migration_version == 1 && EPIC_DESTINY(ch).migration_race == RACE_VAMPIRE)
+    {
+      int limit = legacy_vampire_summon_limit(GET_MOB_VNUM(mob));
+      if (limit)
+      {
+        purge_timer = legacy_vampire_summon_pulses(GET_MOB_VNUM(mob),purge_timer);
+        SET_BIT_AR(MOB_FLAGS(mob), limit == 600 ? MOB_VAMP_SPWN : MOB_C_O_T_N);
+      }
+    }
     if (purge_timer > 0)
     {
       attach_mud_event(new_mud_event(ePURGEMOB, mob, NULL), purge_timer);

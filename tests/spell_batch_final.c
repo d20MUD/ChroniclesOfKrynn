@@ -18,6 +18,7 @@
 #include "perfmon.h"
 #include "spell_batch_final.h"
 #include "religion.h"
+#include "epic_destiny_effects.h"
 #include <assert.h>
 
 struct spell_info_type spell_info[TOP_SKILL_DEFINE+1];
@@ -39,7 +40,9 @@ static int church_dr;
 int religion_blessing_value(struct char_data *ch,enum church_component kind){return church_dr;}
 void send_combat_roll_info(struct char_data *ch,const char *format,...){}
 const char *get_wearoff(int spell){return "The ward ends.";}
-static int save_result, resist_result, immune, incorporeal, flat_dr, damage_calls, last_damage;
+int epic_destiny_undead_dr(struct char_data *ch,struct char_data *attacker,struct obj_data *weapon,int type) { (void)ch;(void)attacker;(void)weapon;(void)type;return 0; }
+static int save_result, resist_result, immune, incorporeal, flat_dr, damage_calls, last_damage, destiny_dr;
+int epic_destiny_bonus(struct char_data *ch,enum destiny_benefit what,int detail) { (void)ch;(void)detail;return what==ED_DR ? destiny_dr:0; }
 static int action_available=1, action_spent, roll=20, escape_bonus, kill_on_damage, exclude_aoe;
 static struct char_data *target_lookup;
 void PERF_prof_sect_init(struct PERF_prof_sect **p,const char *s){}
@@ -115,6 +118,12 @@ int main(void){
  weapon_list[GET_WEAPON_TYPE(&sword)].damageTypes=DAMAGE_TYPE_SLASHING;
  HIT_BY_CRITICAL(&c)=1;HIT_BY_SNEAK_ATTACK(&c)=1;flat_dr=3;assert(final_batch_other_dr(&c));assert(HIT_BY_CRITICAL(&c)&&HIT_BY_SNEAK_ATTACK(&c));
  clear(&c);final_batch_affect(3,&c,&c,SPELL_DEFENDING_BONE,0);assert(!c.affected);flat_dr=0;
+ destiny_dr=15;flat_dr=3;HIT_BY_CRITICAL(&c)=1;HIT_BY_SNEAK_ATTACK(&c)=1;
+ assert(test_native_dr(&v,&c,&sword,30,ATTACK_TYPE_PRIMARY)==18);
+ assert(HIT_BY_CRITICAL(&c)&&HIT_BY_SNEAK_ATTACK(&c));
+ other.spell=SPELL_STONESKIN;other.amount=20;other.max_damage=-1;GET_DR(&c)=&other;
+ assert(test_native_dr(&v,&c,&sword,30,ATTACK_TYPE_PRIMARY)==10);
+ GET_DR(&c)=NULL;destiny_dr=0;flat_dr=0;
  church_dr=3;assert(final_batch_other_dr(&c));final_batch_affect(3,&c,&c,SPELL_DEFENDING_BONE,0);assert(!c.affected);church_dr=0;
  GET_DR(&c)=&other;other.spell=SPELL_STONESKIN;other.amount=10;final_batch_affect(3,&c,&c,SPELL_DEFENDING_BONE,0);assert(!c.affected);GET_DR(&c)=NULL;
  final_batch_affect(14,&c,&c,SPELL_RIGHTEOUS_MIGHT,0);assert(GET_DR(&c)->amount==5&&GET_DR(&c)->max_damage==-1&&GET_DR(&c)->bypass_val[0]==DR_ALIGNTYPE_EVIL);

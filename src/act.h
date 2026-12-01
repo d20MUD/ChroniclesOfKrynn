@@ -1167,6 +1167,7 @@ ACMD_DECL(do_teleport);
 ACMD_DECL(do_terrainapi);
 ACMD_DECL(do_trans);
 ACMD_DECL(do_vnum);
+ACMD_DECL(do_vnumreview);
 ACMD_DECL(do_vstat);
 ACMD_DECL(do_wizlock);
 ACMD_DECL(do_wiznet);

@@ -16,6 +16,7 @@
  * Crystals / Essences -> Chemistry
  */
 
+#include "epic_destiny_runtime.h"
 #include "conf.h"
 #include "account.h"
 #include "sysdep.h"
@@ -922,6 +923,8 @@ int augment(struct obj_data *kit, struct char_data *ch)
   save_char(ch, 0);
   Crash_crashsave(ch);
 
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
 
   if (!IS_NPC(ch))
@@ -1046,6 +1049,8 @@ int convert(struct obj_data *kit, struct char_data *ch)
 
   save_char(ch, 0);
   Crash_crashsave(ch);
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
 
   return 1;
@@ -1196,6 +1201,8 @@ int restring(char *argument, struct obj_data *kit, struct char_data *ch)
   obj_to_char(obj, ch);
   save_char(ch, 0);
   Crash_crashsave(ch);
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
 
   return 1;
@@ -1320,6 +1327,8 @@ int redesc(char *argument, struct obj_data *kit, struct char_data *ch)
   obj_to_char(obj, ch);
   save_char(ch, 0);
   Crash_crashsave(ch);
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
 
   return 1;
@@ -1416,6 +1425,8 @@ int autocraft(struct obj_data *kit, struct char_data *ch)
   obj_to_char(kit, ch);
   save_char(ch, 0);
   Crash_crashsave(ch);
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
 
   return 1;
@@ -1540,6 +1551,8 @@ int resize(char *argument, struct obj_data *kit, struct char_data *ch)
   obj_to_char(obj, ch);
   save_char(ch, 0);
   Crash_crashsave(ch);
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
 
   return 1;
@@ -1648,6 +1661,8 @@ int bonearmor(char *argument, struct obj_data *kit, struct char_data *ch)
   obj_to_char(obj, ch);
   save_char(ch, 0);
   Crash_crashsave(ch);
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
 
   return 1;
@@ -1874,6 +1889,8 @@ int reforge(char *argument, struct obj_data *kit, struct char_data *ch)
   obj_to_char(obj, ch);
   save_char(ch, 0);
   Crash_crashsave(ch);
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
 
   return 1;
@@ -1974,6 +1991,8 @@ int disenchant(struct obj_data *kit, struct char_data *ch)
 
   save_char(ch, 0);
   Crash_crashsave(ch);
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
   return 1;
 }
@@ -2438,7 +2457,9 @@ int create(char *argument, struct obj_data *kit, struct char_data *ch, int mode)
 
     if (!IS_NPC(ch))
       increase_skill(ch, skill);
-    NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
+    if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
+  NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
   }
   return 1;
 }
@@ -2708,6 +2729,7 @@ SPECIAL(crafting_quest)
 
     GET_AUTOCQUEST_DESC(ch) = strdup(desc);
     GET_AUTOCQUEST_MAKENUM(ch) = AUTOCQUEST_MAKENUM;
+    epic_destiny_work_begin(ch,2,DESTINY_LOGISTICS,SCMD_SUPPLYORDER,0);
 #if defined(CAMPAIGN_DL)
     GET_AUTOCQUEST_QP(ch) = MAX(5, GET_LEVEL(ch) / 2);
 #else
@@ -2778,6 +2800,7 @@ SPECIAL(crafting_quest)
       GET_EXP(ch) += exp_reward;
 
       reset_acraft(ch);
+      epic_destiny_work_complete(ch,2,SCMD_SUPPLYORDER);
     }
     else
       cquest_report(ch);
@@ -3197,6 +3220,7 @@ EVENTFUNC(event_crafting)
     /* notch skills */
     if (skill != -1)
       increase_skill(ch, skill);
+    epic_destiny_work_complete(ch,1,GET_CRAFTING_TYPE(ch));
     reset_craft(ch);
     return 0; // done with the event
   }
@@ -3594,6 +3618,9 @@ ACMD(do_harvest)
   }
 
   obj_to_char(obj, ch);
+  epic_destiny_harvest_instant(ch,1);
+  if (GET_CRAFTING_TYPE(ch)==SCMD_CRAFT || GET_CRAFTING_TYPE(ch)==SCMD_SUPPLYORDER)
+    epic_destiny_work_begin(ch,1,DESTINY_CRAFTING,GET_CRAFTING_TYPE(ch),GET_CRAFTING_TYPE(ch)==SCMD_CRAFT ? 66 : 30);
   NEW_EVENT(eCRAFTING, ch, NULL, 1 * PASSES_PER_SEC);
 
   if (!IS_NPC(ch))

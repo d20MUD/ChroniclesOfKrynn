@@ -68,6 +68,7 @@
 #include "class.h"
 #include "act.h"
 #include "account.h"
+#include "epic_destiny_effects.h"
 #include "routing.h"
 #include "campaign.h"
 
@@ -164,16 +165,18 @@ int change_account_xp(struct char_data *ch, int change_val)
 */
 int has_unlocked_race(struct char_data *ch, int race)
 {
+  /* Legacy unlocks remain recorded for migration accounting, but may no
+   * longer grant access to either retired playable race in any campaign. */
+  if (race == RACE_LICH || race == RACE_VAMPIRE)
+    return FALSE;
   if (IS_CAMPAIGN_DL || IS_CAMPAIGN_FR)
   {
-    // In FR/DL campaigns, we allow LICH and Vampire
     if (!ch || !ch->desc || !ch->desc->account)
       return FALSE;
   }
   else
   {
-    // In non-FR/DL builds, LICH and VAMPIRE races are always locked out here.
-    if (!ch || !ch->desc || !ch->desc->account || race == RACE_LICH || race == RACE_VAMPIRE)
+    if (!ch || !ch->desc || !ch->desc->account)
       return FALSE;
   }
 
@@ -475,6 +478,7 @@ ACMD(do_accexp)
           send_to_char(ch, "You have the maximum evil alignment now.\r\n");
         }
 
+        epic_destiny_alignment_refresh(ch);
         return;
       }
       else
@@ -521,7 +525,7 @@ ACMD(do_accexp)
 
       for (i = start; i < end; i++)
       {
-        if (!is_locked_race(i) || has_unlocked_race(ch, i))
+        if (i==RACE_LICH || i==RACE_VAMPIRE || !is_locked_race(i) || has_unlocked_race(ch, i))
           continue;
 
         int cost = locked_race_cost(i);
@@ -532,7 +536,7 @@ ACMD(do_accexp)
     /* Identify the intended race to unlock by name abbreviation */
     for (i = start; i < end; i++)
     {
-      if (race_list[i].is_pc && is_abbrev(arg2, race_list[i].type) && is_locked_race(i) &&
+      if (i!=RACE_LICH && i!=RACE_VAMPIRE && race_list[i].is_pc && is_abbrev(arg2, race_list[i].type) && is_locked_race(i) &&
           !has_unlocked_race(ch, i))
       {
         cost = locked_race_cost(i);
@@ -1480,7 +1484,7 @@ void perform_do_account(struct char_data *ch, struct char_data *vict)
   {
     if (acc->races[i] != 0)
     {
-      send_to_char(ch, "  %s\r\n", race_list[acc->races[i]].type);
+      send_to_char(ch, "  %s%s\r\n", race_list[acc->races[i]].type,(acc->races[i]==RACE_LICH || acc->races[i]==RACE_VAMPIRE) ? " (legacy unlock; now an epic destiny)":"");
       found = TRUE;
     }
   }

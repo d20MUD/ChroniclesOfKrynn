@@ -25,6 +25,7 @@
 #include "shop.h" /* shop keepers and mhunt */
 #include "clan.h"
 #include "clan_persistence.h" /* clan system */
+#include "legendary_techniques.h"
 
 /* Local file scope functions. */
 static void mob_log(char_data *mob, const char *format, ...);
@@ -145,7 +146,9 @@ ACMD(do_mkill)
     return;
   }
 
+  legendary_script_depth++;
   hit(ch, victim, TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
+  legendary_script_depth--;
   return;
 }
 

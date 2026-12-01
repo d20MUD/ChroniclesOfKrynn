@@ -5,6 +5,7 @@
  ************************************************************************* */
 
 #include "conf.h"
+#include "epic_destiny_ui.h"
 #include "sysdep.h"
 #include "structs.h"
 #include "utils.h"
@@ -321,7 +322,6 @@ bool is_object_in_a_quest(struct obj_data *obj)
 void perform_out_chain(struct char_data *ch, struct char_data *victim, struct quest_entry *quest,
                        char *name)
 {
-  struct descriptor_data *pt = NULL;
   struct char_data *mob = NULL;
   struct quest_command *qcom = NULL;
   struct char_data *homie = NULL, *nexth = NULL;
@@ -446,56 +446,7 @@ void perform_out_chain(struct char_data *ch, struct char_data *victim, struct qu
     case QUEST_COMMAND_KIT:
       if (qcom->value == LICH_QUEST || qcom->location == LICH_QUEST)
       {
-        /* hack for lich remort.. -zusuk */
-
-        /* level requirement for lich */
-        if (GET_LEVEL(ch) < 30)
-        {
-          send_to_char(ch, "You must be level 30 to become a Lich.\r\n");
-          give_back_items(victim, ch, quest);
-          return;
-        }
-
-        /* these parameters break the game */
-        if (GROUP(ch) || ch->master || ch->followers)
-        {
-          send_to_char(ch, "You cannot be part of a group, be following someone, or have followers "
-                           "of your own to become a LICH.\r\n"
-                           "You can dismiss npc followers with the 'dismiss' command.\r\n");
-          give_back_items(victim, ch, quest);
-
-          return;
-        }
-
-        GET_REAL_RACE(ch) = RACE_LICH;
-        /* Zhentil Keep - hometwon system not implemented yet */
-        // GET_HOMETOWN(ch) = 3;
-
-        respec_engine(ch, CLASS_WIZARD, NULL, TRUE);
-        GET_EXP(ch) = 0;
-        GET_ALIGNMENT(ch) = -1000;
-
-        /* Messages */
-        for (pt = descriptor_list; pt; pt = pt->next)
-        {
-          if (IS_PLAYING(pt) && pt->character && pt->character != ch)
-          {
-            send_to_char(pt->character,
-                         "\tL%s's \tWlifeforce\tL is ripped apart, who realizes\tn\r\n"
-                         "\tLthat death has arrived. %s's \tLbody is now merely a "
-                         "vessel for power.  %s \tLhas become a \tYLICH\tn\r\n",
-                         GET_NAME(ch), GET_NAME(ch), GET_NAME(ch));
-          }
-        }
-
-        send_to_char(ch, "\tLYour \tWlifeforce\tL is ripped apart of you,"
-                         " and you realize\tn\r\n"
-                         "\tLthat you are dieing. Your body is now merely a "
-                         "vessel for your power.\tn\r\n");
-
-        send_to_char(ch, "You are now a \tLLICH!\tn\r\n");
-        log("Quest Log : %s have changed into to a LICH!", GET_NAME(ch));
-
+        epic_destiny_quest_offer(ch,RACE_LICH);
         return;
       }
 

@@ -9,6 +9,7 @@
  *********************************************************************** */
 
 #include "conf.h"
+#include <errno.h>
 #include "sysdep.h"
 #include "structs.h"
 #include "utils.h"
@@ -439,7 +440,7 @@ static void qedit_disp_menu(struct descriptor_data *d)
       "\tn    Other Rewards Rewards\r\n"
       "\tg G\tn) Gold Coins     : [\tc%6d\tn]      \tg T\tn) Exp Points  : [\tc%6d\tn] \tg O\tn) "
       "Object : [\tc%6d\tn]\r\n"
-      "\tg R\tn) Race           : [\tc%6d\tn] (%s) \tg J\tn) Follower    : [\tc%6d\tn] \ty%s\r\n"
+      "\tg R\tn) Destiny offer  : [\tc%6d\tn] (%s) \tg J\tn) Follower    : [\tc%6d\tn] \ty%s\r\n"
       "\tn    Level Limits to Accept Quest\r\n"
       "\tg D\tn) Lower Level    : [\tc%6d\tn]      \tg E\tn) Upper Level : [\tc%6d\tn]\r\n"
       "\tg F\tn) Prerequisite   : [\tc%6d\tn] \ty%s\r\n"
@@ -466,7 +467,7 @@ static void qedit_disp_menu(struct descriptor_data *d)
       quest->gold_reward, quest->exp_reward, quest->obj_reward == NOTHING ? -1 : quest->obj_reward,
       quest->race_reward,
       (quest->race_reward > RACE_UNDEFINED && quest->race_reward < NUM_EXTENDED_RACES)
-          ? race_list[quest->race_reward].type_color
+          ? (quest->race_reward==RACE_LICH ? "Lich destiny offer":quest->race_reward==RACE_VAMPIRE ? "Vampire destiny offer":"unsupported legacy ID")
           : "n/a",
       quest->follower_reward == NOBODY ? -1 : quest->follower_reward,
       real_mobile(quest->follower_reward) == NOBODY
@@ -755,7 +756,7 @@ void qedit_parse(struct descriptor_data *d, char *arg)
     case 'r':
     case 'R':
       OLC_MODE(d) = QEDIT_RACE;
-      write_to_output(d, "Enter the prize race (Lich %d or Vampire %d) by race # (-1 for none) : ",
+      write_to_output(d, "Enter destiny offer: Lich %d or Vampire %d (legacy reward ID; -1 for none) : ",
                       RACE_LICH, RACE_VAMPIRE);
       break;
     case 'l':
@@ -1031,7 +1032,14 @@ void qedit_parse(struct descriptor_data *d, char *arg)
     break;
   case QEDIT_RACE:
 
-    number = atoi(arg);
+    {
+      char *end;long parsed;
+      errno=0;parsed=strtol(arg,&end,10);
+      if(errno || !*arg || *end || (parsed!=-1 && parsed!=RACE_LICH && parsed!=RACE_VAMPIRE)) {
+        write_to_output(d,"Use a supported destiny offer ID or -1.\r\n");return;
+      }
+      number=(int)parsed;
+    }
 
     switch (number)
     {
@@ -1042,7 +1050,7 @@ void qedit_parse(struct descriptor_data *d, char *arg)
       break;
 
     default:
-      write_to_output(d, "Not a valid race, try again (-1 to cancel) : ");
+      write_to_output(d, "Invalid destiny offer ID; use Lich/Vampire ID or -1 : ");
       return;
     }
 

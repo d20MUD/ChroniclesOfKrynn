@@ -1,3 +1,4 @@
+#include "epic_destiny_disabled_stubs.h"
 #include "conf.h"
 #include "sysdep.h"
 #include "structs.h"

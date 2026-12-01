@@ -10,6 +10,8 @@
 #include "structs.h"
 #include "utils.h"
 #include "epic_feats.h"
+#include "epic_destiny_player.h"
+#include "epic_destiny_feats.h"
 #include "epic_feats3.h"
 #include "comm.h"
 #include "db.h"
@@ -240,7 +242,9 @@ void init_study(struct descriptor_data *d, int class)
   LEVELUP(ch)->feat_points = MAX(0, GET_FEAT_POINTS(ch));
   LEVELUP(ch)->class_feat_points = MAX(0, GET_CLASS_FEATS(ch, class));
   LEVELUP(ch)->epic_choices = EPIC_CHOICES(ch);
-  LEVELUP(ch)->epic_feat_points = MAX(0, GET_EPIC_FEAT_POINTS(ch));
+  LEVELUP(ch)->destiny_feat_points = epic_destiny_player_feat_points(ch);
+  LEVELUP(ch)->epic_feat_points = MAX(0, GET_EPIC_FEAT_POINTS(ch)) + LEVELUP(ch)->destiny_feat_points;
+  LEVELUP(ch)->epic_feat_points_initial = LEVELUP(ch)->epic_feat_points;
   LEVELUP(ch)->epic_class_feat_points = MAX(0, GET_EPIC_CLASS_FEATS(ch, class));
   LEVELUP(ch)->teamwork_feat_points = MAX(0, GET_TEAMWORK_FEAT_POINTS(ch));
 
@@ -313,12 +317,18 @@ void finalize_study(struct descriptor_data *d)
   int i = 0, j = 0, subfeat = 0, instant_skill = 0;
   struct damage_reduction_type *dr;
 
+  /* Bonus destiny points share the normal study rules. Spending and chosen
+   * feats are saved in the same pfile; cancelling study consumes nothing. */
+  if (!epic_destiny_player_finish_study(ch,LEVELUP(ch)->epic_feat_points_initial,
+      LEVELUP(ch)->destiny_feat_points,LEVELUP(ch)->epic_feat_points)) {
+    log("SYSERR: Invalid destiny feat accounting in study for %s",GET_NAME(ch));
+    return;
+  }
   /* Finalize the chosen data, applying the levelup structure to
    * the character structure. */
   GET_FEAT_POINTS(ch) = LEVELUP(ch)->feat_points;
   GET_CLASS_FEATS(ch, LEVELUP(ch)->class) = LEVELUP(ch)->class_feat_points;
   EPIC_CHOICES(ch) = LEVELUP(ch)->epic_choices;
-  GET_EPIC_FEAT_POINTS(ch) = LEVELUP(ch)->epic_feat_points;
   GET_EPIC_CLASS_FEATS(ch, LEVELUP(ch)->class) = LEVELUP(ch)->epic_class_feat_points;
   GET_PRACTICES(ch) = LEVELUP(ch)->practices;
   GET_TRAINS(ch) = LEVELUP(ch)->trains;
@@ -379,15 +389,15 @@ void finalize_study(struct descriptor_data *d)
   // assign boost choice
   if (LEVELUP(ch)->boosts[0] > 0)
     GET_REAL_STR(ch) += 1;
-  else if (LEVELUP(ch)->boosts[1] > 0)
+  if (LEVELUP(ch)->boosts[1] > 0)
     GET_REAL_DEX(ch) += 1;
-  else if (LEVELUP(ch)->boosts[2] > 0)
+  if (LEVELUP(ch)->boosts[2] > 0)
     GET_REAL_CON(ch) += 1;
-  else if (LEVELUP(ch)->boosts[3] > 0)
+  if (LEVELUP(ch)->boosts[3] > 0)
     GET_REAL_INT(ch) += 1;
-  else if (LEVELUP(ch)->boosts[4] > 0)
+  if (LEVELUP(ch)->boosts[4] > 0)
     GET_REAL_WIS(ch) += 1;
-  else if (LEVELUP(ch)->boosts[5] > 0)
+  if (LEVELUP(ch)->boosts[5] > 0)
     GET_REAL_CHA(ch) += 1;
 
   for (i = 0; i < NUM_CLASSES; i++)
@@ -482,7 +492,7 @@ void finalize_study(struct descriptor_data *d)
         GET_REAL_MAX_HIT(ch) += 30;
         break;
       case FEAT_EPIC_PSI_MIND:
-        GET_REAL_MAX_PSP(ch) += 50;
+        GET_REAL_MAX_PSP(ch) += 50 * LEVELUP(ch)->feats[i];
         break;
       case FEAT_DAMAGE_REDUCTION:
       {
@@ -601,7 +611,7 @@ void use_boost_point(struct char_data *ch, int stat)
 {
   struct descriptor_data *d = ch->desc;
 
-  if (stat < 0 || stat > 6)
+  if (stat < 0 || stat >= 6)
   {
     send_to_char(
         ch, "Error: Stat number out of bounds in use_boost_point.  Please report to staff.\r\n");
@@ -612,8 +622,17 @@ void use_boost_point(struct char_data *ch, int stat)
 
   if (GET_LEVELUP_BOOST_STATS(ch, stat) > 0)
   {
+    if (stat == 3 && (GET_REAL_INT(ch) + 1) % 2 == 0)
+    {
+      if (GET_LEVELUP_SKILL_POINTS(ch) <= 0)
+      {
+        send_to_char(ch, "Undo a skill purchase before removing this Intelligence boost.\r\n");
+        return;
+      }
+      GET_LEVELUP_SKILL_POINTS(ch)--;
+    }
     GET_LEVELUP_BOOST_STATS(ch, stat) = 0;
-    GET_LEVELUP_BOOSTS(ch) = 1;
+    GET_LEVELUP_BOOSTS(ch)++;
     main_boosts_disp_menu(d);
     send_to_char(ch, "You unassign your boost point from %s.\r\n", ability_score_names[stat]);
     return;
@@ -627,7 +646,9 @@ void use_boost_point(struct char_data *ch, int stat)
       return;
     }
     GET_LEVELUP_BOOST_STATS(ch, stat) = 1;
-    GET_LEVELUP_BOOSTS(ch) = 0;
+    GET_LEVELUP_BOOSTS(ch)--;
+    if (stat == 3 && (GET_REAL_INT(ch) + 1) % 2 == 0)
+      GET_LEVELUP_SKILL_POINTS(ch)++;
     main_boosts_disp_menu(d);
     send_to_char(ch, "You assign your boost point to %s.\r\n", ability_score_names[stat]);
     return;
@@ -674,7 +695,8 @@ ACMD(do_study)
 bool add_levelup_feat(struct descriptor_data *d, int feat)
 {
   struct char_data *ch = d->character;
-  int feat_type = 0;
+  int feat_type = 0, epic_before = LEVELUP(ch)->epic_feat_points;
+  LEVELUP(ch)->destiny_last_pick=0;
 
   if (feat <= FEAT_UNDEFINED || feat >= NUM_FEATS)
   {
@@ -806,6 +828,9 @@ bool add_levelup_feat(struct descriptor_data *d, int feat)
   }
 
   LEVELUP(ch)->feats[feat]++;
+  if (LEVELUP(ch)->epic_feat_points<epic_before &&
+      LEVELUP(ch)->epic_feat_points_initial-epic_before<LEVELUP(ch)->destiny_feat_points)
+    epic_destiny_study_purchase(ch,feat);
   return TRUE;
 }
 
@@ -4271,11 +4296,6 @@ void study_parse(struct descriptor_data *d, char *arg)
 
     if (is_abbrev(arg, "quit"))
     {
-      // let's update trains
-      if (GET_LEVELUP_BOOST_STATS(ch, 3) > 0)
-        intel_bonus += ((GET_REAL_INT(ch) + 1) % 2) ? 0 : 1;
-
-      GET_LEVELUP_SKILL_POINTS(ch) += intel_bonus;
       display_main_menu(d);
       return;
     }
@@ -4754,6 +4774,7 @@ void study_parse(struct descriptor_data *d, char *arg)
         if (add_levelup_feat(d,feat))
         {
           rank=has_feat_requirement_check(ch,feat);
+          epic_destiny_study_detail(ch,DESTINY_FEAT_EPIC_CHOICE,LEVELUP(ch)->epic_pending[0],LEVELUP(ch)->epic_pending[1]);
           if (feat==FEAT_EPIC_DISCIPLINE_FOCUS)
             LEVELUP(ch)->epic_choices.discipline=LEVELUP(ch)->epic_pending[0];
           else if (feat==FEAT_EPIC_POWER_KNOWLEDGE)
@@ -4823,6 +4844,7 @@ void study_parse(struct descriptor_data *d, char *arg)
     }
     if (add_levelup_feat(d, FEAT_PRACTICED_SPELLCASTER))
     {
+      epic_destiny_study_detail(ch,DESTINY_FEAT_PRACTICED,number,0);
       LEVELUP(ch)->practiced_spellcaster_classes[number] = TRUE;
       write_to_output(d, "Practiced Spellcaster (%s) chosen!\r\n", CLSLIST_NAME(number));
     }
@@ -4855,6 +4877,7 @@ void study_parse(struct descriptor_data *d, char *arg)
     /* Now we have the weapon type - set it in the structure. */
     if (add_levelup_feat(d, LEVELUP(d->character)->tempFeat))
     {
+      epic_destiny_study_detail(ch,DESTINY_FEAT_COMBAT,number,0);
       SET_LEVELUP_COMBAT_FEAT(d->character, feat_to_cfeat(LEVELUP(d->character)->tempFeat), number);
 
       write_to_output(d, "Feat %s (%s) chosen!\r\n",
@@ -4894,6 +4917,7 @@ void study_parse(struct descriptor_data *d, char *arg)
     /* Now we have the spell school. */
     if (add_levelup_feat(d, LEVELUP(d->character)->tempFeat))
     {
+      epic_destiny_study_detail(ch,DESTINY_FEAT_SCHOOL,number,0);
       SET_LEVELUP_SCHOOL_FEAT(d->character, feat_to_sfeat(LEVELUP(d->character)->tempFeat), number);
 
       write_to_output(d, "Feat %s (%s) chosen!\r\n",
@@ -4944,6 +4968,7 @@ void study_parse(struct descriptor_data *d, char *arg)
     /* Now we have the skill - set it in the structure. */
     if (add_levelup_feat(d, LEVELUP(d->character)->tempFeat))
     {
+      epic_destiny_study_detail(ch,DESTINY_FEAT_SKILL,number,0);
       SET_LEVELUP_SKILL_FEAT(d->character, number, feat_to_skfeat(LEVELUP(d->character)->tempFeat));
 
       write_to_output(d, "Feat %s (%s) chosen!\r\n",

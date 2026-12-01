@@ -9,7 +9,9 @@
  *********************************************************************** */
 #define __QUEST_C__
 
+#include "epic_destiny_runtime.h"
 #include "conf.h"
+#include "epic_destiny_ui.h"
 #include <limits.h>
 #include <limits.h>
 #include "account.h"
@@ -497,6 +499,7 @@ void assign_the_quests(void)
 void set_quest(struct char_data *ch, qst_rnum rnum, int index)
 {
   ch->dialogue_checks[index].pending = FALSE;
+  epic_destiny_quest_begin(ch,index);
   GET_QUEST(ch, index) = QST_NUM(rnum);
   GET_QUEST_TIME(ch, index) = QST_TIME(rnum);
   GET_QUEST_COUNTER(ch, index) = QST_QUANTITY(rnum);
@@ -696,7 +699,7 @@ static void send_quest_completion(struct char_data *ch, qst_rnum rnum,
   if (item) json_object_object_add(rewards, "Item", json_object_new_string(item));
   if (follower) json_object_object_add(rewards, "Follower", json_object_new_string(follower));
   if (QST_RACE(rnum) == RACE_VAMPIRE || QST_RACE(rnum) == RACE_LICH)
-    json_object_object_add(rewards, "New race", json_object_new_string(QST_RACE(rnum) == RACE_VAMPIRE ? "Vampire" : "Lich"));
+    json_object_object_add(rewards, "Epic destiny offer (confirm with destiny select)", json_object_new_string(QST_RACE(rnum) == RACE_VAMPIRE ? "Vampire" : "Lich"));
   json_object_object_add(event, "rewards", rewards);
   append_dialogue_quest_check(ch, rnum, event);
   MSDPSetString(d, eMSDP_QUEST_COMPLETE, json_object_to_json_string_ext(event, JSON_C_TO_STRING_PLAIN));
@@ -713,7 +716,6 @@ void complete_quest(struct char_data *ch, int index)
   qst_vnum next_vnum;
   struct obj_data *new_obj = NULL;
   int happy_qp = 0, happy_gold = 0, happy_exp = 0;
-  struct descriptor_data *pt = NULL;
   struct char_data *mob = NULL;
   char reward_item[MAX_STRING_LENGTH] = "";
   char reward_follower[MAX_STRING_LENGTH] = "";
@@ -748,26 +750,6 @@ void complete_quest(struct char_data *ch, int index)
   if (index == RELIGION_QUEST_SLOT) {
     religion_task_objective_complete(ch);
     return;
-  }
-
-  /* does this race reward convert you into another race?  we have some important requirements! */
-  if (QST_RACE(rnum) < NUM_EXTENDED_RACES && QST_RACE(rnum) > RACE_UNDEFINED)
-  {
-    if (GET_LEVEL(ch) < 30)
-    {
-      send_to_char(ch, "You must be level 30 to change races.\r\n");
-      return;
-    }
-
-    /* these parameters break the game */
-    if (GROUP(ch) || ch->master || ch->followers)
-    {
-      send_to_char(ch, "You cannot be part of a group, be following someone, or have followers of "
-                       "your own to change races.\r\n"
-                       "You can dismiss npc followers with the 'dismiss' command.  You can leave "
-                       "your group with 'group leave.'\r\n");
-      return;
-    }
   }
 
   /* is the race reward follower (if there is one) valid?  the full processing is below
@@ -828,82 +810,8 @@ void complete_quest(struct char_data *ch, int index)
     }
   }
 
-  /* does this race reward convert you into another race? */
-  if (QST_RACE(rnum) < NUM_EXTENDED_RACES && QST_RACE(rnum) > RACE_UNDEFINED)
-  {
-    switch (QST_RACE(rnum))
-    {
-    case RACE_VAMPIRE:
-
-      GET_REAL_RACE(ch) = RACE_VAMPIRE;
-      /* Zhentil Keep - hometwon system not implemented yet */
-      // GET_HOMETOWN(ch) = 3;
-
-      respec_engine(ch, CLASS_WARRIOR, NULL, TRUE);
-      GET_EXP(ch) = 0;
-      GET_ALIGNMENT(ch) = -1000;
-
-      /* Messages */
-      for (pt = descriptor_list; pt; pt = pt->next)
-      {
-        if (IS_PLAYING(pt) && pt->character && pt->character != ch)
-        {
-          send_to_char(pt->character,
-                       "\tL%s's \tWlifeforce\tL is ripped apart, who realizes\tn\r\n"
-                       "\tLthat death has arrived. %s's \tLbody is now merely a "
-                       "vessel for power.  %s \tLhas become a \tYVAMPIRE\tn\r\n",
-                       GET_NAME(ch), GET_NAME(ch), GET_NAME(ch));
-        }
-      }
-
-      send_to_char(ch, "\tLYour \tWlifeforce\tL is ripped apart of you,"
-                       " and you realize\tn\r\n"
-                       "\tLthat you are dieing. Your body is now merely a "
-                       "vessel for your power.\tn\r\n");
-
-      send_to_char(ch, "You are now a \tLVAMPIRE!\tn\r\n");
-      log("Quest Log : %s has changed into to a VAMPIRE!", GET_NAME(ch));
-
-      break;
-
-    case RACE_LICH:
-
-      GET_REAL_RACE(ch) = RACE_LICH;
-      /* Zhentil Keep - hometwon system not implemented yet */
-      // GET_HOMETOWN(ch) = 3;
-
-      respec_engine(ch, CLASS_WIZARD, NULL, TRUE);
-      GET_EXP(ch) = 0;
-      GET_ALIGNMENT(ch) = -1000;
-
-      /* Messages */
-      for (pt = descriptor_list; pt; pt = pt->next)
-      {
-        if (IS_PLAYING(pt) && pt->character && pt->character != ch)
-        {
-          send_to_char(pt->character,
-                       "\tL%s's \tWlifeforce\tL is ripped apart, who realizes\tn\r\n"
-                       "\tLthat death has arrived. %s's \tLbody is now merely a "
-                       "vessel for power.  %s \tLhas become a \tYLICH\tn\r\n",
-                       GET_NAME(ch), GET_NAME(ch), GET_NAME(ch));
-        }
-      }
-
-      send_to_char(ch, "\tLYour \tWlifeforce\tL is ripped apart of you,"
-                       " and you realize\tn\r\n"
-                       "\tLthat you are dieing. Your body is now merely a "
-                       "vessel for your power.\tn\r\n");
-
-      send_to_char(ch, "You are now a \tLLICH!\tn\r\n");
-      log("Quest Log : %s has changed into to a LICH!", GET_NAME(ch));
-
-      break;
-
-    default:
-      log("Quest Log : %s reached default in race reward for quest!", GET_NAME(ch));
-      break;
-    }
-  }
+  /* Legacy reward IDs now offer an explicitly confirmed destiny; no character reset. */
+  epic_destiny_quest_offer(ch,QST_RACE(rnum));
 
   /* is there a follower reward for this quest?  "pre-flight" was checked above */
   if (QST_FOLLOWER(rnum) != NOBODY)
@@ -951,6 +859,7 @@ void complete_quest(struct char_data *ch, int index)
 
   /* clear the quest data from ch, clean slate */
   clear_quest(ch, index);
+  epic_destiny_quest_complete(ch,index,vnum,1);
 
   /* does this quest have a next step built in? */
   if ((real_quest(next_vnum) != NOTHING) && (next_vnum != vnum) &&
@@ -2205,7 +2114,7 @@ void quest_stat(struct char_data *ch, char argument[MAX_STRING_LENGTH])
         "Target: \ty%d\tn \ty%s\tn, Quantity: \ty%d\tn\r\n"
         "Value : \ty%d\tn, Penalty: \ty%d\tn, Min Level: \ty%2d\tn, Max Level: \ty%2d\tn\r\n"
         "Gold Reward: \ty%d\tn, Exp Reward: \ty%d\tn, Obj Reward: \ty(%d)\tn %s\r\n"
-        "Quest Race Reward: %s (%d)\r\n"
+        "Destiny offer (legacy ID): %s (%d)\r\n"
         "Quest Follower Reward: %s (%d)\r\n"
         "Flags : \tc%s\tn\r\n",
 

@@ -1,5 +1,6 @@
 #include "conf.h"
 #include "sysdep.h"
+#include "epic_destiny_effects.h"
 #include "structs.h"
 #include "utils.h"
 #include "comm.h"
@@ -248,7 +249,7 @@ EVENTFUNC(event_epic_hellfire)
   free(event->sVariables);
   event->sVariables = strdup(variables);
   send_to_char(victim, "The lingering hellfire burns you!\r\n");
-  damage(ch, victim, amount, AFFECT_EPIC_HELLFIRE, DAM_FIRE, FALSE);
+  epic_destiny_hostile_packet(ch, victim, amount, AFFECT_EPIC_HELLFIRE, DAM_FIRE, FALSE);
   /* -1 can also mean absorbed damage. Resolve IDs again instead of assuming death. */
   victim = find_char(target);
   if (!victim || GET_POS(victim) <= POS_DEAD || find_char(caster_id) != ch)
@@ -318,7 +319,7 @@ bool epic_summon_combat_turn(struct char_data *mob)
       amount = GET_LEVEL(mob) * 4;
       if (savingthrow(mob, target, SAVING_REFL, 0, CAST_INNATE, GET_LEVEL(mob), EVOCATION))
         amount /= 2;
-      damage(mob, target, amount, SPELL_FIRE_BREATHE, DAM_FIRE, FALSE);
+      epic_destiny_hostile_packet(mob, target, amount, SPELL_FIRE_BREATHE, DAM_FIRE, FALSE);
       if (find_char(mob_id) != mob)
         return false;
     }

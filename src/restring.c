@@ -569,14 +569,17 @@ bool restring_editor_input(struct char_data *ch, const char *input)
     {
       const char *previous = text(s, "inspection_buffer");
       char buffer[2048];
+      size_t previous_len = strlen(previous), input_len = strlen(input);
       if (strchr(input, '~') || strchr(input, '\033') ||
-          strlen(previous) + strlen(input) + 2 >= sizeof(buffer))
+          previous_len > sizeof(buffer) - 3 || input_len > sizeof(buffer) - 3 - previous_len)
       {
         send_to_char(ch, "Inspection text exceeds 2047 characters or contains unsupported escapes. "
                          "End with @.\r\n");
         return true;
       }
-      snprintf(buffer, sizeof(buffer), "%s%s\r\n", previous, input);
+      memcpy(buffer, previous, previous_len);
+      memcpy(buffer + previous_len, input, input_len);
+      memcpy(buffer + previous_len + input_len, "\r\n", 3);
       sets(s, "inspection_buffer", buffer);
       return true;
     }

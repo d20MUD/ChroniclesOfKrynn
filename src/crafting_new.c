@@ -1,6 +1,8 @@
 // New LuminariMUD Crafting System by Steve Squires aka Gicker
 
 
+#include "epic_destiny_runtime.h"
+#include "epic_destiny_effects.h"
 #include "conf.h"
 #include "account.h"
 #include "sysdep.h"
@@ -31,6 +33,8 @@
 #include "fight.h"
 #include "item.h"
 #include "quest.h"
+#include "missions.h"
+#include "shop.h"
 #include "assign_wpn_armor.h"
 #include "genolc.h"
 #include "crafting_new.h"
@@ -3848,6 +3852,7 @@ void begin_current_craft(struct char_data *ch)
 
   GET_CRAFT(ch).craft_duration = seconds;
   GET_CRAFT(ch).crafting_method = SCMD_NEWCRAFT_CREATE;
+  epic_destiny_work_begin(ch,0,DESTINY_CRAFTING,SCMD_NEWCRAFT_CREATE,CREATE_BASE_TIME);
 
   char *display = strdup(GET_CRAFT(ch).short_description);
   parse_at(display);
@@ -4880,6 +4885,7 @@ void create_craft_weapon(struct char_data *ch)
   send_to_char(ch, "You've created %s!\r\n", object_short_description(obj));
   obj_to_char(obj, ch);
   reset_current_craft(ch, NULL, FALSE, FALSE);
+  epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_CREATE);
 }
 
 struct obj_data *setup_craft_armor(struct char_data *ch, int a_type)
@@ -4961,6 +4967,7 @@ void create_craft_armor(struct char_data *ch)
   send_to_char(ch, "You've created %s!\r\n", object_short_description(obj));
   obj_to_char(obj, ch);
   reset_current_craft(ch, NULL, FALSE, FALSE);
+  epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_CREATE);
 }
 
 void set_craft_instrument_object(struct obj_data *obj, struct char_data *ch)
@@ -5100,6 +5107,7 @@ void create_craft_instrument(struct char_data *ch)
   send_to_char(ch, "You've created %s!\r\n", object_short_description(obj));
   obj_to_char(obj, ch);
   reset_current_craft(ch, NULL, FALSE, FALSE);
+  epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_CREATE);
 }
 
 struct obj_data *setup_craft_misc(struct char_data *ch, int vnum)
@@ -5232,6 +5240,7 @@ void create_craft_misc(struct char_data *ch)
   send_to_char(ch, "You've created %s!\r\n", object_short_description(obj));
   obj_to_char(obj, ch);
   reset_current_craft(ch, NULL, FALSE, FALSE);
+  epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_CREATE);
 }
 
 static bool is_catalyst_affect_eligible(const struct obj_affected_type *affect)
@@ -5841,6 +5850,7 @@ static void craft_ammunition_complete(struct char_data *ch)
     obj_to_char(obj, ch);
     send_to_char(ch, "You've crafted %s.\r\n", object_short_description(obj));
     Crash_crashsave(ch);
+    epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_AMMO);
   }
   else
   {
@@ -6138,6 +6148,7 @@ static void craft_ammunition(struct char_data *ch, const char *argument)
   GET_CRAFT(ch).ammo_job_remaining = attempts;
   GET_CRAFT(ch).craft_duration = ammunition_craft_duration(ch, &plan);
   GET_CRAFT(ch).crafting_method = SCMD_NEWCRAFT_AMMO;
+  epic_destiny_work_begin(ch,0,DESTINY_CRAFTING,SCMD_NEWCRAFT_AMMO,CRAFT_AMMO_BASE_TIME);
   send_to_char(ch, "You begin crafting %s. This will take %d seconds.\r\n",
                making_kit ? "a portable fletching kit" : plan.recipe->name,
                GET_CRAFT(ch).craft_duration);
@@ -7256,6 +7267,7 @@ void craft_refine_complete(struct char_data *ch)
                  crafting_materials[GET_CRAFT(ch).refining_result[0]]);
   }
   reset_current_craft(ch, NULL, FALSE, FALSE);
+  epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_REFINE);
   act("$n finishes refining.", FALSE, ch, 0, 0, TO_ROOM);
 }
 
@@ -7521,6 +7533,7 @@ void harvest_complete(struct char_data *ch)
 
     GET_CRAFT(ch).craft_duration = 0;
     GET_CRAFT(ch).crafting_method = 0;
+    epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_HARVEST);
     clan_objective_harvest_finish(ch,&clan_harvest,amount);
     act("$n finishes harvesting.", FALSE, ch, 0, 0, TO_ROOM);
   }
@@ -7615,6 +7628,7 @@ void newcraft_harvest(struct char_data *ch, const char *argument)
   }
 
   GET_CRAFT(ch).crafting_method = SCMD_NEWCRAFT_HARVEST;
+  epic_destiny_work_begin(ch,0,DESTINY_HARVESTING,SCMD_NEWCRAFT_HARVEST,HARVEST_BASE_TIME);
   GET_CRAFT(ch).craft_duration = seconds;
 
   send_to_char(ch, "You begin %s. Survey rooms remaining: %d\r\n",
@@ -7716,6 +7730,7 @@ void newcraft_butcher(struct char_data *ch, const char *argument)
   }
 
   GET_CRAFT(ch).crafting_method = SCMD_NEWCRAFT_BUTCHER;
+  epic_destiny_work_begin(ch,0,DESTINY_HARVESTING,SCMD_NEWCRAFT_BUTCHER,HARVEST_BASE_TIME);
   GET_CRAFT(ch).craft_duration = seconds;
 
   race_type = get_corpse_race_type(corpse);
@@ -7942,6 +7957,7 @@ void butcher_complete(struct char_data *ch)
   GET_CRAFT(ch).craft_duration = 0;
   GET_CRAFT(ch).crafting_method = 0;
   GET_CRAFT(ch).butcher_material = CRAFT_MAT_NONE;
+  if (material_amount > 0) epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_BUTCHER);
 
   /* Free the corpse description */
   if (GET_CRAFT(ch).butcher_corpse_desc)
@@ -8604,6 +8620,7 @@ void newcraft_refine(struct char_data *ch, const char *argument)
     }
 
     GET_CRAFT(ch).crafting_method = SCMD_NEWCRAFT_REFINE;
+  epic_destiny_work_begin(ch,0,DESTINY_CRAFTING,SCMD_NEWCRAFT_REFINE,10 * (GET_CRAFT(ch).refining_result[1] / MAX(1,GET_CRAFT(ch).refining_batch_quantity)));
     GET_CRAFT(ch).craft_duration = 10 * GET_CRAFT(ch).refining_result[1];
     send_to_char(ch, "You begin refining %d batch%s of %s (%d units, %d seconds).\r\n",
                  MAX(1, GET_CRAFT(ch).refining_batch_quantity),
@@ -10107,6 +10124,7 @@ void craft_supplyorder_complete(struct char_data *ch)
       crafting_recipes[recipe].variant_skill[GET_CRAFT(ch).craft_variant]);
 
   gain_craft_exp(ch, exp, skill, TRUE);
+  epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_SUPPLYORDER);
 }
 
 int recipe_skill_to_actual_crafting_skill(int recipe_skill)
@@ -10362,6 +10380,7 @@ void complete_supply_order(struct char_data *ch)
     GET_CRAFT(ch).materials[i][0] = 0;
     GET_CRAFT(ch).materials[i][1] = 0;
   }
+  epic_destiny_work_complete(ch,2,SCMD_NEWCRAFT_SUPPLYORDER);
   clan_source_supply_complete(ch,clan_uid);
 
 }
@@ -11609,6 +11628,7 @@ void request_new_supply_order(struct char_data *ch)
     GET_CRAFT(ch).craft_variant = variant;
     GET_CRAFT(ch).crafting_method = SCMD_NEWCRAFT_SUPPLYORDER;
     GET_CRAFT(ch).supply_num_required = quantity;
+    epic_destiny_work_begin(ch,2,DESTINY_LOGISTICS,SCMD_NEWCRAFT_SUPPLYORDER,0);
     GET_NSUPPLY_NUM_MADE(ch) = 0;
     update_supply_order_project(ch);
 
@@ -11670,6 +11690,7 @@ void start_supply_order(struct char_data *ch)
     }
 
     GET_CRAFT(ch).craft_duration = NSUPPLY_ORDER_DURATION;
+    epic_destiny_work_begin(ch,0,DESTINY_CRAFTING,SCMD_NEWCRAFT_SUPPLYORDER,NSUPPLY_ORDER_DURATION);
     send_to_char(ch, "You begin working on your supply order for %s %s.\r\n",
                  AN(crafting_recipes[GET_CRAFT(ch).crafting_recipe]
                         .variant_descriptions[GET_CRAFT(ch).craft_variant]),
@@ -13740,6 +13761,7 @@ bool begin_golem_craft(struct char_data *ch)
   seconds = CREATE_BASE_TIME + (GET_CRAFT(ch).golem_size * 60);
 
   GET_CRAFT(ch).crafting_method = SCMD_NEWCRAFT_GOLEM;
+  epic_destiny_work_begin(ch,0,DESTINY_CRAFTING,SCMD_NEWCRAFT_GOLEM,seconds);
   GET_CRAFT(ch).craft_duration = seconds;
   GET_CRAFT(ch).dc = get_golem_base_dc(GET_CRAFT(ch).golem_type, GET_CRAFT(ch).golem_size);
   GET_CRAFT(ch).skill_type = ABILITY_ARCANA; // Use Arcana skill for golem crafting
@@ -14174,6 +14196,7 @@ void craft_golem_complete(struct char_data *ch)
   }
 
   reset_current_golem_craft(ch);
+  if (golem) epic_destiny_work_complete(ch,0,SCMD_NEWCRAFT_GOLEM);
 }
 
 // Check if player can recall their golem based on cooldown
@@ -15256,6 +15279,16 @@ void newcraft_golem(struct char_data *ch, const char *argument)
       return;
     }
 
+    if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL) || MOB_FLAGGED(victim, MOB_NOKILL) ||
+        !is_mission_mob(ch, victim) || !ok_damage_shopkeeper(ch, victim))
+    {
+      send_to_char(ch, "Your golem cannot attack that target here.\r\n");
+      return;
+    }
+    if ((!IS_NPC(victim) || (victim->master && !IS_NPC(victim->master))) &&
+        !pvp_ok(ch, victim, TRUE))
+      return;
+
     for (i = 0; i < NUM_OF_DIRS; i++)
     {
       if (is_abbrev(dirs[i], dir_arg))
@@ -15298,7 +15331,7 @@ void newcraft_golem(struct char_data *ch, const char *argument)
     slam_damage = dice(MAX(2, GET_LEVEL(golem) / 10), 6) + MAX(0, GET_STR_BONUS(golem));
     act("You command $N to release a siege-frame slam!", FALSE, ch, 0, golem, TO_CHAR);
     act("$n's golem crashes forward in a wave of force!", FALSE, ch, 0, 0, TO_ROOM);
-    damage(golem, victim, slam_damage, TYPE_UNDEFINED, DAM_FORCE, FALSE);
+    epic_destiny_hostile_packet(golem, victim, slam_damage, TYPE_UNDEFINED, DAM_FORCE, FALSE);
 
     if (victim && GET_POS(victim) > POS_DEAD && GET_SIZE(victim) < GET_SIZE(golem) &&
         !MOB_FLAGGED(victim, MOB_NOBASH) && GET_PUSHED_TIMER(victim) <= 0 &&

@@ -6,6 +6,7 @@
  *                                                                         *
  ***************************************************************************/
 
+#include "epic_destiny_runtime.h"
 #include "conf.h"
 #include "sysdep.h"
 #include "structs.h"
@@ -2449,6 +2450,7 @@ int attempt_wilderness_harvest(struct char_data *ch, int resource_type)
 
   if (added > 0)
   {
+      epic_destiny_harvest_instant(ch,added);
     const char *material_name = get_full_material_name(category, subtype, quality);
     send_to_char(ch, "You successfully harvest %d units of %s.\r\n", added, material_name);
 

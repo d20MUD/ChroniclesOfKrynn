@@ -1,4 +1,5 @@
 #include "conf.h"
+#include "epic_destiny_runtime.h"
 #include "sysdep.h"
 #include "structs.h"
 #include "utils.h"
@@ -394,6 +395,7 @@ bool clan_delivery_recover(struct char_data *ch)
     if (r != CLAN_REPO_OK)
       goto blocked;
   }
+  if (committed && !epic_destiny_clan_receipt(ch,receipt)) goto blocked;
   /* File acknowledgements precede releasing SQL's per-character hold. */
   if (committed && terminal != 2)
   {
@@ -624,6 +626,7 @@ ACMDU(do_clandeliveries)
     else
       r = clan_delivery_accept(connection->conn, &catalog.entries[i], uid, report.clan.uid,
                                GET_IDNUM(ch), ch->desc->account->id, now);
+    if (r==CLAN_REPO_OK) epic_destiny_contract_begin(connection->conn,ch,uid,DESTINY_LOGISTICS,now);
   }
   else if (!strcmp(command, "abandon"))
     r = clan_delivery_abandon(connection->conn, GET_IDNUM(ch), now);

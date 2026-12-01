@@ -12,6 +12,7 @@
 #define __CLASS_C__
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
 #include "sysdep.h"
 #include "structs.h"
 #include "utils.h"
@@ -3293,12 +3294,14 @@ void init_start_char(struct char_data *ch)
   CLASS_LEVEL(ch, GET_CLASS(ch)) = 1;
   GET_EXP(ch) = 1;
 
-  /* reset title */
-  if (GET_NAME(ch) && *GET_NAME(ch))
-    set_title(ch, GET_NAME(ch));
-  else
-    set_title(ch, NULL);
-  set_imm_title(ch, "Staff");
+  /* A reset or respec must preserve a title the player already chose. */
+  if (!GET_TITLE(ch))
+  {
+    if (GET_NAME(ch) && *GET_NAME(ch))
+      set_title(ch, GET_NAME(ch));
+    else
+      set_title(ch, NULL);
+  }
 
 
   /* reset stats */
@@ -3311,9 +3314,14 @@ void init_start_char(struct char_data *ch)
   GET_REAL_MAX_MOVE(ch) = 820;
   GET_PRACTICES(ch) = 0;
   GET_TRAINS(ch) = 0;
-  GET_BOOSTS(ch) = 0;
+  /* A full character respec clears applied ability scores; refund the two
+   * one-time legacy conversion boosts along with normal level progression. */
+  GET_BOOSTS(ch) = ch->player_specials->saved.legacy_undead_boost_version ? 2 : 0;
   GET_FEAT_POINTS(ch) = 0;
   GET_EPIC_FEAT_POINTS(ch) = 0;
+  epic_destiny_effects_cancel(ch);
+  ch->player_specials->saved.destiny_feats_spent = 0; /* Cleared feats refund destiny entitlement. */
+  memset(ch->player_specials->saved.destiny_feat_picks,0,sizeof(ch->player_specials->saved.destiny_feat_picks));
 
   for (i = 0; i < NUM_CLASSES; i++)
   {
@@ -11212,7 +11220,8 @@ void bloodline_cast_arcana(struct char_data *ch, int spellnum, struct char_data 
 
 int bloodline_modify_damage(struct char_data *victim, int dam, int w_type, int dam_type)
 {
-  if (dam > 0 && bloodline_affect_bonus(victim, AFFECT_ELEMENTAL_VULNERABILITY) == dam_type)
+  if (dam > 0 && affected_by_spell(victim, AFFECT_ELEMENTAL_VULNERABILITY) &&
+      bloodline_affect_bonus(victim, AFFECT_ELEMENTAL_VULNERABILITY) == dam_type)
     dam += dam / 2;
   if (dam > 0 && HAS_FEAT(victim, FEAT_STORM_LORD) &&
       (dam_type == DAM_ELECTRIC || dam_type == DAM_SOUND) &&

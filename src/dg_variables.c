@@ -12,6 +12,7 @@
 #include "structs.h"
 #include "dg_scripts.h"
 #include "utils.h"
+#include "epic_destiny_effects.h"
 #include "comm.h"
 #include "interpreter.h"
 #include "handler.h"
@@ -740,10 +741,11 @@ void find_replacement(void *go, struct script_data *sc, trig_data *trig, int typ
 
         else if (!str_cmp(field, "align"))
         {
-          if (subfield && *subfield)
+          if (subfield && *subfield && IS_NPC(c))
           {
             int addition = atoi(subfield);
             GET_ALIGNMENT(c) = MAX(-1000, MIN(addition, 1000));
+            epic_destiny_alignment_refresh(c);
           }
           snprintf(str, slen, "%d", GET_ALIGNMENT(c));
         }
@@ -1715,13 +1717,8 @@ void find_replacement(void *go, struct script_data *sc, trig_data *trig, int typ
         }
         else if (!str_cmp(field, "title"))
         {
-          if (!IS_NPC(c) && subfield && *subfield && valid_dg_target(c, DG_ALLOW_STAFFS))
-          {
-            if (GET_TITLE(c))
-              free(GET_TITLE(c));
-            GET_TITLE(c) = strdup(subfield);
-          }
-          snprintf(str, slen, "%s", IS_NPC(c) ? "" : GET_TITLE(c));
+          /* Player titles are changed through the title command, not scripts. */
+          snprintf(str, slen, "%s", IS_NPC(c) || !GET_TITLE(c) ? "" : GET_TITLE(c));
         }
         break;
       case 'v':

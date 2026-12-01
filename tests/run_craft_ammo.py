@@ -491,6 +491,6 @@ with tempfile.TemporaryDirectory(prefix='craft-ammo-') as tmp:
     for sig in ['int thrown_weapon_type(struct obj_data *obj)', 'struct obj_data *make_thrown_weapon_profile(struct obj_data *source, struct obj_data *profile)']:
         a=throwing.index(sig+'\n{');thrown_functions+=throwing[a:throwing.index('\n}',a)+2]+'\n'
     p.write_text(headers+'\n'+defines+stubs+names+chop+native+thrown_functions+function('int get_level_adjustment_by_enhancement_bonus(int bonus_amt)')+function('int craft_motes_required(int location, int modifier, int bonus_type, int enhancement)')+'\n'+function('static bool create_craft_skill_check_with_roll(struct char_data *ch, struct obj_data *obj, int skill, char *method,\n                              int exp, int dc, int *natural_roll)')+'\n'+code+loader+bulk_persistence+checks)
-    subprocess.run([os.environ.get('CC','cc'),'-fsanitize=address','-g','-std=gnu99','-I'+str(root/'src'),str(p),'-o',str(binary)],check=True)
+    subprocess.run([os.environ.get('CC','cc'),'-fsanitize=address','-g','-include',str(root/'tests/epic_destiny_disabled_stubs.h'),'-std=gnu99','-I'+str(root/'src'),str(p),'-o',str(binary)],check=True)
     subprocess.run([str(binary)],check=True)
 print('Ammo crafting: recipes, bounds, elemental costs, enhancement, and material quality and finite template sanitization, guards, and success/failure resource consumption passed.')
