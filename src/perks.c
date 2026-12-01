@@ -1459,7 +1459,8 @@ void define_inquisitor_perks(void)
   perk = &perk_list[PERK_INQUISITOR_SPELL_FOCUS_DIVINATION];
   perk->id = PERK_INQUISITOR_SPELL_FOCUS_DIVINATION;
   perk->name = strdup("Spell Focus: Divination");
-  perk->description = strdup("Your divination spells pierce through deception.");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration per rank for divination spells. "
+                              "Rank 2 also grants one extra divination spell slot per level.");
   perk->associated_class = CLASS_INQUISITOR;
   perk->perk_category = PERK_CATEGORY_JUDGMENT_SPELLCASTING;
   perk->cost = 1;
@@ -3029,7 +3030,7 @@ void define_summoner_perks(void)
   perk = &perk_list[PERK_SUMMONER_SPELL_FOCUS_CONJURATION_1];
   perk->id = PERK_SUMMONER_SPELL_FOCUS_CONJURATION_1;
   perk->name = strdup("Spell Focus: Conjuration I");
-  perk->description = strdup("Master the arcane principles of conjuration magic.");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to conjuration spells per rank.");
   perk->associated_class = CLASS_SUMMONER;
   perk->perk_category = PERK_CATEGORY_ARCANE_CHANNELER;
   perk->cost = 1;
@@ -3039,7 +3040,7 @@ void define_summoner_perks(void)
   perk->effect_type = PERK_EFFECT_SPELL_DC;
   perk->effect_value = 1; /* +1 DC per rank */
   perk->effect_modifier = 0;
-  perk->special_description = strdup("Increase conjuration spell DCs by +1 per rank.");
+  perk->special_description = strdup("Increase conjuration spell DCs by +1, potency by 2%, and duration by 5% per rank.");
   perk->toggleable = false;
 
   perk = &perk_list[PERK_SUMMONER_CHARISMA_ENHANCEMENT_1];
@@ -3096,7 +3097,8 @@ void define_summoner_perks(void)
   perk = &perk_list[PERK_SUMMONER_SPELL_FOCUS_CONJURATION_2];
   perk->id = PERK_SUMMONER_SPELL_FOCUS_CONJURATION_2;
   perk->name = strdup("Spell Focus: Conjuration II");
-  perk->description = strdup("Further master the arcane principles of conjuration magic.");
+  perk->description = strdup("Further increase conjuration spell DC by +1, potency by 2%, and "
+                              "duration by 5% per rank.");
   perk->associated_class = CLASS_SUMMONER;
   perk->perk_category = PERK_CATEGORY_ARCANE_CHANNELER;
   perk->cost = 2;
@@ -3106,7 +3108,7 @@ void define_summoner_perks(void)
   perk->effect_type = PERK_EFFECT_SPELL_DC;
   perk->effect_value = 1; /* +1 DC per rank */
   perk->effect_modifier = 0;
-  perk->special_description = strdup("Further increase conjuration spell DCs by +1 per rank.");
+  perk->special_description = strdup("Further increase conjuration spell DCs by +1, potency by 2%, and duration by 5% per rank.");
   perk->toggleable = false;
 
   perk = &perk_list[PERK_SUMMONER_SPELL_FOCUS_ABJURATION];
@@ -3122,7 +3124,7 @@ void define_summoner_perks(void)
   perk->effect_type = PERK_EFFECT_SPECIAL;
   perk->effect_value = 2;    /* +2 DC */
   perk->effect_modifier = 1; /* +1 caster level */
-  perk->special_description = strdup("Increase abjuration spell DCs by +2 and caster level by +1.");
+  perk->special_description = strdup("Increase abjuration spell DCs by +2, caster level by +1, potency by 2%, and duration by 5%.");
   perk->toggleable = false;
 
   perk = &perk_list[PERK_SUMMONER_CHARISMA_ENHANCEMENT_2];
@@ -3195,7 +3197,7 @@ void define_summoner_perks(void)
   perk = &perk_list[PERK_SUMMONER_SPELL_FOCUS_CONJURATION_3];
   perk->id = PERK_SUMMONER_SPELL_FOCUS_CONJURATION_3;
   perk->name = strdup("Spell Focus: Conjuration III");
-  perk->description = strdup("Your conjuration spells are nearly impossible to resist.");
+  perk->description = strdup("+2 conjuration spell DC, +2% potency, and +5% duration.");
   perk->associated_class = CLASS_SUMMONER;
   perk->perk_category = PERK_CATEGORY_ARCANE_CHANNELER;
   perk->cost = 3;
@@ -3205,7 +3207,7 @@ void define_summoner_perks(void)
   perk->effect_type = PERK_EFFECT_SPELL_DC;
   perk->effect_value = 2; /* +2 DC to conjuration */
   perk->effect_modifier = CONJURATION;
-  perk->special_description = strdup("Adds +2 DC to all conjuration spells.");
+  perk->special_description = strdup("Adds +2 DC to conjuration spells, plus 2% potency and 5% duration.");
   perk->toggleable = false;
 
   perk = &perk_list[PERK_SUMMONER_SPELL_FOCUS_TRANSMUTATION];
@@ -3222,7 +3224,7 @@ void define_summoner_perks(void)
   perk->effect_value = 3; /* +3 DC */
   perk->effect_modifier = TRANSMUTATION;
   perk->special_description =
-      strdup("+3 DC to transmutation spells, +1 caster level for transmutation.");
+      strdup("+3 DC and +1 caster level for transmutation spells, plus 2% potency and 5% duration.");
   perk->toggleable = false;
 
   perk = &perk_list[PERK_SUMMONER_ARCANE_SUPREMACY];
@@ -8078,7 +8080,7 @@ static void define_wizard_controller_perks(void)
   perk = &perk_list[PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_1];
   perk->id = PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_1;
   perk->name = strdup("Spell Focus (Enchantment) I");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_WIZARD;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 1;
@@ -8092,7 +8094,7 @@ static void define_wizard_controller_perks(void)
   perk = &perk_list[PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_2];
   perk->id = PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_2;
   perk->name = strdup("Spell Focus (Enchantment) II");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_WIZARD;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 1;
@@ -8106,7 +8108,7 @@ static void define_wizard_controller_perks(void)
   perk = &perk_list[PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_3];
   perk->id = PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_3;
   perk->name = strdup("Spell Focus (Enchantment) III");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_WIZARD;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 1;
@@ -8120,7 +8122,7 @@ static void define_wizard_controller_perks(void)
   perk = &perk_list[PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_4];
   perk->id = PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_4;
   perk->name = strdup("Spell Focus (Enchantment) IV");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_WIZARD;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 2;
@@ -8134,7 +8136,7 @@ static void define_wizard_controller_perks(void)
   perk = &perk_list[PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_5];
   perk->id = PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_5;
   perk->name = strdup("Spell Focus (Enchantment) V");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_WIZARD;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 2;
@@ -8165,7 +8167,7 @@ static void define_wizard_controller_perks(void)
   perk = &perk_list[PERK_WIZARD_GREATER_SPELL_FOCUS_ENCHANTMENT_1];
   perk->id = PERK_WIZARD_GREATER_SPELL_FOCUS_ENCHANTMENT_1;
   perk->name = strdup("Greater Spell Focus (Enchantment) I");
-  perk->description = strdup("+2 DC to enchantment spells per rank");
+  perk->description = strdup("+2 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_WIZARD;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 2;
@@ -8179,7 +8181,7 @@ static void define_wizard_controller_perks(void)
   perk = &perk_list[PERK_WIZARD_GREATER_SPELL_FOCUS_ENCHANTMENT_2];
   perk->id = PERK_WIZARD_GREATER_SPELL_FOCUS_ENCHANTMENT_2;
   perk->name = strdup("Greater Spell Focus (Enchantment) II");
-  perk->description = strdup("+2 DC to enchantment spells per rank");
+  perk->description = strdup("+2 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_WIZARD;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 2;
@@ -8193,7 +8195,7 @@ static void define_wizard_controller_perks(void)
   perk = &perk_list[PERK_WIZARD_GREATER_SPELL_FOCUS_ENCHANTMENT_3];
   perk->id = PERK_WIZARD_GREATER_SPELL_FOCUS_ENCHANTMENT_3;
   perk->name = strdup("Greater Spell Focus (Enchantment) III");
-  perk->description = strdup("+2 DC to enchantment spells per rank");
+  perk->description = strdup("+2 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_WIZARD;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 3;
@@ -9029,7 +9031,7 @@ static void define_sorcerer_controller_perks(void)
   perk = &perk_list[PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_1];
   perk->id = PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_1;
   perk->name = strdup("Spell Focus (Enchantment) I");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_SORCERER;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 1;
@@ -9043,7 +9045,7 @@ static void define_sorcerer_controller_perks(void)
   perk = &perk_list[PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_2];
   perk->id = PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_2;
   perk->name = strdup("Spell Focus (Enchantment) II");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_SORCERER;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 1;
@@ -9057,7 +9059,7 @@ static void define_sorcerer_controller_perks(void)
   perk = &perk_list[PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_3];
   perk->id = PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_3;
   perk->name = strdup("Spell Focus (Enchantment) III");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_SORCERER;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 1;
@@ -9071,7 +9073,7 @@ static void define_sorcerer_controller_perks(void)
   perk = &perk_list[PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_4];
   perk->id = PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_4;
   perk->name = strdup("Spell Focus (Enchantment) IV");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_SORCERER;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 2;
@@ -9085,7 +9087,7 @@ static void define_sorcerer_controller_perks(void)
   perk = &perk_list[PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_5];
   perk->id = PERK_SORCERER_SPELL_FOCUS_ENCHANTMENT_5;
   perk->name = strdup("Spell Focus (Enchantment) V");
-  perk->description = strdup("+1 DC to enchantment spells per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_SORCERER;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 2;
@@ -9116,7 +9118,7 @@ static void define_sorcerer_controller_perks(void)
   perk = &perk_list[PERK_SORCERER_GREATER_SPELL_FOCUS_ENCHANTMENT_1];
   perk->id = PERK_SORCERER_GREATER_SPELL_FOCUS_ENCHANTMENT_1;
   perk->name = strdup("Greater Spell Focus (Enchantment) I");
-  perk->description = strdup("+2 DC to enchantment spells per rank");
+  perk->description = strdup("+2 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_SORCERER;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 2;
@@ -9130,7 +9132,7 @@ static void define_sorcerer_controller_perks(void)
   perk = &perk_list[PERK_SORCERER_GREATER_SPELL_FOCUS_ENCHANTMENT_2];
   perk->id = PERK_SORCERER_GREATER_SPELL_FOCUS_ENCHANTMENT_2;
   perk->name = strdup("Greater Spell Focus (Enchantment) II");
-  perk->description = strdup("+2 DC to enchantment spells per rank");
+  perk->description = strdup("+2 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_SORCERER;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 2;
@@ -9144,7 +9146,7 @@ static void define_sorcerer_controller_perks(void)
   perk = &perk_list[PERK_SORCERER_GREATER_SPELL_FOCUS_ENCHANTMENT_3];
   perk->id = PERK_SORCERER_GREATER_SPELL_FOCUS_ENCHANTMENT_3;
   perk->name = strdup("Greater Spell Focus (Enchantment) III");
-  perk->description = strdup("+2 DC to enchantment spells per rank");
+  perk->description = strdup("+2 DC, +2% potency, and +5% duration to enchantment spells per rank");
   perk->associated_class = CLASS_SORCERER;
   perk->perk_category = PERK_CATEGORY_CONTROLLER;
   perk->cost = 3;
@@ -12367,7 +12369,7 @@ void define_ranger_perks(void)
   perk = &perk_list[PERK_RANGER_SPELL_FOCUS_CONJURATION_I];
   perk->id = PERK_RANGER_SPELL_FOCUS_CONJURATION_I;
   perk->name = strdup("Spell Focus: Conjuration I");
-  perk->description = strdup("+1 DC to conjuration spells (includes summon spells) per rank");
+  perk->description = strdup("+1 DC, +2% potency, and +5% duration to conjuration spells per rank");
   perk->associated_class = CLASS_RANGER;
   perk->perk_category = PERK_CATEGORY_BEAST_MASTER;
   perk->cost = 1;
@@ -12377,7 +12379,8 @@ void define_ranger_perks(void)
   perk->effect_type = PERK_EFFECT_SPECIAL;
   perk->effect_value = 1; /* +1 DC per rank */
   perk->effect_modifier = 0;
-  perk->special_description = strdup("Increases DC of conjuration spells including summons");
+  perk->special_description =
+      strdup("Increases conjuration spell DC, potency, and duration, including summons.");
 
   /*** BEAST MASTER TREE - TIER II ***/
 

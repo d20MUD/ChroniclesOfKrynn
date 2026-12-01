@@ -3691,26 +3691,29 @@ void assign_feats(void)
   feat_prereq_class_level(FEAT_FASTER_BOMB_PREPARATION, CLASS_ALCHEMIST, 1);
 
   feato(FEAT_SPELL_FOCUS, "spell focus", TRUE, TRUE, TRUE, FEAT_TYPE_SPELLCASTING,
-        "wizard only, +2 to all spell dcs for all spells in school/domain",
+        "+2 spell DC, +5% potency and +10% duration in the chosen school",
         "+2 to all spell dcs for all spells in school/domain.  Transmutation improves polymorph "
         "stats.  "
         "Conjuration increases summon creature spell stats. Necromancy increases undead follower "
-        "stats."
+        "stats. Each focus tier also grants +5% spell potency and +10% spell duration in the "
+        "chosen school."
         " This will not work on psionic powers or warlock abilities/spells.");
   feato(FEAT_GREATER_SPELL_FOCUS, "greater spell focus", TRUE, TRUE, TRUE, FEAT_TYPE_SPELLCASTING,
-        "wizard only, +2 to all spell dcs for all spells in school/domain",
+        "+2 spell DC, +5% potency and +10% duration in the chosen school",
         "+2 to all spell dcs for all spells in school/domain. Transmutation improves polymorph "
         "stats.  "
         "Conjuration increases summon creature spell stats. Necromancy increases undead follower "
-        "stats."
+        "stats. Each focus tier also grants +5% spell potency and +10% spell duration in the "
+        "chosen school."
         " This will not work on psionic powers or warlock abilities/spells.");
   feat_prereq_feat(FEAT_GREATER_SPELL_FOCUS, FEAT_SPELL_FOCUS, 1);
   feato(FEAT_EPIC_SPELL_FOCUS, "epic spell focus", TRUE, TRUE, TRUE, FEAT_TYPE_SPELLCASTING,
-        "wizard only, +3 to all spell dcs for all spells in school/domain",
+        "+3 spell DC, +5% potency and +10% duration in the chosen school",
         "+3 to all spell dcs for all spells in school/domain. Transmutation improves polymorph "
         "stats.  "
         "Conjuration increases summon creature spell stats. Necromancy increases undead follower "
-        "stats."
+        "stats. Each focus tier also grants +5% spell potency and +10% spell duration in the "
+        "chosen school."
         " This will not work on psionic powers or warlock abilities/spells.");
   feat_prereq_feat(FEAT_EPIC_SPELL_FOCUS, FEAT_GREATER_SPELL_FOCUS, 1);
 

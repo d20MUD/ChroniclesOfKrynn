@@ -275,6 +275,8 @@ bool is_valid_apply_location_and_circle(int apply, int circle);
 int get_bonus_spells_by_circle_and_class(struct char_data *ch, int ch_class, int circle);
 void increase_skill(struct char_data *ch, int skillnum);
 int get_spell_potency_bonus(struct char_data *ch);
+int get_spell_focus_potency_bonus(struct char_data *ch, int school);
+int get_spell_focus_duration_bonus(struct char_data *ch, int school);
 int get_spell_dc_bonus(struct char_data *ch);
 int get_spell_duration_bonus(struct char_data *ch);
 bool ok_call_mob_vnum(int mob_num);

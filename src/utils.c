@@ -33,6 +33,7 @@
 #include "race.h"
 #include "act.h"
 #include "spec_procs.h" // for compute_ability
+#include "perks.h"
 #include "mud_event.h"  // for purgemob event
 #include "feats.h"
 #include "spec_abilities.h"
@@ -12642,6 +12643,102 @@ int get_spell_potency_bonus(struct char_data *ch)
   }
 
   return potency_bonus + religion_blessing_value(ch, CHURCH_POTENCY);
+}
+
+/* School focus improves the strength and persistence of spells in that school.
+ * Feat focus tiers grant +5% potency and +10% duration each. School-specific
+ * perk ranks grant +2% potency and +5% duration each. These are applied at the
+ * spell-effect stage, so they do not alter spell DCs or casting level caps. */
+static int spell_focus_ranks_for_school(struct char_data *ch, int school)
+{
+  int ranks = 0;
+
+  if (!ch || IS_NPC(ch))
+    return 0;
+
+  if (HAS_FEAT(ch, FEAT_SPELL_FOCUS) &&
+      HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_SPELL_FOCUS), school))
+    ranks++;
+  if (HAS_FEAT(ch, FEAT_GREATER_SPELL_FOCUS) &&
+      HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_GREATER_SPELL_FOCUS), school))
+    ranks++;
+  if (HAS_FEAT(ch, FEAT_EPIC_SPELL_FOCUS) &&
+      HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_EPIC_SPELL_FOCUS), school))
+    ranks++;
+
+  switch (school)
+  {
+  case ENCHANTMENT:
+    ranks += get_arcane_perk_ranks(ch, PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_1);
+    ranks += get_arcane_perk_ranks(ch, PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_2);
+    ranks += get_arcane_perk_ranks(ch, PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_3);
+    ranks += get_arcane_perk_ranks(ch, PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_4);
+    ranks += get_arcane_perk_ranks(ch, PERK_WIZARD_SPELL_FOCUS_ENCHANTMENT_5);
+    ranks += get_arcane_perk_ranks(ch, PERK_WIZARD_GREATER_SPELL_FOCUS_ENCHANTMENT_1);
+    ranks += get_arcane_perk_ranks(ch, PERK_WIZARD_GREATER_SPELL_FOCUS_ENCHANTMENT_2);
+    ranks += get_arcane_perk_ranks(ch, PERK_WIZARD_GREATER_SPELL_FOCUS_ENCHANTMENT_3);
+    break;
+  case CONJURATION:
+    ranks += get_perk_rank(ch, PERK_SUMMONER_SPELL_FOCUS_CONJURATION_1, CLASS_SUMMONER);
+    ranks += get_perk_rank(ch, PERK_SUMMONER_SPELL_FOCUS_CONJURATION_2, CLASS_SUMMONER);
+    ranks += get_perk_rank(ch, PERK_SUMMONER_SPELL_FOCUS_CONJURATION_3, CLASS_SUMMONER);
+    ranks += get_total_perk_ranks(ch, PERK_RANGER_SPELL_FOCUS_CONJURATION_I);
+    break;
+  case ABJURATION:
+    ranks += get_perk_rank(ch, PERK_SUMMONER_SPELL_FOCUS_ABJURATION, CLASS_SUMMONER);
+    break;
+  case TRANSMUTATION:
+    ranks += get_perk_rank(ch, PERK_SUMMONER_SPELL_FOCUS_TRANSMUTATION, CLASS_SUMMONER);
+    break;
+  case DIVINATION:
+    ranks += get_perk_rank(ch, PERK_INQUISITOR_SPELL_FOCUS_DIVINATION, CLASS_INQUISITOR);
+    break;
+  }
+
+  return ranks;
+}
+
+int get_spell_focus_potency_bonus(struct char_data *ch, int school)
+{
+  int feat_ranks = 0, perk_ranks = 0;
+
+  if (!ch || IS_NPC(ch))
+    return 0;
+
+  /* Count selected feat tiers separately from school-specific perk ranks. */
+  if (HAS_FEAT(ch, FEAT_SPELL_FOCUS) &&
+      HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_SPELL_FOCUS), school))
+    feat_ranks++;
+  if (HAS_FEAT(ch, FEAT_GREATER_SPELL_FOCUS) &&
+      HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_GREATER_SPELL_FOCUS), school))
+    feat_ranks++;
+  if (HAS_FEAT(ch, FEAT_EPIC_SPELL_FOCUS) &&
+      HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_EPIC_SPELL_FOCUS), school))
+    feat_ranks++;
+  perk_ranks = spell_focus_ranks_for_school(ch, school) - feat_ranks;
+
+  return (feat_ranks * 5) + (perk_ranks * 2);
+}
+
+int get_spell_focus_duration_bonus(struct char_data *ch, int school)
+{
+  int feat_ranks = 0, perk_ranks = 0;
+
+  if (!ch || IS_NPC(ch))
+    return 0;
+
+  if (HAS_FEAT(ch, FEAT_SPELL_FOCUS) &&
+      HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_SPELL_FOCUS), school))
+    feat_ranks++;
+  if (HAS_FEAT(ch, FEAT_GREATER_SPELL_FOCUS) &&
+      HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_GREATER_SPELL_FOCUS), school))
+    feat_ranks++;
+  if (HAS_FEAT(ch, FEAT_EPIC_SPELL_FOCUS) &&
+      HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_EPIC_SPELL_FOCUS), school))
+    feat_ranks++;
+  perk_ranks = spell_focus_ranks_for_school(ch, school) - feat_ranks;
+
+  return (feat_ranks * 10) + (perk_ranks * 5);
 }
 
 int get_spell_dc_bonus(struct char_data *ch)

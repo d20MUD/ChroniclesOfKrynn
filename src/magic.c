@@ -4162,7 +4162,8 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
     send_to_char(victim, "[\tRSURPRISE SPELL\tn] ");
   }
 
-  dam = dam * get_spell_potency_bonus(ch) / 100;
+  dam = dam * (get_spell_potency_bonus(ch) +
+                get_spell_focus_potency_bonus(ch, spell_school)) / 100;
   dam = epic_destiny_cast_amount(ch,spellnum,dam,false);
   dam = epic_destiny_energy_amount(ch,spellnum,element,dam);
 
@@ -11151,7 +11152,8 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
     {
       if (af[i].duration > 0)
       {
-        int percent = get_spell_duration_bonus(ch);
+        int percent = get_spell_duration_bonus(ch) +
+                      get_spell_focus_duration_bonus(ch, spell_info[spellnum].schoolOfMagic);
         long long extended;
         if (casttype != CAST_SPELL)
           percent = MAX(100, percent - religion_blessing_value(ch, CHURCH_DURATION));
@@ -11159,7 +11161,15 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
         af[i].duration = extended > INT_MAX ? INT_MAX : extended < 1 ? 1 : (int)extended;
       }
       if (af[i].modifier > 0)
-        af[i].modifier = af[i].modifier * get_spell_potency_bonus(ch) / 100;
+        af[i].modifier = af[i].modifier *
+                         (get_spell_potency_bonus(ch) +
+                          get_spell_focus_potency_bonus(ch, spell_info[spellnum].schoolOfMagic)) /
+                         100;
+      else if (af[i].modifier < 0)
+        af[i].modifier = af[i].modifier *
+                         (100 + get_spell_focus_potency_bonus(
+                                    ch, spell_info[spellnum].schoolOfMagic)) /
+                         100;
     }
 
     if (!spell_info[spellnum].violent && ch && !IS_NPC(ch) &&
@@ -11230,6 +11240,18 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
         }
       }
     }
+  }
+
+  /* School focus applies to positive spell effects even when the spell is not
+   * eligible for ordinary duration extension. Preserve existing global potency
+   * behavior for those spells. */
+  for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+  {
+    if (af[i].modifier != 0 && !can_spell_be_extended(spellnum))
+      af[i].modifier = af[i].modifier *
+                       (100 + get_spell_focus_potency_bonus(
+                                  ch, spell_info[spellnum].schoolOfMagic)) /
+                       100;
   }
 
   /* send messages */
@@ -12814,27 +12836,27 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
 
   if (duration_uses_necromancy)
   {
-    if (HAS_FEAT(ch, FEAT_SPELL_FOCUS) &&
-        HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_SPELL_FOCUS), NECROMANCY))
-      duration_focus_bonus_pct += 20;
-    if (HAS_FEAT(ch, FEAT_GREATER_SPELL_FOCUS) &&
-        HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_GREATER_SPELL_FOCUS), NECROMANCY))
-      duration_focus_bonus_pct += 20;
-    if (HAS_FEAT(ch, FEAT_EPIC_SPELL_FOCUS) &&
-        HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_EPIC_SPELL_FOCUS), NECROMANCY))
-      duration_focus_bonus_pct += 20;
+    duration_focus_bonus_pct = get_spell_focus_duration_bonus(ch, NECROMANCY);
   }
   else if (duration_uses_conjuration)
   {
+    duration_focus_bonus_pct = get_spell_focus_duration_bonus(ch, CONJURATION);
+  }
+
+  /* Summon durations already received +20% per matching feat tier before the
+   * shared focus bonus was introduced. Retain that additional +10% per tier. */
+  if ((duration_uses_necromancy || duration_uses_conjuration))
+  {
+    int focus_school = duration_uses_necromancy ? NECROMANCY : CONJURATION;
     if (HAS_FEAT(ch, FEAT_SPELL_FOCUS) &&
-        HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_SPELL_FOCUS), CONJURATION))
-      duration_focus_bonus_pct += 20;
+        HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_SPELL_FOCUS), focus_school))
+      duration_focus_bonus_pct += 10;
     if (HAS_FEAT(ch, FEAT_GREATER_SPELL_FOCUS) &&
-        HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_GREATER_SPELL_FOCUS), CONJURATION))
-      duration_focus_bonus_pct += 20;
+        HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_GREATER_SPELL_FOCUS), focus_school))
+      duration_focus_bonus_pct += 10;
     if (HAS_FEAT(ch, FEAT_EPIC_SPELL_FOCUS) &&
-        HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_EPIC_SPELL_FOCUS), CONJURATION))
-      duration_focus_bonus_pct += 20;
+        HAS_SCHOOL_FEAT(ch, feat_to_sfeat(FEAT_EPIC_SPELL_FOCUS), focus_school))
+      duration_focus_bonus_pct += 10;
   }
 
   if (duration_focus_bonus_pct > 0)
@@ -13989,6 +14011,21 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
             TO_ROOM);
       }
     }
+
+    /* School focus also strengthens the summoned creature itself. */
+    if (duration_uses_necromancy || duration_uses_conjuration)
+    {
+      int school = duration_uses_necromancy ? NECROMANCY : CONJURATION;
+      int focus_potency = get_spell_focus_potency_bonus(ch, school);
+      if (focus_potency > 0)
+      {
+        int hp_bonus = MAX(1, GET_MAX_HIT(mob) * focus_potency / 100);
+        GET_MAX_HIT(mob) += hp_bonus;
+        GET_REAL_MAX_HIT(mob) += hp_bonus;
+        GET_HIT(mob) += hp_bonus;
+        GET_DAMROLL(mob) += MAX(1, GET_DAMROLL(mob) * focus_potency / 100);
+      }
+    }
   }
 
   /* raise dead type of spells */
@@ -14496,9 +14533,15 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
   if (to_char != NULL)
     act(to_char, TRUE, ch, 0, victim, TO_CHAR);
 
-  healing = healing * get_spell_potency_bonus(ch) / 100;
-  move = move * get_spell_potency_bonus(ch) / 100;
-  psp = psp * get_spell_potency_bonus(ch) / 100;
+  {
+    int spell_school = (spellnum > 0 && spellnum < NUM_SPELLS)
+                           ? spell_info[spellnum].schoolOfMagic
+                           : NOSCHOOL;
+    int potency = get_spell_potency_bonus(ch) + get_spell_focus_potency_bonus(ch, spell_school);
+    healing = healing * potency / 100;
+    move = move * potency / 100;
+    psp = psp * potency / 100;
+  }
 
   /* Apply Divine Healer perk bonuses */
   if (healing > 0 && !IS_NPC(ch))
