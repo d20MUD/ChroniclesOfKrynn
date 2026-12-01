@@ -1105,6 +1105,7 @@ int housing_command(struct char_data *ch, const char *argument)
     {
       char_from_room(ch);
       char_to_room(ch, nr);
+      act("$n arrives in the house.", FALSE, ch, 0, 0, TO_ROOM);
       housing_capture_location(ch);
       estate_save_player(ch);
       look_at_room(ch, 0);
@@ -1125,6 +1126,7 @@ int housing_command(struct char_data *ch, const char *argument)
     {
       char_from_room(ch);
       char_to_room(ch, nr);
+      act("$n arrives from the house.", FALSE, ch, 0, 0, TO_ROOM);
       housing_capture_location(ch);
       estate_save_player(ch);
       look_at_room(ch, 0);
