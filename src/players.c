@@ -6839,7 +6839,8 @@ static bool persist_char_pets_returning(struct char_data *ch, struct char_data *
 
     /* Get remaining timer from ePURGEMOB event if it exists */
     long purge_timer = 0;
-    struct mud_event_data *pMudEvent = char_has_mud_event(tch, ePURGEMOB);
+    struct mud_event_data *pMudEvent = tch->mob_specials.purchased_pet ? NULL :
+                                       char_has_mud_event(tch, ePURGEMOB);
     if (pMudEvent && pMudEvent->pEvent)
     {
       purge_timer = event_time(pMudEvent->pEvent);
@@ -7151,8 +7152,8 @@ static struct char_data *load_char_pets_filtered(struct char_data *ch, int reviv
     }
     
     /* Restore ePURGEMOB event if timer was saved */
-    long purge_timer = atol(row[16]);
-    if(mob->epic_summon_expiry>0) {
+    long purge_timer = mob->mob_specials.purchased_pet ? 0 : atol(row[16]);
+    if (!mob->mob_specials.purchased_pet && mob->epic_summon_expiry > 0) {
       int64_t remaining=mob->epic_summon_expiry-(int64_t)time(NULL);
       long expiry_pulses=remaining<=0 ? 1 : remaining>LONG_MAX/PASSES_PER_SEC ? LONG_MAX : (long)remaining*PASSES_PER_SEC;
       purge_timer=purge_timer>0 ? MIN(purge_timer,expiry_pulses) : expiry_pulses;
@@ -7169,7 +7170,7 @@ static struct char_data *load_char_pets_filtered(struct char_data *ch, int reviv
         SET_BIT_AR(MOB_FLAGS(mob), limit == 600 ? MOB_VAMP_SPWN : MOB_C_O_T_N);
       }
     }
-    if (purge_timer > 0)
+    if (!mob->mob_specials.purchased_pet && purge_timer > 0)
     {
       attach_mud_event(new_mud_event(ePURGEMOB, mob, NULL), purge_timer);
     }

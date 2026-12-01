@@ -117,10 +117,11 @@ struct index_data *mob_index;
 mob_rnum top_of_mobt;
 struct config_data config_info;
 struct char_data loaded;
-static int save_objects, loaded_objects, saved_players, deny_follower, deny_mobile, fail_gear, inventory_saves;
+static int save_objects, loaded_objects, saved_players, deny_follower, deny_mobile, fail_gear, inventory_saves, purge_event_attaches;
 static bool select_saved_pet_objects(const char *name, long int pet_idnum);
 static struct char_data *temporary_pet;
 static struct mud_event_data temporary_event;
+static struct event saved_purge_event;
 static char messages[32768];
 bool can_add_follower(struct char_data *ch,int vnum) { return !deny_follower; }
 int decrease_gold(struct char_data *ch,int amount) { GET_GOLD(ch)-=amount; return amount; }
@@ -144,9 +145,9 @@ char *mysql_escape_string_alloc(MYSQL *c,const char *s) {
 }
 bool valid_pet_name(char *s) { return s && *s; }
 struct mud_event_data *char_has_mud_event(struct char_data *ch,event_id id) { return ch==temporary_pet && id==ePURGEMOB ? &temporary_event : NULL; }
-long event_time(struct event *e) { return 0; }
-struct mud_event_data *new_mud_event(event_id id,void *p,const char *s) { return NULL; }
-void attach_mud_event(struct mud_event_data *e,long time) {}
+long event_time(struct event *e) { return 500; }
+struct mud_event_data *new_mud_event(event_id id,void *p,const char *s) { return id==ePURGEMOB ? &temporary_event : NULL; }
+void attach_mud_event(struct mud_event_data *e,long time) { if(e==&temporary_event && time>0) purge_event_attaches++; }
 bool pet_save_objs(struct char_data *pet,struct char_data *owner,long id);
 bool pet_load_objs(struct char_data *pet,struct char_data *owner,long id);
 bool isSummonMob(int vnum) { return FALSE; }
@@ -321,7 +322,13 @@ int main(int argc,char **argv) {
   assert(pet.mob_specials.pet_experience==1000 && GET_EXP(&owner)==12345);
   /* Saves keep base attack values, rather than persisting temporary buffs. */
   GET_HITROLL(&pet)=100; GET_DAMROLL(&pet)=100;
-  follower.next=NULL; save_char_pets(&owner); assert(save_objects>0);
+  follower.next=NULL;
+  temporary_pet=&pet; temporary_event.pEvent=&saved_purge_event;
+  save_char_pets(&owner); assert(save_objects>0);
+  sql("SELECT purge_mob_timer FROM pet_data WHERE owner_name='Trainer' AND pet_dead=0");
+  result=mysql_store_result(conn); row=mysql_fetch_row(result); assert(atoi(row[0])==0); mysql_free_result(result);
+  sql("UPDATE pet_data SET purge_mob_timer=500 WHERE owner_name='Trainer' AND pet_dead=0");
+  temporary_pet=NULL;
   owner.followers=NULL; deny_mobile=1; load_char_pets(&owner); deny_mobile=0;
   assert(owner.player_specials->pet_restore_failed && !owner.followers);
   assert(!save_char_pets_checked(&owner));
@@ -329,6 +336,7 @@ int main(int argc,char **argv) {
   result=mysql_store_result(conn); row=mysql_fetch_row(result); assert(atoi(row[0])==1); mysql_free_result(result);
   load_char_pets(&owner);
   assert(!owner.player_specials->pet_restore_failed);
+  assert(purge_event_attaches==0);
   assert(owner.followers && owner.followers->follower==&loaded);
   assert(loaded.mob_specials.purchased_pet && loaded.mob_specials.pet_experience==1000);
   assert(GET_LEVEL(&loaded)==4 && GET_HIT(&loaded)==20 && GET_REAL_MAX_HIT(&loaded)==80);
@@ -336,12 +344,20 @@ int main(int argc,char **argv) {
   assert(GET_HITROLL(&loaded)==4 && GET_DAMROLL(&loaded)==5);
   assert(loaded.mob_specials.damnodice==2 && loaded.mob_specials.damsizedice==6 && GET_EXP(&loaded)==0);
   GET_POS(&loaded)=POS_FIGHTING; FIGHTING(&loaded)=&victim;
-  award_purchased_pet_exp(&owner,&victim,INT_MAX);
-  assert(GET_LEVEL(&loaded)==5 && loaded.mob_specials.pet_experience==0);
-  award_purchased_pet_exp(&owner,&victim,1000); assert(loaded.mob_specials.pet_experience==0);
+  GET_LEVEL(&loaded)=5; loaded.mob_specials.pet_experience=0;
+  award_purchased_pet_exp(&owner,&victim,1000);
+  assert(GET_LEVEL(&loaded)==5 && loaded.mob_specials.pet_experience==1000);
+  GET_LEVEL(&owner)=6;
+  award_purchased_pet_exp(&owner,&victim,598998);
+  assert(GET_LEVEL(&loaded)==5 && loaded.mob_specials.pet_experience==599998);
+  award_purchased_pet_exp(&owner,&victim,2);
+  assert(GET_LEVEL(&loaded)==6 && loaded.mob_specials.pet_experience==0);
   GET_LEVEL(&owner)=40; GET_LEVEL(&loaded)=29;
-  award_purchased_pet_exp(&owner,&victim,INT_MAX);
+  loaded.mob_specials.pet_experience=0;
+  award_purchased_pet_exp(&owner,&victim,3000000);
   assert(GET_LEVEL(&loaded)==30 && loaded.mob_specials.pet_experience==0);
+  award_purchased_pet_exp(&owner,&victim,1000);
+  assert(GET_LEVEL(&loaded)==30 && loaded.mob_specials.pet_experience==1000);
   /* Worn gear and nested inventory survive death without a corpse. */
   struct obj_data *armor=calloc(1,sizeof(*armor)), *bag=calloc(1,sizeof(*bag)), *gem=calloc(1,sizeof(*gem));
   GET_GOLD(&loaded)=77;
@@ -387,7 +403,7 @@ int main(int argc,char **argv) {
   assert(GET_EQ(&loaded,WEAR_BODY) && GET_OBJ_VAL(GET_EQ(&loaded,WEAR_BODY),0)==101);
   assert(loaded.carrying && GET_OBJ_VAL(loaded.carrying,0)==202 && loaded.carrying->contains);
   assert(GET_OBJ_VAL(loaded.carrying->contains,0)==303);
-  assert(GET_REAL_AC(&loaded)==220 && GET_HITROLL(&loaded)==5 && GET_DAMROLL(&loaded)==6);
+  assert(GET_REAL_AC(&loaded)==220 && GET_HITROLL(&loaded)==6 && GET_DAMROLL(&loaded)==7);
   assert(loaded.mob_specials.damnodice==2 && loaded.mob_specials.damsizedice==6);
   GET_GOLD(&owner)=15000; purchased_pet_revival(&owner,id);
   assert(GET_GOLD(&owner)==15000 && saved_players==1);

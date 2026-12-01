@@ -4243,7 +4243,8 @@ void stop_follower(struct char_data *ch)
   REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_CHARM);
 
   /* for cleanup -zusuk */
-  if (IS_NPC(ch) && (MOB_FLAGGED(ch, MOB_C_ANIMAL) || MOB_FLAGGED(ch, MOB_C_FAMILIAR) ||
+  if (IS_NPC(ch) && !ch->mob_specials.purchased_pet &&
+      (MOB_FLAGGED(ch, MOB_C_ANIMAL) || MOB_FLAGGED(ch, MOB_C_FAMILIAR) ||
                      MOB_FLAGGED(ch, MOB_C_MOUNT) || MOB_FLAGGED(ch, MOB_ELEMENTAL) ||
                      MOB_FLAGGED(ch, MOB_ANIMATED_DEAD)))
     attach_mud_event(new_mud_event(ePURGEMOB, ch, NULL), (12 * PASSES_PER_SEC));

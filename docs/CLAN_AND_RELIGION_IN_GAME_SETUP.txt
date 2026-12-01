@@ -1,0 +1,94 @@
+CLAN AND RELIGION IN-GAME SETUP CHECKLIST
+========================================
+
+STATUS NOTE
+-----------
+In this checkout, the expanded clan progression features are still turned off
+in the clan policy, and the release checklist says they are not approved for
+production yet. The commands and zone content below will only work once the
+matching release is installed and those features are enabled. Basic clan
+membership and the religion system are separate from that rollout.
+
+CLAN SETUP
+----------
+
+- An implementor creates a clan while its leader is online:
+    clan create <leader> <clan name>
+
+- Set up the clan's ranks, rank names, and permissions with "clan edit". The
+  leader can later manage authorized settings there as well.
+
+- Players can find and join clans with:
+    clan list
+    clan info <clan>
+    clan apply <clan>
+
+- Officers handle applications and members with commands such as "clan enrol",
+  "clan promote", and "clan expel".
+
+- For the new progression activities, build or choose a public room and place
+  an NPC marked as a Quartermaster there. Add a normal zone reset so the NPC
+  returns after reboot. Players need to visit one for several activities and
+  services.
+
+- Check that the configured activity targets exist in the world. Gathering and
+  bounty contracts use specific resources and creatures; expeditions use
+  specific creature groups and areas. Custom or changed targets need review
+  before the feature is enabled.
+
+- Once the expanded system is enabled, players can use "clan progress",
+  "clan favor", "clan buffs", "clan contracts", "clan deliveries",
+  "clan expeditions", and "clan quartermaster". Help topics include the
+  detailed rules and limits.
+
+RELIGION AND TEMPLE SETUP
+-------------------------
+
+- Choose which faiths need temples and pick a public entrance room for each.
+
+- Build walkable access to the temple. If you add faith- or rank-gated rooms,
+  check that restrictions are on the correct directions and that there is
+  always an open way back out.
+
+- Create a priest mob with "medit"; set its deity and temple rank (1-8). Place
+  it at the registered entrance and add a normal zone reset. The priest needs
+  to be awake, visible, and out of combat for services.
+
+- Register the temple as staff with "religionadmin create", then set its
+  entrance, priest, hospitality option, and enabled status. Use
+  "religionadmin show" to check it.
+
+- If the temple will offer church tasks, author suitable standalone repeatable
+  quests in "qedit", then assign up to four with "religionadmin task".
+  Configure the board before players first open it for the week; offerings are
+  snapshotted weekly.
+
+- Optional: configure temple-rank chests with "religionadmin chest". The chest
+  appears automatically and does not need a zone reset. Published temple
+  appearances can also be prepared with "restringedit".
+
+- Players use "religion list", "religion info <deity>", and
+  "religion devote <deity>" to choose a faith; devotion requires confirmation.
+  Other player commands include "religion task", "religion hospitality",
+  "religion blessing", and "religion channel on|off". The "MOONS" help topic
+  explains lunar phases and their effects.
+
+OPTIONAL TEMPLE ZONE PACKAGE
+----------------------------
+
+- The staged zone 699 pilot provides two sample churches for Mishakal and
+  Gilean. Check its vnums and temple IDs, add its files to the world indexes,
+  and build a public walking connection from the live world.
+
+- The package is optional; temples can be built in other zones instead. Test
+  priest services, task turn-ins, faith/rank gates, and the route back out
+  before opening a temple to players.
+
+MORE DETAILED STAFF NOTES
+-------------------------
+
+- Religion Builder Setup:
+    docs/RELIGION_BUILDER_SETUP.txt
+
+- Phase 2 sample zone installation notes:
+    examples/religion_phase2/README.txt

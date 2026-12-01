@@ -54,9 +54,9 @@ int main(void) {
   pet.mob_specials.pet_experience = -100;
   group_tnl(&owner, &pet, text); assert(!strcmp(text, "500000 TNL"));
   GET_LEVEL(&pet) = 20;
-  group_tnl(&owner, &pet, text); assert(!strcmp(text, "Level cap"));
+  group_tnl(&owner, &pet, text); assert(!strcmp(text, "Level cap (XP banking)"));
   GET_LEVEL(&owner) = 35; GET_LEVEL(&pet) = 30;
-  group_tnl(&owner, &pet, text); assert(!strcmp(text, "Level cap"));
+  group_tnl(&owner, &pet, text); assert(!strcmp(text, "Level cap (XP banking)"));
   GET_LEVEL(&pet) = 4; pet.mob_specials.purchased_pet = false;
   SET_BIT_AR(MOB_FLAGS(&pet), MOB_C_ANIMAL);
   pet.mob_specials.pet_training_rank = 2; pet.mob_specials.pet_training_experience = 1200;

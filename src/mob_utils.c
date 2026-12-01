@@ -51,20 +51,25 @@ void award_purchased_pet_exp(struct char_data *owner, struct char_data *victim, 
   for (f = owner->followers; f; f = f->next)
   {
     struct char_data *pet = f->follower;
-    int gain, cost, max_progress = 0, level;
+    int gain, cost, current_exp;
     if (!IS_PET(pet) || pet->master != owner || !pet->mob_specials.purchased_pet ||
         IN_ROOM(pet) != IN_ROOM(owner) || GET_POS(pet) <= POS_STUNNED ||
-        FIGHTING(pet) != victim || GET_LEVEL(pet) < 1 || GET_LEVEL(pet) >= cap)
+        FIGHTING(pet) != victim || GET_LEVEL(pet) < 1)
       continue;
 
-    /* Bound the bank to the XP needed to reach the owner's level cap. */
-    for (level = GET_LEVEL(pet) + 1; level <= cap; level++)
-      max_progress += PET_PROGRESSION_XP_PER_STEP * level;
-    pet->mob_specials.pet_experience = MAX(0, MIN(max_progress, pet->mob_specials.pet_experience));
-    gain = MIN(reward, max_progress - pet->mob_specials.pet_experience);
+    /* XP keeps accumulating while a pet waits for its owner to gain levels.
+     * Advancement below remains limited to the owner's level and the pet cap. */
+    current_exp = MAX(0, pet->mob_specials.pet_experience);
+    gain = MIN(reward, INT_MAX - current_exp);
+    if (pet->mob_specials.pet_experience != current_exp)
+      changed = TRUE;
+    pet->mob_specials.pet_experience = current_exp;
     pet->mob_specials.pet_experience += gain;
-    changed = TRUE;
-    send_to_char(owner, "%s gains %d pet experience points.\r\n", GET_NAME(pet), gain);
+    if (gain > 0)
+    {
+      changed = TRUE;
+      send_to_char(owner, "%s gains %d pet experience points.\r\n", GET_NAME(pet), gain);
+    }
 
     while (GET_LEVEL(pet) < cap &&
            pet->mob_specials.pet_experience >= purchased_pet_level_cost(pet))
@@ -142,7 +147,7 @@ bool format_companion_tnl(struct char_data *owner, struct char_data *pet, char *
   if (pet->mob_specials.purchased_pet)
   {
     if (GET_LEVEL(pet) >= MIN(GET_LEVEL(owner), PURCHASED_PET_LEVEL_CAP))
-      snprintf(buf, size, "Level cap");
+      snprintf(buf, size, "Level cap (XP banking)");
     else
       snprintf(buf, size, "%d TNL",
                MAX(0, purchased_pet_level_cost(pet) - MAX(0, pet->mob_specials.pet_experience)));

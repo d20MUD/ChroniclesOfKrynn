@@ -7800,8 +7800,7 @@ ACMD(do_time)
     }
   }
 
-  send_to_char(ch, "The %d%s day of %s, Year %d.\r\n", day, suf, month_name[time_info.month],
-               time_info.year);
+  send_to_char(ch, "The %d%s day of %s.\r\n", day, suf, month_name[time_info.month]);
 }
 
 ACMD(do_weather)
@@ -11337,8 +11336,9 @@ ACMD(do_pets)
       {
         char tnl[64];
         if (format_companion_tnl(ch, pet, tnl, sizeof(tnl)))
-          send_to_char(ch, "%s: level %d, pet XP %d/%d, %s.\r\n", PERS(pet, ch), GET_LEVEL(pet),
-                       pet->mob_specials.pet_experience, purchased_pet_level_cost(pet), tnl);
+          send_to_char(ch, "%s: level %d, pet XP %d (next level: %d), %s.\r\n", PERS(pet, ch),
+                       GET_LEVEL(pet), pet->mob_specials.pet_experience,
+                       purchased_pet_level_cost(pet), tnl);
       }
     }
   }

@@ -239,6 +239,10 @@ EVENTFUNC(event_countdown)
     break;
 
   case ePURGEMOB:
+    /* Store-bought companions are persistent; a stale generic purge event
+     * must never turn into an expiry for one. */
+    if (ch->mob_specials.purchased_pet)
+      break;
     transfer_purged_mob_items_to_master(ch);
     send_to_char(ch, "You must return to your home plane!\r\n");
     act("With a sigh of relief $n fades out of this plane!", FALSE, ch, NULL, NULL, TO_ROOM);
