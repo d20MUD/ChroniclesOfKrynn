@@ -3238,6 +3238,25 @@ ACMD(do_tame)
   act("$n tames $N.", FALSE, ch, 0, vict, TO_NOTVICT);
 }
 
+/* Clear saved buff presets and stop any buff sequence that could refer to them. */
+static void clear_buff_presets(struct char_data *ch)
+{
+  int list, slot, field;
+
+  IS_BUFFING(ch) = false;
+  GET_BUFF_TIMER(ch) = 0;
+  GET_CURRENT_BUFF_SLOT(ch) = 0;
+  GET_BUFF_TARGET(ch) = NULL;
+  affect_from_char(ch, SPELL_MINOR_RAPID_BUFF);
+  affect_from_char(ch, SPELL_RAPID_BUFF);
+  affect_from_char(ch, SPELL_GREATER_RAPID_BUFF);
+
+  for (list = 0; list < MAX_BUFF_LISTS; list++)
+    for (slot = 0; slot < MAX_BUFFS; slot++)
+      for (field = 0; field < 3; field++)
+        GET_BUFF_IN_LIST(ch, list, slot, field) = 0;
+}
+
 /* the guts of the respec mechanic */
 void respec_engine(struct char_data *ch, int class, char *arg, bool silent)
 {
@@ -3245,6 +3264,8 @@ void respec_engine(struct char_data *ch, int class, char *arg, bool silent)
 
   /* in the clear! */
   int tempXP = GET_EXP(ch);
+
+  clear_buff_presets(ch);
 
   GET_CLASS(ch) = class;
   GET_PREMADE_BUILD_CLASS(ch) = CLASS_UNDEFINED;
@@ -3294,6 +3315,7 @@ void respec_engine(struct char_data *ch, int class, char *arg, bool silent)
   if (!silent)
   {
     send_to_char(ch, "\tMYou have respec'd!\tn\r\n");
+    send_to_char(ch, "Your saved buff lists have been cleared.\r\n");
     if (GET_PREMADE_BUILD_CLASS(ch) != CLASS_UNDEFINED)
       send_to_char(ch, "\tMYou have chosen a premade %s build\tn\r\n", class_list[class].name);
     send_to_char(ch, "\tDUse 'gain' and 'study' to regain your level(s)...\tn\r\n");
@@ -10682,6 +10704,7 @@ ACMDU(do_fiendishboon)
 #define NOBUFF_MSG \
   "buff add [1-10] <spell/power> [ability] - Add to a list (default: 1).\r\n" \
   "buff remove [1-10] <spell/power> - Remove from a list.\r\n" \
+  "buff clear [1-10|all]             - Clear a list (default: 1) or every list.\r\n" \
   "buff list [1-10]                - Show a list.\r\n" \
   "buff lists                      - Show all ten lists.\r\n" \
   "buff perform [1-10] [target]     - Begin buffing yourself or a target.\r\n" \
@@ -10717,6 +10740,51 @@ ACMD(do_buff)
     affect_from_char(ch, SPELL_MINOR_RAPID_BUFF);
     affect_from_char(ch, SPELL_RAPID_BUFF);
     affect_from_char(ch, SPELL_GREATER_RAPID_BUFF);
+    return;
+  }
+  if (is_abbrev(action, "clear"))
+  {
+    char list_arg[MAX_INPUT_LENGTH];
+    int first_list = 0, last_list = 0;
+
+    one_argument(text, list_arg, sizeof(list_arg));
+    if (*list_arg && !str_cmp(list_arg, "all"))
+    {
+      first_list = 0;
+      last_list = MAX_BUFF_LISTS - 1;
+    }
+    else if (*list_arg)
+    {
+      char *end;
+      long number = strtol(list_arg, &end, 10);
+      if (*end || number < 1 || number > MAX_BUFF_LISTS)
+      {
+        send_to_char(ch, "Usage: buff clear [1-%d|all]\r\n", MAX_BUFF_LISTS);
+        return;
+      }
+      first_list = last_list = (int)number - 1;
+    }
+
+    if (IS_BUFFING(ch) && GET_BUFF_LIST(ch) >= first_list && GET_BUFF_LIST(ch) <= last_list)
+    {
+      IS_BUFFING(ch) = false;
+      GET_BUFF_TIMER(ch) = 0;
+      GET_CURRENT_BUFF_SLOT(ch) = 0;
+      affect_from_char(ch, SPELL_MINOR_RAPID_BUFF);
+      affect_from_char(ch, SPELL_RAPID_BUFF);
+      affect_from_char(ch, SPELL_GREATER_RAPID_BUFF);
+    }
+    for (list = first_list; list <= last_list; list++)
+      for (i = 0; i < MAX_BUFFS; i++)
+        GET_BUFF_IN_LIST(ch, list, i, 0) =
+            GET_BUFF_IN_LIST(ch, list, i, 1) = GET_BUFF_IN_LIST(ch, list, i, 2) = 0;
+    if (GET_BUFF_TARGET(ch) && !IS_BUFFING(ch))
+      GET_BUFF_TARGET(ch) = NULL;
+    save_char(ch, 0);
+    if (first_list == 0 && last_list == MAX_BUFF_LISTS - 1)
+      send_to_char(ch, "All of your saved buff lists have been cleared.\r\n");
+    else
+      send_to_char(ch, "Buff list %d has been cleared.\r\n", first_list + 1);
     return;
   }
   if (is_abbrev(action, "target"))
