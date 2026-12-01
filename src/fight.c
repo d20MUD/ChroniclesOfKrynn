@@ -6623,12 +6623,23 @@ static int damage_handling_epic(struct char_data *ch, struct char_data *victim, 
   return dam;
 }
 
+/* Split only coins actually picked up from the corpse. */
+static void autosplit_corpse_coins(struct char_data *looter)
+{
+  long long before = GET_GOLD(looter), gained;
+  char amount[MEDIUM_STRING];
+  do_get(looter, "all.coin corpse", 0, 0);
+  gained = (long long)GET_GOLD(looter) - before;
+  if (gained <= 0) return;
+  snprintf(amount, sizeof(amount), "%d", (int)MIN(gained, INT_MAX));
+  do_split(looter, amount, 0, 0);
+}
+
 /* victim died at the hands of ch
  * this is called before die() to handle xp gain, corpse, memory and
  * a handful of other things */
 int dam_killed_vict(struct char_data *ch, struct char_data *victim)
 {
-  char local_buf[MEDIUM_STRING] = {'\0'};
   long local_gold = 0, happy_gold = 0;
   struct char_data *tmp_char = NULL, *tch = NULL;
   struct obj_data *corpse_obj;
@@ -6791,7 +6802,6 @@ int dam_killed_vict(struct char_data *ch, struct char_data *victim)
       increase_gold(victim, rewarded_gold - GET_GOLD(victim));
     }
     local_gold = GET_GOLD(victim);
-    snprintf(local_buf, sizeof(local_buf), "%ld", (long)local_gold);
   }
 
   /* corpse should be made here */
@@ -6809,8 +6819,7 @@ int dam_killed_vict(struct char_data *ch, struct char_data *victim)
       generic_find("corpse", FIND_OBJ_ROOM, ch, &tmp_char, &corpse_obj);
       if (corpse_obj)
       {
-        do_get(ch, "all.coin corpse", 0, 0);
-        do_split(ch, local_buf, 0, 0);
+        autosplit_corpse_coins(ch);
       }
     }
     else if (IS_NPC(ch) && GROUP(ch) && (local_gold > 0) && ch->master)
@@ -6820,15 +6829,13 @@ int dam_killed_vict(struct char_data *ch, struct char_data *victim)
       {
         if (!IS_NPC(ch->master) && PRF_FLAGGED(ch->master, PRF_AUTOSPLIT))
         {
-          do_get(ch->master, "all.coin corpse", 0, 0);
-          do_split(ch->master, local_buf, 0, 0);
+          autosplit_corpse_coins(ch->master);
         }
         else if (IS_NPC(ch->master) && ch->master->master &&
                  (IN_ROOM(ch->master) == IN_ROOM(ch->master->master)) &&
                  !IS_NPC(ch->master->master) && PRF_FLAGGED(ch->master->master, PRF_AUTOSPLIT))
         {
-          do_get(ch->master->master, "all.coin corpse", 0, 0);
-          do_split(ch->master->master, local_buf, 0, 0);
+          autosplit_corpse_coins(ch->master->master);
         }
       }
     }

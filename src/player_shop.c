@@ -205,6 +205,7 @@ void player_shop_show_room(struct char_data *ch)
   struct stall_room *room;
   MYSQL_RES *res;
   MYSQL_ROW row;
+  int available = 0;
   if (IS_NPC(ch) || !player_shop_init())
     return;
   for (room = stall_rooms; room && room->vnum != here(ch); room = room->next)
@@ -224,9 +225,11 @@ void player_shop_show_room(struct char_data *ch)
     else if (row[1])
       send_to_char(ch, "Stall #%s, %s, is closed pending rent renewal.\r\n", row[0], row[1]);
     else
-      send_to_char(ch, "Stall #%s is available to rent. [stall rent %s]\r\n", row[0], row[0]);
+      available++;
   }
   mysql_free_result(res);
+  if (available > 0)
+    send_to_char(ch, "There are stalls available to rent here. Use 'stall list' to see them.\r\n");
 }
 static void stock_list(struct char_data *ch, const char *verb, const char *text)
 {

@@ -6901,6 +6901,31 @@ static bool validate_copyover_environment()
   return TRUE;
 }
 
+static int exec_copyover(const char *path, const char *socket_arg, const char *port_arg)
+{
+  int exec_error;
+#if defined(CIRCLE_UNIX) && !defined(CIRCLE_MACINTOSH)
+  struct itimerval stopped = {0}, previous;
+
+  /* The virtual timer survives exec, but its signal handler does not. */
+  if (setitimer(ITIMER_VIRTUAL, &stopped, &previous) < 0)
+  {
+    exec_error = errno;
+    log("SYSERR: copyover: unable to suspend checkpoint timer: %s", strerror(exec_error));
+    return exec_error;
+  }
+#endif
+
+  execl(path, "circle", socket_arg, port_arg, (char *)NULL);
+  exec_error = errno;
+
+#if defined(CIRCLE_UNIX) && !defined(CIRCLE_MACINTOSH)
+  if (setitimer(ITIMER_VIRTUAL, &previous, NULL) < 0)
+    log("SYSERR: copyover: unable to restore checkpoint timer: %s", strerror(errno));
+#endif
+  return exec_error;
+}
+
 void perform_do_copyover()
 {
   FILE *fp;
@@ -6908,6 +6933,7 @@ void perform_do_copyover()
   char buf[100], buf2[100];
   char temp_file[256];
   int playing_count = 0, total_count = 0, saved_count = 0;
+  int exec_error;
 
   COPYOVER_DEBUG("perform_do_copyover() called - starting copyover process");
 
@@ -7130,7 +7156,7 @@ void perform_do_copyover()
       write_to_descriptor(
           d->descriptor,
           "[The game will pause for about 30 seconds while new code is being imported, \r\n"
-          "you will need to reform if you were grouped.  There is no need to disconnect, \r\n"
+          "your current group will be restored.  There is no need to disconnect, \r\n"
           "but if you get disconnected, you should be able to reconnect immediately or \r\n"
           "within a few minutes.  Your character is being saved automatically!]\r\n");
 
@@ -7194,24 +7220,29 @@ void perform_do_copyover()
 
       /* end special handling */
 
-      if (fprintf(fp, "%d %ld %s %s %s\n", d->descriptor, GET_PREF(och), GET_NAME(och), d->host,
-                  CopyoverGet(d)) < 0)
       {
-        log("SYSERR: Failed to write player data for %s", GET_NAME(och));
-        fclose(fp);
-        copyover_status = COPYOVER_FAILED;
-
-        /* Notify all players of failure */
-        for (d = descriptor_list; d; d = d->next)
+        const char *group_leader = GROUP(och) && GROUP_LEADER(GROUP(och))
+                                       ? GET_NAME(GROUP_LEADER(GROUP(och))) : "-";
+        int group_flags = GROUP(och) ? GROUP_FLAGS(GROUP(och)) : 0;
+        if (fprintf(fp, "%d %ld %s %s %s %s %d %d\n", d->descriptor, GET_PREF(och), GET_NAME(och),
+                    d->host, CopyoverGet(d), group_leader, group_flags, get_formation_row(och)) < 0)
         {
-          if (d->character && STATE(d) == CON_PLAYING)
+          log("SYSERR: Failed to write player data for %s", GET_NAME(och));
+          fclose(fp);
+          copyover_status = COPYOVER_FAILED;
+
+          /* Notify all players of failure */
+          for (d = descriptor_list; d; d = d->next)
           {
-            write_to_descriptor(d->descriptor, "\n\r*** COPYOVER FAILED: Unable to save player "
-                                               "data. Game continues normally. ***\n\r");
+            if (d->character && STATE(d) == CON_PLAYING)
+            {
+              write_to_descriptor(d->descriptor, "\n\r*** COPYOVER FAILED: Unable to save player "
+                                                 "data. Game continues normally. ***\n\r");
+            }
           }
+          copyover_status = COPYOVER_NONE;
+          return;
         }
-        copyover_status = COPYOVER_NONE;
-        return;
       }
       /* validate and save och */
       if (!VALID_ROOM_RNUM(IN_ROOM(och)))
@@ -7453,14 +7484,15 @@ void perform_do_copyover()
 
   /* Now execute the new binary */
   log_copyover_phase("EXECL", "Calling execl()");
-  execl(EXE_FILE, "circle", buf2, buf, (char *)NULL);
+  exec_error = exec_copyover(EXE_FILE, buf2, buf);
 
-  /* Failed - successful exec will not return */
+  /* A successful exec does not return. */
   copyover_status = COPYOVER_FAILED;
-  log_execl_failure(errno);
-  log_copyover_phase("FAILED", "execl() failed");
+  log_execl_failure(exec_error);
+  log_copyover_phase("FAILED", "could not execute replacement");
   close_copyover_diagnostics(0);
-  log("SYSERR: do_copyover: execl() failed - %s (errno %d)", strerror(errno), errno);
+  log("SYSERR: do_copyover: could not execute replacement - %s (errno %d)", strerror(exec_error),
+      exec_error);
   log("SYSERR: Attempted to execute: %s with args: circle %s %s", EXE_FILE, buf2, buf);
 
   /* Try to change back to lib directory for recovery attempt */

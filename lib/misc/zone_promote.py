@@ -131,7 +131,10 @@ def plan_zone(build, live, zone):
                 raise PromotionError(f'Missing world-file terminator: {build / relative}')
         index = Path(kind) / 'index'
         previous[index] = read_file(live / index)
-        # Validate saved source membership as well as target indexes.
+        # Validate the source index format, but derive this zone's membership
+        # from its saved file. OLC and manual file repairs can leave a valid
+        # zone file out of the shared index; promotion must still be able to
+        # repair the destination index for this zone.
         source[index] = read_file(build / index)
         source_present = source[relative] is not None
         # Some world trees retain a terminator-only optional file after its
@@ -143,9 +146,7 @@ def plan_zone(build, live, zone):
                              index_update(source[index], zone, kind, False, label='Build') == source[index][0])
         if empty_placeholder:
             source_present = False
-        source_updated = index_update(source[index], zone, kind, source_present, label='Build')
-        if source_updated != source[index][0]:
-            raise PromotionError(f'Build {kind}/index disagrees with {relative}; save/repair it first.')
+        index_update(source[index], zone, kind, source_present, label='Build')
         updated = index_update(previous[index], zone, kind, source_present)
         if empty_placeholder and updated == previous[index][0]:
             # Neither side loads this file; preserve any live orphan untouched.

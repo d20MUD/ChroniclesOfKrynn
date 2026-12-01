@@ -21,7 +21,9 @@ The game invokes Python directly with separate arguments, without a shell.
 
 All eight zone file types are included: `wld`, `mob`, `obj`, `zon`, `trg`,
 `shp`, `qst`, and `hlq`. Both a build `.zon` and `.wld` file are required. The
-source zone number, basic file terminators and index membership are checked.
+source zone number, basic file terminators and index format are checked. For
+the selected zone, the saved zone file determines index membership; promotion
+repairs that zone's entry in the live index even when the build index is stale.
 This is a file transfer, not a complete world syntax/dependency validator.
 
 The live result mirrors this zone's saved build file set. An optional file absent

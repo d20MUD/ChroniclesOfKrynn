@@ -7488,16 +7488,61 @@ void update_msdp_group(struct char_data *ch)
                  "%c%s%c%d"
                  "%c%s%c%d"
                  "%c%s%c%d"
-                 "%c%s%c%s"
-                 "%c",
+                 "%c%s%c%s",
                  (char)MSDP_VAL, (char)MSDP_TABLE_OPEN, (char)MSDP_VAR, "NAME", (char)MSDP_VAL,
                  PERS(k, ch), (char)MSDP_VAR, "LEVEL", (char)MSDP_VAL, GET_LEVEL(k), (char)MSDP_VAR,
                  "IS_LEADER", (char)MSDP_VAL, (GROUP_LEADER(GROUP(k)) == k ? 1 : 0), (char)MSDP_VAR,
                  "HEALTH", (char)MSDP_VAL, GET_HIT(k), (char)MSDP_VAR, "HEALTH_MAX", (char)MSDP_VAL,
                  GET_MAX_HIT(k), (char)MSDP_VAR, "MOVEMENT", (char)MSDP_VAL, GET_MOVE(k),
                  (char)MSDP_VAR, "MOVEMENT_MAX", (char)MSDP_VAL, GET_MAX_MOVE(k),
-                 (char)MSDP_VAR, "FORMATION", (char)MSDP_VAL, formation_row_name(get_formation_row(k)),
-                 (char)MSDP_TABLE_CLOSE);
+                 (char)MSDP_VAR, "FORMATION", (char)MSDP_VAL, formation_row_name(get_formation_row(k)));
+        if (!IS_NPC(k) && GET_LEVEL(k) < LVL_IMMORT)
+        {
+          size_t used = strlen(buf);
+          long int xp_max = MAX(0L, level_exp(k, GET_LEVEL(k) + 1) - level_exp(k, GET_LEVEL(k)));
+          long int xp_tnl = MAX(0L, level_exp(k, GET_LEVEL(k) + 1) - GET_EXP(k));
+          snprintf(buf + used, sizeof(buf) - used,
+                   "%c%s%c%ld%c%s%c%ld",
+                   (char)MSDP_VAR, "EXPERIENCE_TNL", (char)MSDP_VAL, xp_tnl,
+                   (char)MSDP_VAR, "EXPERIENCE_MAX", (char)MSDP_VAL, xp_max);
+        }
+        else if (IS_PET(k) && k->master && !IS_NPC(k->master))
+        {
+          char companion_tnl[64];
+          if (format_companion_tnl(k->master, k, companion_tnl, sizeof(companion_tnl)))
+          {
+            size_t used = strlen(buf);
+            if (k->mob_specials.purchased_pet)
+            {
+              int xp_max = purchased_pet_level_cost(k);
+              int capped = GET_LEVEL(k) >= MIN(GET_LEVEL(k->master), PURCHASED_PET_LEVEL_CAP);
+              int xp_tnl = capped ? 0 : MAX(0, xp_max - MAX(0, k->mob_specials.pet_experience));
+              if (capped)
+                xp_max = 0;
+              snprintf(buf + used, sizeof(buf) - used,
+                       "%c%s%c%d%c%s%c%d",
+                       (char)MSDP_VAR, "PET_XP_TNL", (char)MSDP_VAL, xp_tnl,
+                       (char)MSDP_VAR, "PET_XP_MAX", (char)MSDP_VAL, xp_max);
+            }
+            else
+            {
+              int rank = k->mob_specials.pet_training_rank;
+              int xp_max = rank >= PET_TRAINING_RANK_CAP ? 0 :
+                           PET_PROGRESSION_XP_PER_STEP * (rank + 1);
+              int xp_tnl = xp_max > 0 ? MAX(0, xp_max - MAX(0, k->mob_specials.pet_training_experience)) : 0;
+              snprintf(buf + used, sizeof(buf) - used,
+                       "%c%s%c%d%c%s%c%d%c%s%c%d%c%s%c%d",
+                       (char)MSDP_VAR, "TRAINING_XP_TNL", (char)MSDP_VAL, xp_tnl,
+                       (char)MSDP_VAR, "TRAINING_XP_MAX", (char)MSDP_VAL, xp_max,
+                       (char)MSDP_VAR, "TRAINING_RANK", (char)MSDP_VAL, rank,
+                       (char)MSDP_VAR, "TRAINING_RANK_MAX", (char)MSDP_VAL, PET_TRAINING_RANK_CAP);
+            }
+          }
+        }
+        {
+          size_t used = strlen(buf);
+          snprintf(buf + used, sizeof(buf) - used, "%c", (char)MSDP_TABLE_CLOSE);
+        }
         strlcat(msdp_buffer, buf, sizeof(msdp_buffer));
       }
     }

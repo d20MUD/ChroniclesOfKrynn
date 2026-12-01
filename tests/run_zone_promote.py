@@ -135,11 +135,15 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual((folder / manifest['files']['qst/7.qst']['backup']).read_bytes(),
                          self.before['qst/7.qst'][0])
 
-    def test_unindexed_nonempty_optional_file_still_fails_closed(self):
+    def test_unindexed_nonempty_optional_file_is_promoted_and_index_repaired(self):
         (self.build / 'qst/index').write_text('1.qst\n99.qst\n$\n')
-        with self.assertRaisesRegex(promoter.PromotionError, 'Build qst/index disagrees'):
-            self.run_promotion(dry_run=True)
-        self.assertEqual(self.snapshot(self.live), self.before)
+        (self.live / 'qst/index').write_text('1.qst\n99.qst\n$\n')
+        (self.build / 'qst/7.qst').write_text('#700\nnew quest content\n$~\n')
+        source_index = (self.build / 'qst/index').read_bytes()
+        self.run_promotion()
+        self.assertEqual((self.live / 'qst/7.qst').read_text(), '#700\nnew quest content\n$~\n')
+        self.assertEqual((self.live / 'qst/index').read_text(), '1.qst\n7.qst\n99.qst\n$\n')
+        self.assertEqual((self.build / 'qst/index').read_bytes(), source_index)
 
     def test_indexed_empty_optional_file_remains_indexed_and_is_promoted(self):
         (self.build / 'qst/7.qst').write_bytes(b'$~\n')

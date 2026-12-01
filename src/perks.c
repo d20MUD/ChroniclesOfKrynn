@@ -19782,9 +19782,10 @@ bool check_stage_advancement(struct char_data *ch, int *perk_points_awarded)
           perk_class_2 >= 0 && perk_class_2 < NUM_CLASSES)
       {
         ch->player_specials->saved.perk_points[perk_class_1] += 2;
-        send_to_char(ch, "\tGYou gain 2 perk point for your %s class! (Total: %d)\tn\r\n",
-                     class_names[perk_class_1],
-                     ch->player_specials->saved.perk_points[perk_class_1]);
+        send_to_char(ch,
+                     "\tGPerk stage %d/4 complete: you gained 2 %s perk points. Use 'perks list' "
+                     "to review perk trees and points, or 'perks buy <id>' to learn a perk.\tn\r\n",
+                     current_stage, class_names[perk_class_1]);
       }
       else
       {
@@ -19792,19 +19793,34 @@ bool check_stage_advancement(struct char_data *ch, int *perk_points_awarded)
         if (perk_class_1 >= 0 && perk_class_1 < NUM_CLASSES)
         {
           ch->player_specials->saved.perk_points[perk_class_1]++;
-          send_to_char(ch, "\tGYou gain 1 perk point for your %s class! (Total: %d)\tn\r\n",
-                       class_names[perk_class_1],
-                       ch->player_specials->saved.perk_points[perk_class_1]);
         }
 
         /* Award second perk point (may be to same class or different class) */
         if (perk_class_2 >= 0 && perk_class_2 < NUM_CLASSES)
         {
           ch->player_specials->saved.perk_points[perk_class_2]++;
-          send_to_char(ch, "\tGYou gain 1 perk point for your %s class! (Total: %d)\tn\r\n",
-                       class_names[perk_class_2],
-                       ch->player_specials->saved.perk_points[perk_class_2]);
         }
+
+        if (perk_class_1 >= 0 && perk_class_1 < NUM_CLASSES && perk_class_2 >= 0 &&
+            perk_class_2 < NUM_CLASSES)
+          send_to_char(ch,
+                       "\tGPerk stage %d/4 complete: you gained 1 %s perk point and 1 %s perk "
+                       "point. Use 'perks list' to review perk trees and points, or 'perks buy "
+                       "<id>' to learn a perk.\tn\r\n",
+                       current_stage, class_names[perk_class_1], class_names[perk_class_2]);
+        else if (perk_class_1 >= 0 && perk_class_1 < NUM_CLASSES)
+          send_to_char(ch,
+                       "\tGPerk stage %d/4 complete: you gained 1 %s perk point. Use 'perks list' "
+                       "to review perk trees and points, or 'perks buy <id>' to learn a perk.\tn\r\n",
+                       current_stage, class_names[perk_class_1]);
+        else if (perk_class_2 >= 0 && perk_class_2 < NUM_CLASSES)
+          send_to_char(ch,
+                       "\tGPerk stage %d/4 complete: you gained 1 %s perk point. Use 'perks list' "
+                       "to review perk trees and points, or 'perks buy <id>' to learn a perk.\tn\r\n",
+                       current_stage, class_names[perk_class_2]);
+        else
+          send_to_char(ch, "\tGPerk stage %d/4 complete: no perk points were awarded.\tn\r\n",
+                       current_stage);
       }
 
       if (perk_points_awarded)
@@ -19820,7 +19836,9 @@ bool check_stage_advancement(struct char_data *ch, int *perk_points_awarded)
     if (current_stage >= STAGES_PER_LEVEL)
     {
       /* Stage 4 reached - ready to level */
-      send_to_char(ch, "\tYYou have completed all stages for this level!\tn\r\n");
+      send_to_char(ch,
+                   "\tYPerk stage 4/4 complete: you gained 0 perk points at this stage. Use "
+                   "'perks list' to review perk trees and points.\tn\r\n");
       send_to_char(ch, "\tYType 'gain' to advance to the next level.\tn\r\n");
     }
     else

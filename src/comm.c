@@ -168,6 +168,112 @@ static byte emergency_unban;
  */
 static int dg_act_check; /* toggle for act_trigger */
 static bool fCopyOver;   /* Are we booting in copyover mode? */
+
+struct copyover_group_restore
+{
+  struct char_data *character;
+  char leader_name[MAX_INPUT_LENGTH];
+  int group_flags;
+  int formation_row;
+  struct copyover_group_restore *next;
+};
+
+static struct copyover_group_restore *copyover_group_restores;
+
+static void remember_copyover_group(struct char_data *ch, const char *leader_name,
+                                    int group_flags, int formation_row)
+{
+  struct copyover_group_restore *entry;
+  CREATE(entry, struct copyover_group_restore, 1);
+  entry->character = ch;
+  strlcpy(entry->leader_name, leader_name, sizeof(entry->leader_name));
+  entry->group_flags = group_flags;
+  entry->formation_row = LIMIT(formation_row, FORMATION_FRONT, FORMATION_BACK);
+  entry->next = copyover_group_restores;
+  copyover_group_restores = entry;
+}
+
+/* If the original leader's connection did not survive copyover, keep the
+ * connected members together under the first surviving member. */
+static struct copyover_group_restore *find_copyover_group_leader(const char *leader_name)
+{
+  struct copyover_group_restore *entry, *fallback = NULL;
+  for (entry = copyover_group_restores; entry; entry = entry->next)
+  {
+    if (!entry->character || !GROUP(entry->character) ||
+        str_cmp(entry->leader_name, leader_name))
+      continue;
+    if (!fallback)
+      fallback = entry;
+    if (!str_cmp(GET_NAME(entry->character), leader_name))
+      return entry;
+  }
+  return fallback;
+}
+
+static void merge_copyover_group(struct group_data *source, struct group_data *destination)
+{
+  struct char_data *member;
+  struct obj_data *obj;
+  if (!source || !destination || source == destination)
+    return;
+  while (source->members && source->members->pFirstItem)
+  {
+    member = (struct char_data *)source->members->pFirstItem->pContent;
+    remove_from_list(member, source->members);
+    add_to_list(member, destination->members);
+    GROUP(member) = destination;
+  }
+  if (source->gitems)
+  {
+    for (obj = source->gitems; obj->next_gitem; obj = obj->next_gitem)
+      ;
+    obj->next_gitem = destination->gitems;
+    destination->gitems = source->gitems;
+    source->gitems = NULL;
+  }
+  free_group(source);
+}
+
+static void restore_copyover_groups(void)
+{
+  struct copyover_group_restore *entry, *leader_entry, *next;
+  struct group_data *group;
+  for (entry = copyover_group_restores; entry; entry = entry->next)
+  {
+    if (!entry->character ||
+        !(leader_entry = find_copyover_group_leader(entry->leader_name)) ||
+        leader_entry != entry || !(group = GROUP(entry->character)))
+      continue;
+    GROUP_FLAGS(group) = entry->group_flags;
+    if (str_cmp(GET_NAME(entry->character), entry->leader_name))
+      log("Copyover: Original group leader %s did not reconnect; %s is leading the restored group.",
+          entry->leader_name, GET_NAME(entry->character));
+  }
+  for (entry = copyover_group_restores; entry; entry = entry->next)
+  {
+    if (!entry->character)
+      continue;
+    entry->character->formation_row = entry->formation_row;
+    leader_entry = find_copyover_group_leader(entry->leader_name);
+    if (!leader_entry || leader_entry == entry || !GROUP(leader_entry->character) ||
+        !GROUP(entry->character))
+      continue;
+    merge_copyover_group(GROUP(entry->character), GROUP(leader_entry->character));
+    entry->character->formation_row = entry->formation_row;
+  }
+  for (entry = copyover_group_restores; entry; entry = next)
+  {
+    next = entry->next;
+    if (entry->character && entry->character->desc)
+    {
+      update_msdp_group(entry->character);
+      MSDPFlush(entry->character->desc, eMSDP_GROUP);
+    }
+    free(entry);
+  }
+  copyover_group_restores = NULL;
+}
 static char *last_act_message = NULL;
 static byte webster_file_ready = FALSE; /* signal: SIGUSR2 */
 
@@ -273,10 +379,20 @@ int main(int argc, char **argv)
 {
   /* Copy to stack memory to ensure the version is embedded in core dumps */
   char embed_version[256];
-  snprintf(embed_version, sizeof(embed_version), "%s", luminari_version);
-
   int pos = 1;
   const char *dir = NULL;
+
+#if defined(CIRCLE_UNIX) && !defined(CIRCLE_MACINTOSH)
+  /* Copyover from an older binary can inherit an armed virtual timer. */
+  const struct itimerval stopped = {0};
+  if (setitimer(ITIMER_VIRTUAL, &stopped, NULL) < 0)
+  {
+    perror("Unable to clear inherited checkpoint timer");
+    return EXIT_FAILURE;
+  }
+#endif
+
+  snprintf(embed_version, sizeof(embed_version), "%s", luminari_version);
 
 #ifdef MEMORY_DEBUG
   zmalloc_init();
@@ -490,8 +606,9 @@ void copyover_recover()
 {
   struct descriptor_data *d;
   FILE *fp;
-  char host[1024], guiopt[1024];
-  int desc, i, player_i;
+  char host[1024], guiopt[1024], line[MAX_STRING_LENGTH];
+  char saved_group_leader[MAX_INPUT_LENGTH];
+  int desc, i, player_i, fields, saved_group_flags, saved_formation;
   bool fOld;
   char name[MAX_INPUT_LENGTH] = {'\0'};
   long pref;
@@ -527,18 +644,24 @@ void copyover_recover()
   for (;;)
   {
     fOld = TRUE;
-    i = fscanf(fp, "%d %ld %s %s %s\n", &desc, &pref, name, host, guiopt);
-    if (desc == -1)
+    if (!fgets(line, sizeof(line), fp))
+      break;
+    desc = 0;
+    saved_group_flags = 0;
+    saved_formation = FORMATION_FRONT;
+    strlcpy(saved_group_leader, "-", sizeof(saved_group_leader));
+    fields = sscanf(line, "%d %ld %255s %1023s %1023s %255s %d %d", &desc, &pref, name, host,
+                    guiopt, saved_group_leader, &saved_group_flags, &saved_formation);
+    if (fields >= 1 && desc == -1)
     {
       COPYOVER_DEBUG("copyover_recover: Found end marker (-1), finishing recovery");
       break;
     }
 
-    if (i != 5)
+    if (fields < 5)
     {
-      log("SYSERR: copyover_recover: Invalid line format in copyover file (read %d values, "
-          "expected 5)",
-          i);
+      log("SYSERR: copyover_recover: Invalid line format in copyover file (read %d values, expected at least 5)",
+          fields);
       continue;
     }
 
@@ -601,7 +724,10 @@ void copyover_recover()
     {
       GET_PREF(d->character) = pref;
 
-      if (enter_player_game(d) == 3) continue;
+      if (enter_player_game(d) == 3)
+        continue;
+      if (fields >= 8 && str_cmp(saved_group_leader, "-"))
+        remember_copyover_group(d->character, saved_group_leader, saved_group_flags, saved_formation);
       write_to_descriptor(desc, "\n\rCopyover recovery complete.\n\r");
 
       /* Clear their load room if it's not persistant. */
@@ -622,6 +748,7 @@ void copyover_recover()
                      GET_NAME(d->character), desc);
     }
   }
+  restore_copyover_groups();
   fclose(fp);
 
   /* Delete the copyover file after successfully reading all data */
@@ -3958,8 +4085,13 @@ static void signal_setup(void)
   interval.tv_usec = 0;
   itime.it_interval = interval;
   itime.it_value = interval;
-  setitimer(ITIMER_VIRTUAL, &itime, NULL);
-  my_signal(SIGVTALRM, checkpointing);
+  if (my_signal(SIGVTALRM, checkpointing) != SIG_ERR)
+  {
+    if (setitimer(ITIMER_VIRTUAL, &itime, NULL) < 0)
+      log("SYSERR: Unable to start checkpoint timer: %s", strerror(errno));
+  }
+  else
+    log("SYSERR: Unable to install checkpoint signal handler: %s", strerror(errno));
 
   /* just to be on the safe side: */
   my_signal(SIGHUP, hupsig);

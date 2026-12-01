@@ -32,6 +32,10 @@ char *add_commas(long number) {
 void get_award_perk_classes(struct char_data *ch,int award_class,int *first,int *second) {
   *first=*second=award_class;
 }
+bool perk_preferences_ready(struct char_data *ch,int class_id,bool notify) {
+  (void)ch;(void)class_id;(void)notify;return TRUE;
+}
+void migrate_sorcerer_perks(struct char_data *ch) {(void)ch;}
 '''
 code+=function((root/'src/class.c').read_text(),'long int level_exp(struct char_data *ch, int level)').replace('long int level_exp(', 'static long int production_level_exp(',1)
 code+=r'''
@@ -73,6 +77,12 @@ int main(void) {
       assert(check_stage_advancement(&ch,&awarded));
       assert(awarded==(stage<4));assert(ps.saved.stage_info.current_stage==stage);
       assert(ps.saved.perk_points[CLASS_WARRIOR]==(stage<4?stage*2:6));
+      if(stage<4) {
+        char notice[128];
+        snprintf(notice,sizeof(notice),"Perk stage %d/4 complete: you gained 2 warrior perk points",stage);
+        assert(strstr(output,notice) && strstr(output,"Use 'perks list'") &&
+               strstr(output,"'perks buy <id>'"));
+      } else assert(strstr(output,"Perk stage 4/4 complete: you gained 0 perk points"));
       assert((strstr(output,"Type 'gain'")!=NULL)==(GET_EXP(&ch)>=next));
       int expected=stage<4?stage:3;
       assert(calculate_stage_awards_from_current_xp(&ch,&simulated)==expected && simulated==stage);
