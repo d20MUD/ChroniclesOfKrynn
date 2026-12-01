@@ -13,6 +13,7 @@
 #include "conf.h"
 #include "epic_destiny_effects.h"
 #include "sysdep.h"
+#include "durable_file.h"
 #include "legendary_effects.h"
 #include "legendary_foundations.h"
 #include "legendary_commands.h"
@@ -1443,17 +1444,21 @@ void boot_db(void)
 static void reset_time(void)
 {
   time_t beginning_of_time = 0;
+  long stored_beginning_of_time = 0;
   FILE *bgtime;
 
   if ((bgtime = fopen(TIME_FILE, "r")) == NULL)
     log("No time file '%s' starting from the beginning.", TIME_FILE);
   else
   {
-    if (fscanf(bgtime, "%ld\n", (long *)&beginning_of_time) != 1)
+    if (fscanf(bgtime, "%ld", &stored_beginning_of_time) != 1 ||
+        stored_beginning_of_time <= 0)
     {
       log("SYSERR: Failed to read time from time file");
       beginning_of_time = 0;
     }
+    else
+      beginning_of_time = (time_t)stored_beginning_of_time;
     fclose(bgtime);
   }
 
@@ -1477,7 +1482,7 @@ static void reset_time(void)
       time_info.year);
 
   weather_info.pressure = 960;
-  if ((time_info.month >= 7) && (time_info.month <= 12))
+  if (time_info.month >= 8 || time_info.month <= 1)
     weather_info.pressure += dice(1, 50);
   else
     weather_info.pressure += dice(1, 80);
@@ -1493,112 +1498,26 @@ static void reset_time(void)
   else
     weather_info.sky = SKY_CLOUDLESS;
 
-  /* Reset Moon Phases */
-  switch (rand_number(1, 8))
-  {
-  case 1:
-    weather_info.moons.solinari_phase = 8;
-    break;
-  case 2:
-    weather_info.moons.solinari_phase = 6;
-    break;
-  case 3:
-    weather_info.moons.solinari_phase = 4;
-    break;
-  case 4:
-    weather_info.moons.solinari_phase = 2;
-    break;
-  case 5:
-    weather_info.moons.solinari_phase = 34;
-    break;
-  case 6:
-    weather_info.moons.solinari_phase = 32;
-    break;
-  case 7:
-    weather_info.moons.solinari_phase = 30;
-    break;
-  case 8:
-    weather_info.moons.solinari_phase = 28;
-    break;
-  default:
-    weather_info.moons.solinari_phase = 1;
-    break;
-  }
-  switch (rand_number(1, 8))
-  {
-  case 1:
-    weather_info.moons.nuitari_phase = 2;
-    break;
-  case 2:
-    weather_info.moons.nuitari_phase = 1;
-    break;
-  case 3:
-    weather_info.moons.nuitari_phase = 8;
-    break;
-  case 4:
-    weather_info.moons.nuitari_phase = 7;
-    break;
-  case 5:
-    weather_info.moons.nuitari_phase = 6;
-    break;
-  case 6:
-    weather_info.moons.nuitari_phase = 5;
-    break;
-  case 7:
-    weather_info.moons.nuitari_phase = 4;
-    break;
-  case 8:
-    weather_info.moons.nuitari_phase = 3;
-    break;
-  default:
-    weather_info.moons.nuitari_phase = 1;
-    break;
-  }
-  switch (rand_number(1, 8))
-  {
-  case 1:
-    weather_info.moons.lunitari_phase = 18;
-    break;
-  case 2:
-    weather_info.moons.lunitari_phase = 15;
-    break;
-  case 3:
-    weather_info.moons.lunitari_phase = 11;
-    break;
-  case 4:
-    weather_info.moons.lunitari_phase = 8;
-    break;
-  case 5:
-    weather_info.moons.lunitari_phase = 4;
-    break;
-  case 6:
-    weather_info.moons.lunitari_phase = 1;
-    break;
-  case 7:
-    weather_info.moons.lunitari_phase = 25;
-    break;
-  case 8:
-    weather_info.moons.lunitari_phase = 22;
-    break;
-  default:
-    weather_info.moons.lunitari_phase = 1;
-    break;
-  }
-  calc_moon_bonus();
+  /* Derive the moon positions from the absolute day so they remain stable
+   * through restarts and Lunitari's 28-day cycle matches the month length. */
+  set_moon_phases_from_mud_day((long)time_info.year * MONTHS_PER_MUD_YEAR *
+                                   DAYS_PER_MUD_MONTH +
+                               time_info.month * DAYS_PER_MUD_MONTH + time_info.day);
 }
 
 /* Write the time in 'when' to the MUD-time file. */
 void save_mud_time(struct time_info_data *when)
 {
-  FILE *bgtime;
+  char data[64];
+  int length;
 
-  if ((bgtime = fopen(TIME_FILE, "w")) == NULL)
-    log("SYSERR: Can't write to '%s' time file.", TIME_FILE);
-  else
-  {
-    fprintf(bgtime, "%ld\n", (long)mud_time_to_secs(when));
-    fclose(bgtime);
-  }
+  if (!when)
+    return;
+
+  length = snprintf(data, sizeof(data), "%ld\n", (long)mud_time_to_secs(when));
+  if (length < 0 || (size_t)length >= sizeof(data) ||
+      !durable_file_replace(TIME_FILE, data, (size_t)length))
+    log("SYSERR: Can't durably write '%s' time file.", TIME_FILE);
 }
 
 /* Thanks to Andrey (andrey@alex-ua.com) for this bit of code, although I did

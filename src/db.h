@@ -297,6 +297,7 @@ long get_id_by_name(const char *name);
 char *get_name_by_id(long id);
 void save_mud_time(struct time_info_data *when);
 void calc_moon_bonus(void);
+void set_moon_phases_from_mud_day(long mud_day);
 void free_text_files(void);
 void free_help_table(void);
 void free_player_index(void);

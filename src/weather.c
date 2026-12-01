@@ -24,6 +24,17 @@ static void another_hour(int mode);
 static void weather_change(void);
 void send_weather(int weather_change);
 
+/* Keep the lunar cycles anchored to the Solamnic calendar across restarts. */
+void set_moon_phases_from_mud_day(long mud_day)
+{
+  if (mud_day < 0)
+    mud_day = 0;
+  weather_info.moons.solinari_phase = (mud_day % 36) + 1;
+  weather_info.moons.lunitari_phase = (mud_day % 28) + 1;
+  weather_info.moons.nuitari_phase = (mud_day % 8) + 1;
+  calc_moon_bonus();
+}
+
 /** Call this function every mud hour to increment the gametime (by one hour)
  * and the weather patterns.
  * @param mode Really, this parameter has the effect of a boolean. In the
@@ -225,12 +236,12 @@ static void another_hour(int mode)
     time_info.hours -= 24;
     time_info.day++;
 
-    if (time_info.day > 34)
+    if (time_info.day >= DAYS_PER_MUD_MONTH)
     {
       time_info.day = 0;
       time_info.month++;
 
-      if (time_info.month > 16)
+      if (time_info.month >= MONTHS_PER_MUD_YEAR)
       {
         time_info.month = 0;
         time_info.year++;
@@ -255,7 +266,7 @@ static void weather_change(void)
 {
   int diff, change;
 
-  if ((time_info.month >= 9) && (time_info.month <= 16))
+  if (time_info.month >= 8 || time_info.month <= 1)
     diff = (weather_info.pressure > 985 ? -2 : 2);
   else
     diff = (weather_info.pressure > 1015 ? -2 : 2);

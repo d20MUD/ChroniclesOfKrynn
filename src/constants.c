@@ -3038,30 +3038,16 @@ int lore_app[] = {
 /** Define a set of opposite directions from the cardinal directions. */
 int rev_dir[] = {SOUTH, WEST, NORTH, EAST, DOWN, UP, SOUTHEAST, SOUTHWEST, NORTHWEST, NORTHEAST};
 
-/** The names of the days of the mud week. Not used in sprinttype(). */
-const char *weekdays[] = {"the Day of the \tDMoon\tn",      "the Day of the \tMBull\tn",
-                          "the Day of the \tDDeception\tn", "the Day of \tbThunder\tn",
-                          "the Day of \tWFreedom\tn",       "the Day of the \tCGreat Powers\tn",
-                          "the Day of the \tYSun\tn"};
+/** Solamnic names for the seven days of the week. */
+const char *weekdays[] = {"Linaras", "Palast", "Majetag", "Kirinor", "Misham", "Bakukal",
+                          "Bracha"};
+CHECK_TABLE_SIZE(weekdays, 7);
 
-/** The names of the mud months. Not used in sprinttype(). */
-const char *month_name[] = {"Month of \tWWinter\tn", /* 0 */
-                            "Month of the \tWWinter \tcWolf\tn",
-                            "Month of the \tWFrost \tYGiant\tn",
-                            "Month of the \tCOld \tDForces\tn",
-                            "Month of the \twGrand \tGStruggle\tn",
-                            "Month of the \tYSpr\tGing\tn",
-                            "Month of \tGN\tYa\tGt\tYu\tGr\tYe\tn",
-                            "Month of \tmFutility\tn",
-                            "Month of the \tRDragon\tn",
-                            "Month of the \tYSun\tn",
-                            "Month of the \tRHe\tYat\tn",
-                            "Month of the \tRBat\tDtle\tn",
-                            "Month of the \tDDark \twSha\tDdes\tn",
-                            "Month of the \tDS\tch\tDa\tcd\tDo\tcw\tDs\tn",
-                            "Month of the \tCLong \tDShadows\tn",
-                            "Month of the \tWAncient \tDDarkness\tn",
-                            "Month of the \trGreat \tREvil\tn"};
+/** Solamnic names for the twelve months of the year. */
+const char *month_name[] = {"Newkolt",   "Deepkolt", "Brookgreen", "Yurthgreen",
+                            "Fleurgreen", "Holmswelt", "Fierswelt",  "Paleswelt",
+                            "Reapember", "Gildember", "Darkember",  "Frostkolt"};
+CHECK_TABLE_SIZE(month_name, 12);
 
 /** Names for mob trigger types. */
 const char *trig_types[] = {"Global", "Random",    "Command", "Speech",  "Act",   "Death",

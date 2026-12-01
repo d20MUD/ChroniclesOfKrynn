@@ -12459,7 +12459,8 @@ ACMD(do_settime)
   {
     send_to_char(ch, "Usage: settime <hour> [day] [month]\r\n");
     send_to_char(ch, "  hour: 0-23 (game time)\r\n");
-    send_to_char(ch, "  day: 1-35 (optional, current: %d)\r\n", time_info.day + 1);
+    send_to_char(ch, "  day: 1-%d (optional, current: %d)\r\n", DAYS_PER_MUD_MONTH,
+                 time_info.day + 1);
     send_to_char(ch, "  month: 0-11 (optional, current: %d - %s)\r\n", time_info.month,
                  month_name[time_info.month]);
     send_to_char(ch, "\r\nCurrent time: %d o'clock on day %d of %s, year %d\r\n", time_info.hours,
@@ -12479,19 +12480,19 @@ ACMD(do_settime)
   if (*arg2)
   {
     new_day = atoi(arg2);
-    if (new_day < 1 || new_day > 35)
+    if (new_day < 1 || new_day > DAYS_PER_MUD_MONTH)
     {
-      send_to_char(ch, "Day must be between 1 and 35.\r\n");
+      send_to_char(ch, "Day must be between 1 and %d.\r\n", DAYS_PER_MUD_MONTH);
       return;
     }
-    new_day--; /* Convert to 0-34 internal format */
+    new_day--; /* Convert to zero-based internal format. */
   }
 
   /* Parse month if provided */
   if (*arg3)
   {
     new_month = atoi(arg3);
-    if (new_month < 0 || new_month > 11)
+    if (new_month < 0 || new_month >= MONTHS_PER_MUD_YEAR)
     {
       send_to_char(ch, "Month must be between 0 and 11.\r\n");
       return;
@@ -12504,6 +12505,11 @@ ACMD(do_settime)
     time_info.day = new_day;
   if (new_month >= 0)
     time_info.month = new_month;
+
+  set_moon_phases_from_mud_day((long)time_info.year * MONTHS_PER_MUD_YEAR *
+                                   DAYS_PER_MUD_MONTH +
+                               time_info.month * DAYS_PER_MUD_MONTH + time_info.day);
+  save_mud_time(&time_info);
 
   /* Update sunlight based on new hour */
   if (time_info.hours >= 5 && time_info.hours < 6)

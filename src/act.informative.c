@@ -7768,11 +7768,11 @@ ACMD(do_time)
   const char *suf;
   int weekday, day;
 
-  /* day in [1..35] */
+  /* day in [1..28] */
   day = time_info.day + 1;
 
-  /* 35 days in a month, 7 days a week */
-  weekday = ((35 * time_info.month) + day) % 7;
+  /* Each Solamnic month has four weeks; day one begins on Linaras. */
+  weekday = ((DAYS_PER_MUD_MONTH * time_info.month) + time_info.day) % 7;
 
   send_to_char(ch, "It is %d o'clock %s, on %s.\r\n",
                (time_info.hours % 12 == 0) ? 12 : (time_info.hours % 12),
@@ -7800,7 +7800,7 @@ ACMD(do_time)
     }
   }
 
-  send_to_char(ch, "The %d%s Day of the %s, Year %d.\r\n", day, suf, month_name[time_info.month],
+  send_to_char(ch, "The %d%s day of %s, Year %d.\r\n", day, suf, month_name[time_info.month],
                time_info.year);
 }
 
