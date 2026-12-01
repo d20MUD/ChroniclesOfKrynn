@@ -69,6 +69,7 @@
 #include "act.h"
 #include "account.h"
 #include "epic_destiny_effects.h"
+#include "epic_destiny_undead.h"
 #include "routing.h"
 #include "campaign.h"
 
@@ -356,8 +357,86 @@ static void purchase_account_reward_bonus(struct char_data *ch, const char *name
                account->reward_bonus_pct[bonus], ACCOUNT_REWARD_BONUS_CAP, account->experience);
 }
 
-/* Fixed cost per alignment-change purchase via 'accexp align ...' */
 #define ALIGN_COST 2000
+/* A pending SQL receipt is committed with the account debit before changing
+ * the player file. Retrying the checkpoint is idempotent after a restart. */
+bool account_alignment_recover(struct char_data *ch)
+{
+  char q[512]; MYSQL_RES *res; MYSQL_ROW row; int target;
+  if (!ch || IS_NPC(ch) || !ch->desc) return false;
+  if (!ch->desc->account) return true;
+  if (!mysql_available || !conn || !MYSQL_PING_CONN(conn)) return false;
+  snprintf(q,sizeof(q),"SELECT target_alignment,account_id FROM account_alignment_receipts "
+      "WHERE player_id=%ld AND state='pending'",(long)GET_IDNUM(ch));
+  if (mysql_query(conn,q) || !(res=mysql_store_result(conn))) return false;
+  row=mysql_fetch_row(res);
+  if (!row) { mysql_free_result(res); return true; }
+  target=atoi(row[0]);
+  if (atoi(row[1])!=ch->desc->account->id) { mysql_free_result(res); return false; }
+  mysql_free_result(res);
+  if (target<0 || target>=NUM_ALIGNMENTS) return false;
+  set_alignment(ch,target);
+  if (!save_char_checked(ch,0)) return false;
+  snprintf(q,sizeof(q),"UPDATE account_alignment_receipts SET state='complete' "
+      "WHERE player_id=%ld AND account_id=%d AND target_alignment=%d AND state='pending'",
+      (long)GET_IDNUM(ch),ch->desc->account->id,target);
+  if (mysql_query(conn,q)) return false;
+  affect_total(ch);
+  epic_destiny_alignment_refresh(ch);
+  epic_destiny_death_knight_check_equipment(ch);
+  return true;
+}
+
+static void purchase_alignment_axis(struct char_data *ch,const char *value,bool ethos)
+{
+  struct account_data *account; struct descriptor_data *d;
+  MYSQL_RES *res; MYSQL_ROW row; char q[512]; int current, target, index=-1, balance;
+  if (!ch || IS_NPC(ch) || !ch->desc || !(account=ch->desc->account)) return;
+  if (ethos) {
+    if (is_abbrev(value,"lawful") || is_abbrev(value,"law")) index=0;
+    else if (is_abbrev(value,"neutral")) index=1;
+    else if (is_abbrev(value,"chaotic") || is_abbrev(value,"chaos")) index=2;
+  } else {
+    if (is_abbrev(value,"good")) index=0;
+    else if (is_abbrev(value,"neutral")) index=1;
+    else if (is_abbrev(value,"evil")) index=2;
+  }
+  if (index<0) {
+    send_to_char(ch,"Usage: accexp %s <%s> (cost: %d account XP).\r\n",
+        ethos ? "ethos":"align",ethos ? "lawful|neutral|chaotic":"good|neutral|evil",ALIGN_COST); return;
+  }
+  current=convert_alignment(GET_ALIGNMENT(ch));
+  target=ethos ? (current/3)*3+index : index*3+current%3;
+  if (current==target) { send_to_char(ch,"That is already your current %s.\r\n",ethos ? "ethos":"alignment"); return; }
+  if (!mysql_available || !conn || !MYSQL_PING_CONN(conn) || mysql_query(conn,"START TRANSACTION")) goto unavailable;
+  snprintf(q,sizeof(q),"SELECT state FROM account_alignment_receipts WHERE player_id=%ld FOR UPDATE",(long)GET_IDNUM(ch));
+  if (mysql_query(conn,q) || !(res=mysql_store_result(conn))) goto rollback;
+  row=mysql_fetch_row(res);
+  if (row && strcmp(row[0],"complete")) { mysql_free_result(res); goto rollback; }
+  mysql_free_result(res);
+  snprintf(q,sizeof(q),"UPDATE account_data SET experience=experience-%d WHERE id=%d AND experience>=%d",ALIGN_COST,account->id,ALIGN_COST);
+  if (mysql_query(conn,q)) goto rollback;
+  if (mysql_affected_rows(conn)!=1) { mysql_query(conn,"ROLLBACK");send_to_char(ch,"You need %d account XP to make that change.\r\n",ALIGN_COST);return; }
+  snprintf(q,sizeof(q),"INSERT INTO account_alignment_receipts(player_id,account_id,target_alignment,state) "
+      "VALUES(%ld,%d,%d,'pending') ON DUPLICATE KEY UPDATE account_id=VALUES(account_id),target_alignment=VALUES(target_alignment),state='pending'",
+      (long)GET_IDNUM(ch),account->id,target);
+  if (mysql_query(conn,q)) goto rollback;
+  if (mysql_query(conn,"COMMIT")) { STATE(ch->desc)=CON_CLOSE;goto unavailable; }
+  snprintf(q,sizeof(q),"SELECT experience FROM account_data WHERE id=%d",account->id);
+  if (mysql_query(conn,q) || !(res=mysql_store_result(conn))) { STATE(ch->desc)=CON_CLOSE;goto unavailable; }
+  row=mysql_fetch_row(res);if (!row) { mysql_free_result(res);STATE(ch->desc)=CON_CLOSE;goto unavailable; }
+  balance=atoi(row[0]);mysql_free_result(res);account->experience=balance;
+  for(d=descriptor_list;d;d=d->next) if(d->account && d->account->id==account->id) d->account->experience=balance;
+  if (!account_alignment_recover(ch)) { STATE(ch->desc)=CON_CLOSE;goto unavailable; }
+  send_to_char(ch,"Your alignment is now %s. The change cost %d account XP.\r\n",alignment_names_nocolor[target],ALIGN_COST);
+  return;
+rollback:
+  mysql_query(conn,"ROLLBACK");
+unavailable:
+  send_to_char(ch,"The alignment purchase could not be completed. If it was charged, it will be recovered on login.\r\n");
+}
+
+/* Fixed cost per alignment-change purchase via 'accexp align ...' */
 
 /*
   do_accexp (command)
@@ -368,12 +447,12 @@ static void purchase_account_reward_bonus(struct char_data *ch, const char *name
   Input format:
     accexp [class | race | align] [name-of-class | name-of-race | good|evil]
   Behavior:
-    - For align changes: costs ALIGN_COST and shifts alignment +/- 100 with clamps.
+    - Alignment and ethos changes cost 2000 XP and preserve the other axis.
     - For races: lists lockable races or purchases one if affordable and slot available.
     - For classes: lists lockable classes or purchases one if affordable and slot available.
   Side effects:
-    - May adjust GET_ALIGNMENT(ch) with clamping [-1000, 1000].
-    - Deducts account experience (change_account_xp).
+    - Persists chosen alignment through a recoverable account transaction.
+    - Deducts account experience for purchases.
     - Writes user feedback via send_to_char.
     - For race/class unlocks, writes into account arrays and saves account.
   Safety:
@@ -385,7 +464,6 @@ ACMD(do_accexp)
   char arg[MAX_INPUT_LENGTH] = {'\0'}, arg2[MAX_INPUT_LENGTH] = {'\0'};
   int i = 0, j = 0;
   int cost = 0;
-  int align_change = 100;
   const char *remainder;
 
   /* Get first argument */
@@ -405,7 +483,7 @@ ACMD(do_accexp)
 
   if (!*arg)
   {
-    send_to_char(ch, "Usage: accexp [class | race | align | bonus] <choice>\r\n");
+    send_to_char(ch, "Usage: accexp [class | race | align | ethos | bonus] <choice>\r\n");
     if (!IS_NPC(ch) && ch->desc && ch->desc->account)
       show_account_reward_bonuses(ch, ch->desc->account);
     return;
@@ -417,84 +495,10 @@ ACMD(do_accexp)
     return;
   }
 
-  /* Alignment purchase branch */
-  if (is_abbrev(arg, "align"))
+  if (is_abbrev(arg, "align") || is_abbrev(arg, "ethos"))
   {
-    cost = ALIGN_COST;
-
-    if (!*arg2)
-    {
-      send_to_char(ch,
-                   "Please choose 'good' for good alignment change or 'evil' for evil alignment "
-                   "change.  It cost %d account exp for each.\r\n",
-                   cost);
-      return;
-    }
-
-    if (is_abbrev(arg2, "evil"))
-    {
-      align_change *= -1;
-    }
-    else if (is_abbrev(arg2, "good"))
-    {
-      ; /* base value above is fine */
-    }
-    else
-    {
-      send_to_char(ch,
-                   "Please choose 'good' for good alignment change or 'evil' for evil alignment "
-                   "change.  It cost %d account exp for each.\r\n",
-                   cost);
-      return;
-    }
-
-    if (ch->desc && ch->desc->account)
-    {
-      /* Hard bounds check on resulting alignment to prevent exceeding ±1000 */
-      if ((GET_ALIGNMENT(ch) + align_change) > 1000 || (GET_ALIGNMENT(ch) + align_change) < -1000)
-      {
-        send_to_char(ch, "You have the maximum alignment already!\r\n");
-        return;
-      }
-      else if (GET_ACCEXP_DESC(ch) >= cost)
-      {
-        change_account_xp(ch, -cost);
-        send_to_char(ch,
-                     "You have changed your alignment by %d points, costing %d account points!\r\n",
-                     align_change, cost);
-
-        GET_ALIGNMENT(ch) += align_change;
-
-        /* Final clamp to the game-legal range [-1000, 1000]. */
-        if (GET_ALIGNMENT(ch) > 1000)
-        {
-          GET_ALIGNMENT(ch) = 1000;
-          send_to_char(ch, "You have the maximum good alignment now.\r\n");
-        }
-
-        if (GET_ALIGNMENT(ch) < -1000)
-        {
-          GET_ALIGNMENT(ch) = -1000;
-          send_to_char(ch, "You have the maximum evil alignment now.\r\n");
-        }
-
-        epic_destiny_alignment_refresh(ch);
-        return;
-      }
-      else
-      {
-        send_to_char(
-            ch, "You need %d account experience to purchase that change and you only have %d.\r\n",
-            cost, GET_ACCEXP_DESC(ch));
-        return;
-      }
-    }
-    else
-    {
-      send_to_char(ch, "There is a problem with your account and the item could "
-                       "not be unlocked.  Please submit a request to staff.\r\n");
-      return;
-    }
+    purchase_alignment_axis(ch,arg2,is_abbrev(arg,"ethos"));
+    return;
   }
   /* try to unlock a race */
   else if (is_abbrev(arg, "race"))

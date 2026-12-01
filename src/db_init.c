@@ -123,6 +123,14 @@ void init_core_player_tables(void)
 
   ensure_account_reward_bonus_columns();
 
+  if (mysql_query_safe(conn,
+      "CREATE TABLE IF NOT EXISTS account_alignment_receipts ("
+      "player_id BIGINT NOT NULL PRIMARY KEY, account_id INT NOT NULL, "
+      "target_alignment INT NOT NULL, state ENUM('pending','complete') NOT NULL, "
+      "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      ") ENGINE=InnoDB"))
+    log("SYSERR: Failed to create account alignment receipts: %s", mysql_error(conn));
+
   /* pet_data - Saved companion information */
   const char *create_pet_data = "CREATE TABLE IF NOT EXISTS pet_data ("
                                 "pet_data_id INT AUTO_INCREMENT PRIMARY KEY, "

@@ -3,7 +3,7 @@
 
 /home/krynn/code/bin/circle
  /lib64/ld-linux-x86-64.so.2
- /tmp/clan-db-1cbgvqov/fixture.o
+ /tmp/clan-db-jyeu57rb/fixture.o
  /usr/lib/x86_64-linux-gnu/Scrt1.o
  /usr/lib/x86_64-linux-gnu/crti.o
  /usr/lib/x86_64-linux-gnu/crtn.o
@@ -19098,6 +19098,7 @@ CMakeFiles/circle.dir/src/improved-edit.c.o
 
 CMakeFiles/circle.dir/src/interpreter.c.o
  /home/krynn/code/src/interpreter.c
+ /home/krynn/code/src/account.h
  /home/krynn/code/src/act.h
  /home/krynn/code/src/actionqueues.h
  /home/krynn/code/src/actions.h

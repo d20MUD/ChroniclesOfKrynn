@@ -43,6 +43,7 @@
 #include "dg_scripts.h"
 #include "constants.h"
 #include "act.h" /* ACMDs located within the act*.c files, char-creation help */
+#include "account.h"
 #include "ban.h"
 #include "systems/intermud3/i3_client.h" /* I3 command declarations */
 #include "class.h"
@@ -9294,6 +9295,12 @@ void nanny(struct descriptor_data *d, char *arg)
 
   case CON_RMOTD: /* read CR after printing motd   */
     {
+      if (!account_alignment_recover(d->character)) {
+        log("SYSERR: Account alignment recovery failed for %s", GET_NAME(d->character));
+        write_to_output(d, "Your account alignment could not be checked safely. Please contact staff.\r\n");
+        STATE(d) = CON_CLOSE;
+        break;
+      }
       int migration = epic_destiny_migrate_login(d->character);
       if (migration < 0) {
         log("SYSERR: Undead destiny conversion requires recovery for %s", GET_NAME(d->character));
