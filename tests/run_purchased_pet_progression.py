@@ -13,6 +13,9 @@ def function(source, signature):
     start = source.index(signature + '\n{')
     return source[start:source.index('\n}', start) + 2] + '\n'
 players = (root/'src/players.c').read_text()
+load_switch = players[players.index('      switch (*tag)'):]
+assert 'load_eidolon_training(ch, line);' in load_switch[load_switch.index("      case 'E':"):load_switch.index("      case 'F':")]
+assert 'load_called_training(ch, line);' in load_switch[load_switch.index("      case 'C':"):load_switch.index("      case 'D':")]
 assert 'restore_eidolon_training(ch, mob);' in (root/'src/act.other.c').read_text()
 assert 'remember_eidolon_training(ch);' in function((root/'src/handler.c').read_text(), 'void extract_char(struct char_data *ch)')
 mobile = (root/'src/mob_utils.c').read_text()
@@ -28,9 +31,13 @@ code += function(players, 'static bool persist_char_pets(struct char_data *ch)')
 code += function(players, 'bool return_eidolon_gear(struct char_data *pet)')
 code += function(players, 'bool return_all_eidolon_gear(struct char_data *owner)')
 code += function(players, 'static void load_eidolon_training(struct char_data *ch, const char *line)')
+code += function(players, 'static void load_called_training(struct char_data *ch, const char *line)')
 code += function(players, 'bool save_char_pets_checked(struct char_data *ch)')
 code += function(players, 'void save_char_pets(struct char_data *ch)')
 code += function(players, 'bool archive_fallen_pet(struct char_data *pet)')
+code += function(players, 'static int legacy_vampire_summon_limit(int vnum)')
+code += function(players, 'static long legacy_vampire_summon_pulses(int vnum, long prior_pulses)')
+code += function(players, 'static bool legacy_vampire_summon_expiry(MYSQL *db, long pet_id, int vnum,\n    long prior_pulses, int64_t now, int64_t *expiry)')
 code += function(players, 'static struct char_data *load_char_pets_filtered(struct char_data *ch, int revive_id)')
 code += function(players, 'void load_char_pets(struct char_data *ch)')
 code += function(players, 'void purchased_pet_revival(struct char_data *ch, const char *id_arg)')
@@ -43,6 +50,8 @@ for signature in [
     'void restore_companion_kind(struct char_data *pet, int kind)',
     'void remember_eidolon_training(struct char_data *pet)',
     'void restore_eidolon_training(struct char_data *owner, struct char_data *pet)',
+    'void remember_called_training(struct char_data *pet)',
+    'void restore_called_training(struct char_data *owner, struct char_data *pet)',
     'bool is_persistent_pet(struct char_data *pet)',
     'static int companion_unspent_points(struct char_data *pet)',
     'void award_companion_training_exp(struct char_data *owner, struct char_data *victim, int reward)',
@@ -58,7 +67,7 @@ gear_code += function(objects, 'static int handle_obj(struct obj_data *temp, str
 gear_code += function(objects, 'bool pet_load_objs(struct char_data *ch, struct char_data *owner, long int pet_idnum)').replace('bool pet_load_objs(', 'static bool production_pet_load_objs(', 1)
 start = players.index('  if (ch->player_specials->saved.eidolon_training_saved)')
 end = players.index('  if (ch->player_specials->saved.aurak_magic_refresh)', start)
-code += '\nstatic void save_eidolon_training_record(struct char_data *ch) {\n#define BUFFER_WRITE(...) snprintf(messages, sizeof(messages), __VA_ARGS__)\n' + players[start:end] + '\n#undef BUFFER_WRITE\n}\n'
+code += '\nstatic void save_eidolon_training_record(struct char_data *ch) { int i;\n#define BUFFER_WRITE(...) snprintf(messages, sizeof(messages), __VA_ARGS__)\n' + players[start:end] + '\n#undef BUFFER_WRITE\n}\n'
 stubs_extra = r"""
 static int deny_return, defer_return;
 bool legendary_uuid_valid(const char *uuid) { return uuid && strlen(uuid)==32 && strspn(uuid,"0123456789abcdef")==32; }
@@ -92,9 +101,10 @@ void estate_recover(struct char_data *owner) {
 """
 headers = '\n'.join('#include "'+h+'"' for h in
     ['conf.h','sysdep.h','structs.h','utils.h','db.h','comm.h','mysql.h','spells.h',
-     'legendary_identity.h','epic_feats.h','bloodlines.h','clan_delivery_runtime.h','handler.h','mudlim.h','oasis.h','mud_event.h','dg_event.h','evolutions.h','crafting_new.h','mob_utils.h'])
+     'legendary_identity.h','epic_feats.h','bloodlines.h','clan_delivery_runtime.h','handler.h','mudlim.h','oasis.h','mud_event.h','dg_event.h','evolutions.h','crafting_new.h','mob_utils.h','epic_destiny_player.h'])
 stubs = r'''
 #include <assert.h>
+#include <inttypes.h>
 #include <limits.h>
 struct sivak_form *active_sivak_form(struct char_data *ch) { return NULL; }
 int char_has_evolution(struct char_data *ch,int evolution) { return 0; }
@@ -485,6 +495,34 @@ int main(int argc,char **argv) {
     temporary_pet=NULL;
     remember_eidolon_training(&fresh); /* timer removed before extraction */
     assert(owner.player_specials->saved.eidolon_training_rank==10);
+  }
+  {
+    int kinds[]={1,2,3,5,9}, flags[]={MOB_C_ANIMAL,MOB_C_FAMILIAR,MOB_C_MOUNT,MOB_C_DRAGON,MOB_SHADOW};
+    struct char_data bond_owner={0},fresh={0},old={0};struct player_special_data bond_saved={0};
+    int k;
+    bond_owner.player_specials=&bond_saved;
+    for(k=0;k<5;k++) {
+      memset(&old,0,sizeof(old));memset(&fresh,0,sizeof(fresh));
+      SET_BIT_AR(MOB_FLAGS(&old),MOB_ISNPC);SET_BIT_AR(MOB_FLAGS(&old),flags[k]);old.master=&bond_owner;
+      old.mob_specials.pet_training_rank=2;old.mob_specials.pet_training_experience=1234;
+      old.mob_specials.pet_training_skills[0]=1;old.mob_specials.pet_training_skills[1]=1;
+      remember_called_training(&old);assert(bond_saved.saved.called_training[kinds[k]].saved);
+      SET_BIT_AR(MOB_FLAGS(&fresh),MOB_ISNPC);SET_BIT_AR(MOB_FLAGS(&fresh),flags[k]);
+      GET_REAL_MAX_HIT(&fresh)=100;GET_HIT(&fresh)=20;
+      restore_called_training(&bond_owner,&fresh);
+      assert(fresh.mob_specials.pet_training_rank==2 && fresh.mob_specials.pet_training_experience==1234);
+      assert(GET_REAL_MAX_HIT(&fresh)==120 && GET_REAL_HITROLL(&fresh)==1 && GET_HIT(&fresh)==20);
+      restore_called_training(&bond_owner,&fresh);assert(GET_REAL_MAX_HIT(&fresh)==120);
+      temporary_pet=&fresh;fresh.master=&bond_owner;
+      fresh.mob_specials.pet_training_rank=3;
+      remember_called_training(&fresh);assert(bond_saved.saved.called_training[kinds[k]].rank==2);
+      temporary_pet=NULL;
+    }
+    memset(&bond_saved,0,sizeof(bond_saved));
+    load_called_training(&bond_owner,"9 2 1234 1 1 0 0 0");
+    assert(bond_saved.saved.called_training[9].saved && bond_saved.saved.called_training[9].experience==1234);
+    load_called_training(&bond_owner,"9 1 0 5 0 0 0 0");
+    assert(bond_saved.saved.called_training[9].rank==2);
   }
   /* Gear returns are atomic with removal of the saved live eidolon. */
   {

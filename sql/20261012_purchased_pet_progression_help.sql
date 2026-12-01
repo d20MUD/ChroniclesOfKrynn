@@ -30,7 +30,7 @@ The pet can no longer be revived after being discarded.
 BOUGHT PET LEVELS
 Newly bought pets earn their own XP by fighting alongside you when you
 receive kill XP. This never takes XP from you or your group. Reaching the
-next level costs 2,000 times that level; levels advance automatically.
+next level costs 100,000 times that level; levels advance automatically.
 Growth stops at your level, capped at level 30, without banking excess XP.
 Each gained level adds 10 maximum HP and 1 AC. Even levels add +1 attack
 and damage; levels divisible by four improve saving throws by 1.
@@ -45,9 +45,9 @@ familiars can also earn training XP by supporting their owner.
 Killing players, charmed enemies or bought pets does not train pets.
 One-XP rewards do not provide pet XP either. Temporary summons and short-lived eidolon reflections cannot train.
 
-Training ranks are capped at 10. Each rank costs 2,000 times the next rank
-in training XP and grants one skill point. Rank 1 costs 2,000 XP; rank 2
-costs another 4,000 XP. Spend these points with PETS TRAIN; no gold is needed.
+Training ranks are capped at 10. Each rank costs 100,000 times the next rank
+in training XP and grants one skill point. Rank 1 costs 100,000 XP; rank 2
+costs another 200,000 XP. Spend these points with PETS TRAIN; no gold is needed.
 Each purchase costs one pet skill point, with at most five in each skill:
 
   health   +20 maximum hit points (does not heal current wounds)

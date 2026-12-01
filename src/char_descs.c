@@ -19,6 +19,7 @@
 #include "dg_event.h"
 #include "actions.h"
 #include "mail.h"
+#include "epic_destiny_player.h"
 
 /* External function declarations */
 void update_player_last_on(void);
@@ -264,7 +265,7 @@ const char *horn_descriptions[] = {"a pair of short horns",  "a pair of long hor
                                    "a crown of short horns", "a ridge of short horns",
                                    "ridges of short horns",  "\n"};
 
-static char *format_short_desc(int race, int age, int sex, int pcd1, int pca1, int pcd2, int pca2)
+static char *format_short_desc(int race, int age, int sex, int pcd1, int pca1, int pcd2, int pca2, const char *destiny)
 {
   int i = 0;
   char desc[MEDIUM_STRING];
@@ -278,8 +279,12 @@ static char *format_short_desc(int race, int age, int sex, int pcd1, int pca1, i
   if (!valid_short_desc_feature(pcd2, pca2))
     pcd2 = pca2 = 0;
 
-  snprintf(desc, sizeof(desc), "%s %s %s %s", AN(character_ages[age]),
-           character_ages[age], genders[(int)sex], race_list[(int)race].name);
+  if (destiny)
+    snprintf(desc, sizeof(desc), "%s %s %s", AN(race_list[race].name),
+             race_list[race].name, destiny);
+  else
+    snprintf(desc, sizeof(desc), "%s %s %s %s", AN(character_ages[age]),
+             character_ages[age], genders[(int)sex], race_list[(int)race].name);
   snprintf(adj1, sizeof(adj1), "\tn");
   snprintf(adj2, sizeof(adj2), "\tn");
 
@@ -604,6 +609,16 @@ void load_sivak_form(struct char_data *ch, const char *line, FILE *fl)
   }
 }
 
+static const char *short_desc_destiny(struct char_data *ch)
+{
+  if (!ch || IS_NPC(ch) || !ch->player_specials ||
+      EPIC_DESTINY(ch).schema != EPIC_DESTINY_SCHEMA)
+    return NULL;
+  if (EPIC_DESTINY(ch).destiny == DESTINY_LICH) return "lich";
+  if (EPIC_DESTINY(ch).destiny == DESTINY_DEATH_KNIGHT) return "death knight";
+  return NULL;
+}
+
 char *current_short_desc(struct char_data *ch)
 {
   if (IS_SIVAK_FORM(ch))
@@ -612,11 +627,12 @@ char *current_short_desc(struct char_data *ch)
   {
     struct disguise_appearance *form = &IRDA_APPEARANCE(ch);
     return format_short_desc(GET_RACE(ch), form->age, form->sex,
-                             form->descriptor1, form->adjective1, form->descriptor2, form->adjective2);
+                             form->descriptor1, form->adjective1, form->descriptor2, form->adjective2, NULL);
   }
   return format_short_desc(GET_RACE(ch), GET_CH_AGE(ch), GET_SEX(ch),
                            GET_PC_DESCRIPTOR_1(ch), GET_PC_ADJECTIVE_1(ch),
-                           GET_PC_DESCRIPTOR_2(ch), GET_PC_ADJECTIVE_2(ch));
+                           GET_PC_DESCRIPTOR_2(ch), GET_PC_ADJECTIVE_2(ch),
+                           has_altered_form(ch) ? NULL : short_desc_destiny(ch));
 }
 
 /* Natural traits are rendered directly; never temporarily mutate the subject. */
@@ -626,7 +642,7 @@ char *current_true_desc(struct char_data *ch)
     return strdup(GET_NAME(ch));
   return format_short_desc(GET_REAL_RACE(ch), GET_CH_AGE(ch), GET_SEX(ch),
                            GET_PC_DESCRIPTOR_1(ch), GET_PC_ADJECTIVE_1(ch),
-                           GET_PC_DESCRIPTOR_2(ch), GET_PC_ADJECTIVE_2(ch));
+                           GET_PC_DESCRIPTOR_2(ch), GET_PC_ADJECTIVE_2(ch), short_desc_destiny(ch));
 }
 
 bool has_altered_form(struct char_data *ch)
@@ -736,7 +752,7 @@ char *current_disguise_desc(struct char_data *ch)
     return current_short_desc(ch);
   return format_short_desc((IS_ALTER_SELF(ch) || IS_IRDA_FORM(ch) || IS_SIVAK_FORM(ch)) ? GET_RACE(ch) : appearance->race, appearance->age, appearance->sex,
                            appearance->descriptor1, appearance->adjective1,
-                           appearance->descriptor2, appearance->adjective2);
+                           appearance->descriptor2, appearance->adjective2, NULL);
 }
 
 /* Parse selections from the same feature/adjective tables as natural descriptions. */

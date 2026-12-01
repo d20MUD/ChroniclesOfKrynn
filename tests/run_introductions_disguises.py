@@ -20,7 +20,7 @@ def function(file, signature):
 headers = '\n'.join('#include "' + h + '"' for h in [
     'conf.h', 'sysdep.h', 'structs.h', 'utils.h', 'comm.h', 'interpreter.h',
     'db.h', 'handler.h', 'act.h', 'spells.h', 'char_descs.h', 'roleplay.h',
-    'race.h', 'mob_utils.h', 'mud_event.h', 'spec_procs.h', 'dg_scripts.h', 'domains_schools.h', 'constants.h'])
+    'race.h', 'mob_utils.h', 'mud_event.h', 'spec_procs.h', 'dg_scripts.h', 'domains_schools.h', 'constants.h', 'epic_destiny_player.h'])
 stubs = r'''
 #include <assert.h>
 #define MAX(a,b) ((a)>(b)?(a):(b))
@@ -48,6 +48,10 @@ struct player_special_data dummy_mob;
 void basic_mud_log(const char *fmt, ...) {}
 char *CAP(char *text) { if (*text) *text=toupper((unsigned char)*text); return text; }
 struct race_data race_list[NUM_EXTENDED_RACES];
+bool is_furry(int race) { (void)race; return false; }
+bool has_horns(int race) { (void)race; return false; }
+bool has_scales(int race) { (void)race; return false; }
+bool race_has_no_hair(int race) { (void)race; return false; }
 struct room_data rooms[2], *world = rooms;
 const char *character_ages[] = {"adult", "adolescent", "middle-aged", "old-aged", "venerable", "\n"};
 const char *dirs[NUM_OF_DIRS] = {"north", "east", "south", "west", "up", "down"};

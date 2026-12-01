@@ -107,6 +107,7 @@ int companion_training_kind(struct char_data *pet)
   if (MOB_FLAGGED(pet, MOB_C_MOUNT)) return 3;
   if (MOB_FLAGGED(pet, MOB_EIDOLON)) return 4;
   if (MOB_FLAGGED(pet, MOB_C_DRAGON)) return 5;
+  if (MOB_FLAGGED(pet, MOB_SHADOW)) return 9;
   if (MOB_FLAGGED(pet, MOB_GOLEM)) return 6;
   if (MOB_FLAGGED(pet, MOB_MERCENARY)) return 7;
   if (MOB_FLAGGED(pet, MOB_MOUNTABLE)) return 8;
@@ -116,8 +117,8 @@ int companion_training_kind(struct char_data *pet)
 void restore_companion_kind(struct char_data *pet, int kind)
 {
   const int flags[] = {MOB_C_ANIMAL, MOB_C_FAMILIAR, MOB_C_MOUNT, MOB_EIDOLON,
-                       MOB_C_DRAGON, MOB_GOLEM, MOB_MERCENARY, MOB_MOUNTABLE};
-  if (kind >= 1 && kind <= 8)
+                       MOB_C_DRAGON, MOB_GOLEM, MOB_MERCENARY, MOB_MOUNTABLE, MOB_SHADOW};
+  if (kind >= 1 && kind <= 9)
     SET_BIT_AR(MOB_FLAGS(pet), flags[kind - 1]);
 }
 
@@ -220,6 +221,57 @@ void restore_eidolon_training(struct char_data *owner, struct char_data *pet)
   pet->mob_specials.pet_training_experience = owner->player_specials->saved.eidolon_training_experience;
   affect_total(pet);
   GET_HIT(pet) = MIN(hit, GET_MAX_HIT(pet));
+}
+
+void remember_called_training(struct char_data *pet)
+{
+  struct char_data *owner;
+  struct called_companion_training *record;
+  int kind=companion_training_kind(pet), i;
+  if ((kind!=1 && kind!=2 && kind!=3 && kind!=5 && kind!=9) ||
+      !(owner=pet->master) || IS_NPC(owner) || !owner->player_specials)
+    return;
+  record=&owner->player_specials->saved.called_training[kind];
+  if (record->saved && (pet->mob_specials.pet_training_rank<record->rank ||
+      (pet->mob_specials.pet_training_rank==record->rank &&
+       pet->mob_specials.pet_training_experience<record->experience))) return;
+  if (record->saved)
+    for (i=0;i<PET_TRAINING_SKILLS;i++)
+      if (pet->mob_specials.pet_training_skills[i]<record->skills[i]) return;
+  if (record->saved && record->rank==pet->mob_specials.pet_training_rank &&
+      record->experience==pet->mob_specials.pet_training_experience &&
+      !memcmp(record->skills,pet->mob_specials.pet_training_skills,sizeof(record->skills))) return;
+  record->saved=true;
+  record->rank=pet->mob_specials.pet_training_rank;
+  record->experience=pet->mob_specials.pet_training_experience;
+  for (i=0;i<PET_TRAINING_SKILLS;i++) record->skills[i]=pet->mob_specials.pet_training_skills[i];
+  save_char(owner,0);
+}
+
+void restore_called_training(struct char_data *owner, struct char_data *pet)
+{
+  struct called_companion_training *record;
+  int kind=companion_training_kind(pet), i, delta, hit;
+  if (!owner || IS_NPC(owner) || !owner->player_specials ||
+      (kind!=1 && kind!=2 && kind!=3 && kind!=5 && kind!=9)) return;
+  record=&owner->player_specials->saved.called_training[kind];
+  if (!record->saved) return;
+  hit=GET_HIT(pet);
+  for (i=0;i<PET_TRAINING_SKILLS;i++) {
+    int save;
+    delta=record->skills[i]-pet->mob_specials.pet_training_skills[i];
+    switch (i) {
+      case 0: GET_REAL_MAX_HIT(pet)+=20*delta; break;
+      case 1: GET_REAL_HITROLL(pet)=MIN(127,MAX(-128,GET_REAL_HITROLL(pet)+delta)); break;
+      case 2: GET_REAL_DAMROLL(pet)=MIN(127,MAX(-128,GET_REAL_DAMROLL(pet)+delta)); break;
+      case 3: GET_REAL_AC(pet)=MIN(32767,MAX(-32768,GET_REAL_AC(pet)+10*delta)); break;
+      case 4: for(save=0;save<NUM_OF_SAVING_THROWS;save++) GET_REAL_SAVE(pet,save)+=delta; break;
+    }
+    pet->mob_specials.pet_training_skills[i]=record->skills[i];
+  }
+  pet->mob_specials.pet_training_rank=record->rank;
+  pet->mob_specials.pet_training_experience=record->experience;
+  affect_total(pet);GET_HIT(pet)=MIN(hit,GET_MAX_HIT(pet));
 }
 
 static int companion_unspent_points(struct char_data *pet)

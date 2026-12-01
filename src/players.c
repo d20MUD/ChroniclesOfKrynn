@@ -409,6 +409,25 @@ static void load_eidolon_training(struct char_data *ch, const char *line)
     ch->player_specials->saved.eidolon_training_skills[i] = skills[i];
 }
 
+static void load_called_training(struct char_data *ch, const char *line)
+{
+  int kind,rank,xp,skills[5],i,total=0;
+  struct called_companion_training *record;
+  if (sscanf(line,"%d %d %d %d %d %d %d %d",&kind,&rank,&xp,
+      &skills[0],&skills[1],&skills[2],&skills[3],&skills[4])!=8 ||
+      (kind!=1 && kind!=2 && kind!=3 && kind!=5 && kind!=9) ||
+      rank<0 || rank>PET_TRAINING_RANK_CAP || xp<0 ||
+      (rank==PET_TRAINING_RANK_CAP ? xp!=0 : xp>=PET_PROGRESSION_XP_PER_STEP*(rank+1))) return;
+  for(i=0;i<PET_TRAINING_SKILLS;i++) {
+    if(skills[i]<0 || skills[i]>PET_TRAINING_SKILL_CAP) return;
+    total+=skills[i];
+  }
+  if(total>rank) return;
+  record=&ch->player_specials->saved.called_training[kind];
+  record->saved=true;record->rank=rank;record->experience=xp;
+  for(i=0;i<PET_TRAINING_SKILLS;i++) record->skills[i]=skills[i];
+}
+
 /* Hash the same open file that supplied the character, so a later login
  * migration cannot overwrite changes made after the initial load. */
 static bool epic_destiny_digest_loaded_file(FILE *fl,unsigned char digest[32])
@@ -1251,8 +1270,6 @@ int load_char(const char *name, struct char_data *ch)
             else ch->player_specials->saved.aurak_breath_ready = (time_t)ready;
           }
         }
-        if (!strcmp(tag, "EiTr"))
-          load_eidolon_training(ch, line);
         if (!strcmp(tag, "AuMp"))
         {
           int spent;
@@ -1418,6 +1435,8 @@ int load_char(const char *name, struct char_data *ch)
         break;
 
       case 'C':
+        if (!strcmp(tag, "CaTr"))
+          load_called_training(ch, line);
         if (!strcmp(tag, "CiCd"))
         {
           int index; long long value;
@@ -1679,6 +1698,8 @@ int load_char(const char *name, struct char_data *ch)
         break;
 
       case 'E':
+        if (!strcmp(tag, "EiTr"))
+          load_eidolon_training(ch, line);
         if(!strcmp(tag,"E3Cd") || !strcmp(tag,"E3St"))
         {
           int index;long long value;
@@ -3775,6 +3796,12 @@ bool save_char_checked(struct char_data *ch, int mode)
                  ch->player_specials->saved.eidolon_training_skills[2],
                  ch->player_specials->saved.eidolon_training_skills[3],
                  ch->player_specials->saved.eidolon_training_skills[4]);
+  for (i=1;i<10;i++) {
+    struct called_companion_training *record=&ch->player_specials->saved.called_training[i];
+    if (record->saved)
+      BUFFER_WRITE("CaTr: %d %d %d %d %d %d %d %d\n",i,record->rank,record->experience,
+          record->skills[0],record->skills[1],record->skills[2],record->skills[3],record->skills[4]);
+  }
   if (ch->player_specials->saved.aurak_magic_refresh)
     BUFFER_WRITE("AuMp: %d %lld\n", ch->player_specials->saved.aurak_magic_spent,
                  (long long)ch->player_specials->saved.aurak_magic_refresh);
@@ -6907,7 +6934,10 @@ bool save_char_pets_checked(struct char_data *ch)
   struct follow_type *f;
   if (ch && !IS_NPC(ch))
     for (f = ch->followers; f; f = f->next)
+    {
       remember_eidolon_training(f->follower);
+      remember_called_training(f->follower);
+    }
   return persist_char_pets(ch);
 }
 
@@ -6922,6 +6952,7 @@ bool archive_fallen_pet(struct char_data *pet)
   if (!is_persistent_pet(pet))
     return FALSE;
   remember_eidolon_training(pet);
+  remember_called_training(pet);
   GET_POS(pet) = POS_DEAD;
   return persist_char_pets(pet->master);
 }
@@ -7193,10 +7224,11 @@ static struct char_data *load_char_pets_filtered(struct char_data *ch, int reviv
       load_mtrigger(mob);
     add_follower(mob, ch);
     if (revive_id <= 0) epic_restore_ward(ch, mob);
-    if (ch->player_specials->saved.eidolon_training_saved)
-      restore_eidolon_training(ch, mob);
-    else
-      remember_eidolon_training(mob);
+    /* A later pet database checkpoint can be newer than the player file. */
+    remember_eidolon_training(mob);
+    restore_eidolon_training(ch, mob);
+    remember_called_training(mob);
+    restore_called_training(ch,mob);
     if (!GROUP(mob) && GROUP(ch) && GROUP_LEADER(GROUP(ch)) == ch)
       join_group(mob, GROUP(ch));
     act("$N appears beside you.", true, ch, 0, mob, TO_CHAR);

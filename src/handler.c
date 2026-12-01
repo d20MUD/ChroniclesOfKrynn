@@ -3117,6 +3117,7 @@ void extract_char(struct char_data *ch)
   if (IS_NPC(ch) && !MOB_FLAGGED(ch, MOB_NOTDEADYET) && !return_eidolon_gear(ch))
     return;
   remember_eidolon_training(ch);
+  remember_called_training(ch);
   legendary_effects_cancel(ch);
   char_from_furniture(ch);
   char_from_buff_targets(ch);

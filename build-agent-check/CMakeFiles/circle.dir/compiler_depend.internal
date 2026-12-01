@@ -3,7 +3,6 @@
 
 /home/krynn/code/bin/circle
  /lib64/ld-linux-x86-64.so.2
- /tmp/clan-db-8v014ti_/fixture.o
  /usr/lib/x86_64-linux-gnu/Scrt1.o
  /usr/lib/x86_64-linux-gnu/crti.o
  /usr/lib/x86_64-linux-gnu/crtn.o
@@ -4305,6 +4304,7 @@ CMakeFiles/circle.dir/src/char_descs.c.o
  /home/krynn/code/src/epic_destiny_earnings.h
  /home/krynn/code/src/epic_destiny_feats.h
  /home/krynn/code/src/epic_destiny_persistence.h
+ /home/krynn/code/src/epic_destiny_player.h
  /home/krynn/code/src/epic_destiny_undead.h
  /home/krynn/code/src/handler.h
  /home/krynn/code/src/helpers.h

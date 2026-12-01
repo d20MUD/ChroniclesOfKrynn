@@ -7372,6 +7372,11 @@ struct disguise_observation
 
 #define RELIGION_DEITY_CAPACITY 120 /* Stable deity ID slots, including inactive campaigns. */
 
+struct called_companion_training {
+  bool saved;
+  int rank, experience, skills[5];
+};
+
 struct player_special_data_saved
 {
   int preferred_ammo; /* Preferred ammunition prototype vnum + 1; 0 = automatic. */
@@ -7656,6 +7661,7 @@ struct player_special_data_saved
   int eidolon_training_rank;
   int eidolon_training_experience;
   int eidolon_training_skills[5];
+  struct called_companion_training called_training[10];
   int aurak_magic_spent; /* Shared ten-point racial spell pool. */
   time_t aurak_magic_refresh; /* Full refill five minutes after first use. */
   time_t aurak_dominate_ready;

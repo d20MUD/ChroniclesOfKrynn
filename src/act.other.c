@@ -2103,6 +2103,8 @@ void perform_call(struct char_data *ch, int call_type, int level)
   }
 
   SET_BIT_AR(AFF_FLAGS(mob), AFF_CHARM);
+  if (!IS_NPC(ch) && call_type != MOB_EIDOLON)
+    restore_called_training(ch, mob);
   act("$n calls $N!", FALSE, ch, 0, mob, TO_ROOM);
   act("You call forth $N!", FALSE, ch, 0, mob, TO_CHAR);
   load_mtrigger(mob);

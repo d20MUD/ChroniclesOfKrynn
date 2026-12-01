@@ -66,7 +66,9 @@ void web_info_field(struct char_data *ch,const char *section,const char *label,c
  strcpy(labels[fields],label);
  va_list args;va_start(args,format);vsnprintf(values[fields],sizeof(values[fields]),format,args);va_end(args);fields++;
 }
-char *format_short_desc(int race,int age,int sex,int d1,int a1,int d2,int a2) {
+bool has_altered_form(struct char_data *ch);
+static const char *short_desc_destiny(struct char_data *ch) { (void)ch; return NULL; }
+char *format_short_desc(int race,int age,int sex,int d1,int a1,int d2,int a2,const char *destiny) {
  char buf[512];snprintf(buf,sizeof(buf),"%s/%d/%d/%d/%d/%d/%d",race_list[race].name,age,sex,d1,a1,d2,a2);return strdup(buf);
 }
 '''

@@ -6,7 +6,7 @@ Your permanent followers can grow stronger as they adventure with you. There are
 
 A purchased pet earns its own experience when it helps fight an enemy that rewards you with experience. It must be alive, in your room, and fighting that enemy. Its experience does not take anything away from your reward.
 
-Pets level automatically when they have enough experience. Each new level costs **2,000 times the level being reached**. For example, reaching level 5 costs 10,000 pet XP.
+Pets level automatically when they have enough experience. Each new level costs **100,000 times the level being reached**. For example, reaching level 5 costs 500,000 pet XP.
 
 A purchased pet can advance up to **your level or level 30, whichever is lower**. It cannot stockpile extra experience beyond its current advancement limit.
 
@@ -28,9 +28,9 @@ Companions earn training experience from worthwhile enemies that reward you with
 
 There are **10 training ranks**, each granting **one skill point**:
 
-- Rank 1 costs 2,000 training XP.
-- Rank 2 costs another 4,000 training XP.
-- Each later rank costs 2,000 times that rank, up to 20,000 XP for rank 10.
+- Rank 1 costs 100,000 training XP.
+- Rank 2 costs another 200,000 training XP.
+- Each later rank costs 100,000 times that rank, up to 1,000,000 XP for rank 10.
 
 That means a fully trained companion earns **10 points total**. Training stops at rank 10; extra training experience is not saved for later.
 
@@ -69,6 +69,6 @@ Eligible permanent companions are stored when they die, keeping their progress, 
 
 Revival costs **500 carried gold per companion level**. You must be out of combat and have room for another follower. Discarding also requires being out of combat and enough inventory space for the returned items; the discarded companion's progress is lost.
 
-Progress survives logout and revival. Usually, dismissing or replacing a companion means starting over with a new individual. **Your main eidolon is the exception:** its training belongs to your continuing bond and returns when you call it again. Temporary eidolon reflections do not share that training.
+Progress survives logout and revival. Class companions acquired through `call` keep their training when dismissed and called again. Each called companion type has a separate training record. Temporary eidolon reflections do not share the main eidolon's training. Purchased pets retain their own individual progression.
 
 If a companion has died, use `pets fallen` and revive its saved body to recover that individual with its progress and gear.
