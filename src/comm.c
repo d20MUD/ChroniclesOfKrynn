@@ -4413,6 +4413,14 @@ void perform_act(const char *orig, struct char_data *ch, struct obj_data *obj, v
       case 'p':
         CHECK_NULL(obj, OBJS(obj, to));
         break;
+      case 'w':
+        /* Weapon-special combat messages also fire for knuckle equipment and
+         * unarmed attacks. Keep their source noun accurate without requiring
+         * every effect message to duplicate an armed and unarmed variant. */
+        i = obj && (GET_OBJ_TYPE(obj) == ITEM_WEAPON || GET_OBJ_TYPE(obj) == ITEM_FIREWEAPON)
+                ? "weapon"
+                : "fist";
+        break;
       case 'P':
         CHECK_NULL(vict_obj, OBJS((const struct obj_data *)vict_obj, to));
         dg_target = (struct obj_data *)vict_obj;

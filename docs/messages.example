@@ -3134,226 +3134,226 @@ $n's barrage of missiles fizzles harmlessly before reaching $N.
 * type_specab_flaming
 M
 3000
-Your weapon's flames sear the life from $N!
-$n's weapon's flames sear the life from You!
-$n's weapon's flames sear the life from $N!
-Your weapon's flames have no effect on $N.
-$n's weapon's flames have no effect on You.
-$n's weapon's flames have no effect on $N.
-Your weapon's flames sear $N badly.
-$n's weapon's flames sear You badly.
-$n's weapon's flames sear $N badly.
-Your weapon's flames have no effect on $N.
-$n's weapon's flames have no effect on You.
-$n's weapon's flames have no effect on $N.
+Your $w's flames sear the life from $N!
+$n's $w's flames sear the life from You!
+$n's $w's flames sear the life from $N!
+Your $w's flames have no effect on $N.
+$n's $w's flames have no effect on You.
+$n's $w's flames have no effect on $N.
+Your $w's flames sear $N badly.
+$n's $w's flames sear You badly.
+$n's $w's flames sear $N badly.
+Your $w's flames have no effect on $N.
+$n's $w's flames have no effect on You.
+$n's $w's flames have no effect on $N.
 
 * type_specab_flaming_burst
 M
 3001
-Your weapon's explosive flames engulf $N in a fiery blast!
-$n's weapon's explosive flames engulf You in a fiery blast!
-$n's weapon's explosive flames engulf $N in a fiery blast!
-Your weapon's fiery burst has no effect on $N.
-$n's weapon's fiery burst has no effect on You.
-$n's weapon's fiery burst has no effect on $N.
-Your weapon's fiery burst scorches $N severely.
-$n's weapon's fiery burst scorches You severely.
-$n's weapon's fiery burst scorches $N severely.
-Your weapon's fiery burst has no effect on $N.
-$n's weapon's fiery burst has no effect on You.
-$n's weapon's fiery burst has no effect on $N.
+Your $w's explosive flames engulf $N in a fiery blast!
+$n's $w's explosive flames engulf You in a fiery blast!
+$n's $w's explosive flames engulf $N in a fiery blast!
+Your $w's fiery burst has no effect on $N.
+$n's $w's fiery burst has no effect on You.
+$n's $w's fiery burst has no effect on $N.
+Your $w's fiery burst scorches $N severely.
+$n's $w's fiery burst scorches You severely.
+$n's $w's fiery burst scorches $N severely.
+Your $w's fiery burst has no effect on $N.
+$n's $w's fiery burst has no effect on You.
+$n's $w's fiery burst has no effect on $N.
 
 * type_specab_frost
 M
 3002
-Your weapon's frost freezes the life from $N!
-$n's weapon's frost freezes the life from You!
-$n's weapon's frost freezes the life from $N!
-Your weapon's frost has no effect on $N.
-$n's weapon's frost has no effect on You.
-$n's weapon's frost has no effect on $N.
-Your weapon's frost chills $N badly.
-$n's weapon's frost chills You badly.
-$n's weapon's frost chills $N badly.
-Your weapon's frost has no effect on $N.
-$n's weapon's frost has no effect on You.
-$n's weapon's frost has no effect on $N.
+Your $w's frost freezes the life from $N!
+$n's $w's frost freezes the life from You!
+$n's $w's frost freezes the life from $N!
+Your $w's frost has no effect on $N.
+$n's $w's frost has no effect on You.
+$n's $w's frost has no effect on $N.
+Your $w's frost chills $N badly.
+$n's $w's frost chills You badly.
+$n's $w's frost chills $N badly.
+Your $w's frost has no effect on $N.
+$n's $w's frost has no effect on You.
+$n's $w's frost has no effect on $N.
 
 * type_specab_icy_burst
 M
 3003
-Your weapon's icy explosion shatters $N in a freezing blast!
-$n's weapon's icy explosion shatters You in a freezing blast!
-$n's weapon's icy explosion shatters $N in a freezing blast!
-Your weapon's icy burst has no effect on $N.
-$n's weapon's icy burst has no effect on You.
-$n's weapon's icy burst has no effect on $N.
-Your weapon's icy burst freezes $N severely.
-$n's weapon's icy burst freezes You severely.
-$n's weapon's icy burst freezes $N severely.
-Your weapon's icy burst has no effect on $N.
-$n's weapon's icy burst has no effect on You.
-$n's weapon's icy burst has no effect on $N.
+Your $w's icy explosion shatters $N in a freezing blast!
+$n's $w's icy explosion shatters You in a freezing blast!
+$n's $w's icy explosion shatters $N in a freezing blast!
+Your $w's icy burst has no effect on $N.
+$n's $w's icy burst has no effect on You.
+$n's $w's icy burst has no effect on $N.
+Your $w's icy burst freezes $N severely.
+$n's $w's icy burst freezes You severely.
+$n's $w's icy burst freezes $N severely.
+Your $w's icy burst has no effect on $N.
+$n's $w's icy burst has no effect on You.
+$n's $w's icy burst has no effect on $N.
 
 * type_specab_corrosive
 M
 3004
-Your weapon's acid dissolves $N completely!
-$n's weapon's acid dissolves You completely!
-$n's weapon's acid dissolves $N completely!
-Your weapon's acid has no effect on $N.
-$n's weapon's acid has no effect on You.
-$n's weapon's acid has no effect on $N.
-Your weapon's acid corrodes $N badly.
-$n's weapon's acid corrodes You badly.
-$n's weapon's acid corrodes $N badly.
-Your weapon's acid has no effect on $N.
-$n's weapon's acid has no effect on You.
-$n's weapon's acid has no effect on $N.
+Your $w's acid dissolves $N completely!
+$n's $w's acid dissolves You completely!
+$n's $w's acid dissolves $N completely!
+Your $w's acid has no effect on $N.
+$n's $w's acid has no effect on You.
+$n's $w's acid has no effect on $N.
+Your $w's acid corrodes $N badly.
+$n's $w's acid corrodes You badly.
+$n's $w's acid corrodes $N badly.
+Your $w's acid has no effect on $N.
+$n's $w's acid has no effect on You.
+$n's $w's acid has no effect on $N.
 
 * type_specab_holy
 M
 3005
-Your weapon's holy power purges $N from existence!
-$n's weapon's holy power purges You from existence!
-$n's weapon's holy power purges $N from existence!
-Your weapon's holy power has no effect on $N.
-$n's weapon's holy power has no effect on You.
-$n's weapon's holy power has no effect on $N.
-Your weapon's holy power smites $N righteously.
-$n's weapon's holy power smites You righteously.
-$n's weapon's holy power smites $N righteously.
-Your weapon's holy power has no effect on $N.
-$n's weapon's holy power has no effect on You.
-$n's weapon's holy power has no effect on $N.
+Your $w's holy power purges $N from existence!
+$n's $w's holy power purges You from existence!
+$n's $w's holy power purges $N from existence!
+Your $w's holy power has no effect on $N.
+$n's $w's holy power has no effect on You.
+$n's $w's holy power has no effect on $N.
+Your $w's holy power smites $N righteously.
+$n's $w's holy power smites You righteously.
+$n's $w's holy power smites $N righteously.
+Your $w's holy power has no effect on $N.
+$n's $w's holy power has no effect on You.
+$n's $w's holy power has no effect on $N.
 
 * type_specab_corrosive_burst
 M
 3006
-Your weapon's acid explosion dissolves $N in a corrosive blast!
-$n's weapon's acid explosion dissolves You in a corrosive blast!
-$n's weapon's acid explosion dissolves $N in a corrosive blast!
-Your weapon's corrosive burst has no effect on $N.
-$n's weapon's corrosive burst has no effect on You.
-$n's weapon's corrosive burst has no effect on $N.
-Your weapon's corrosive burst melts $N severely.
-$n's weapon's corrosive burst melts You severely.
-$n's weapon's corrosive burst melts $N severely.
-Your weapon's corrosive burst has no effect on $N.
-$n's weapon's corrosive burst has no effect on You.
-$n's weapon's corrosive burst has no effect on $N.
+Your $w's acid explosion dissolves $N in a corrosive blast!
+$n's $w's acid explosion dissolves You in a corrosive blast!
+$n's $w's acid explosion dissolves $N in a corrosive blast!
+Your $w's corrosive burst has no effect on $N.
+$n's $w's corrosive burst has no effect on You.
+$n's $w's corrosive burst has no effect on $N.
+Your $w's corrosive burst melts $N severely.
+$n's $w's corrosive burst melts You severely.
+$n's $w's corrosive burst melts $N severely.
+Your $w's corrosive burst has no effect on $N.
+$n's $w's corrosive burst has no effect on You.
+$n's $w's corrosive burst has no effect on $N.
 
 * type_specab_thundering
 M
 3007
-Your weapon's thunderous blast obliterates $N!
-$n's weapon's thunderous blast obliterates You!
-$n's weapon's thunderous blast obliterates $N!
-Your weapon's thunder has no effect on $N.
-$n's weapon's thunder has no effect on You.
-$n's weapon's thunder has no effect on $N.
-Your weapon's thunder shakes $N violently.
-$n's weapon's thunder shakes You violently.
-$n's weapon's thunder shakes $N violently.
-Your weapon's thunder has no effect on $N.
-$n's weapon's thunder has no effect on You.
-$n's weapon's thunder has no effect on $N.
+Your $w's thunderous blast obliterates $N!
+$n's $w's thunderous blast obliterates You!
+$n's $w's thunderous blast obliterates $N!
+Your $w's thunder has no effect on $N.
+$n's $w's thunder has no effect on You.
+$n's $w's thunder has no effect on $N.
+Your $w's thunder shakes $N violently.
+$n's $w's thunder shakes You violently.
+$n's $w's thunder shakes $N violently.
+Your $w's thunder has no effect on $N.
+$n's $w's thunder has no effect on You.
+$n's $w's thunder has no effect on $N.
 
 * type_specab_bleeding
 M
 3008
-Your weapon's bleeding effect drains the last of $N's life!
-$n's weapon's bleeding effect drains the last of Your life!
-$n's weapon's bleeding effect drains the last of $N's life!
-Your weapon's bleeding has no effect on $N.
-$n's weapon's bleeding has no effect on You.
-$n's weapon's bleeding has no effect on $N.
-Your weapon causes $N to bleed profusely.
-$n's weapon causes You to bleed profusely.
-$n's weapon causes $N to bleed profusely.
-Your weapon's bleeding has no effect on $N.
-$n's weapon's bleeding has no effect on You.
-$n's weapon's bleeding has no effect on $N.
+Your $w's bleeding effect drains the last of $N's life!
+$n's $w's bleeding effect drains the last of Your life!
+$n's $w's bleeding effect drains the last of $N's life!
+Your $w's bleeding has no effect on $N.
+$n's $w's bleeding has no effect on You.
+$n's $w's bleeding has no effect on $N.
+Your $w causes $N to bleed profusely.
+$n's $w causes You to bleed profusely.
+$n's $w causes $N to bleed profusely.
+Your $w's bleeding has no effect on $N.
+$n's $w's bleeding has no effect on You.
+$n's $w's bleeding has no effect on $N.
 
 * type_specab_shock
 M
 3009
-Your weapon's electricity electrocutes $N fatally!
-$n's weapon's electricity electrocutes You fatally!
-$n's weapon's electricity electrocutes $N fatally!
-Your weapon's shock has no effect on $N.
-$n's weapon's shock has no effect on You.
-$n's weapon's shock has no effect on $N.
-Your weapon's shock jolts $N badly.
-$n's weapon's shock jolts You badly.
-$n's weapon's shock jolts $N badly.
-Your weapon's shock has no effect on $N.
-$n's weapon's shock has no effect on You.
-$n's weapon's shock has no effect on $N.
+Your $w's electricity electrocutes $N fatally!
+$n's $w's electricity electrocutes You fatally!
+$n's $w's electricity electrocutes $N fatally!
+Your $w's shock has no effect on $N.
+$n's $w's shock has no effect on You.
+$n's $w's shock has no effect on $N.
+Your $w's shock jolts $N badly.
+$n's $w's shock jolts You badly.
+$n's $w's shock jolts $N badly.
+Your $w's shock has no effect on $N.
+$n's $w's shock has no effect on You.
+$n's $w's shock has no effect on $N.
 
 * type_specab_shocking_burst
 M
 3010
-Your weapon's electrical explosion electrocutes $N in a shocking blast!
-$n's weapon's electrical explosion electrocutes You in a shocking blast!
-$n's weapon's electrical explosion electrocutes $N in a shocking blast!
-Your weapon's shocking burst has no effect on $N.
-$n's weapon's shocking burst has no effect on You.
-$n's weapon's shocking burst has no effect on $N.
-Your weapon's shocking burst electrifies $N severely.
-$n's weapon's shocking burst electrifies You severely.
-$n's weapon's shocking burst electrifies $N severely.
-Your weapon's shocking burst has no effect on $N.
-$n's weapon's shocking burst has no effect on You.
-$n's weapon's shocking burst has no effect on $N.
+Your $w's electrical explosion electrocutes $N in a shocking blast!
+$n's $w's electrical explosion electrocutes You in a shocking blast!
+$n's $w's electrical explosion electrocutes $N in a shocking blast!
+Your $w's shocking burst has no effect on $N.
+$n's $w's shocking burst has no effect on You.
+$n's $w's shocking burst has no effect on $N.
+Your $w's shocking burst electrifies $N severely.
+$n's $w's shocking burst electrifies You severely.
+$n's $w's shocking burst electrifies $N severely.
+Your $w's shocking burst has no effect on $N.
+$n's $w's shocking burst has no effect on You.
+$n's $w's shocking burst has no effect on $N.
 
 * type_specab_anarchic
 M
 3011
-Your weapon's chaotic power tears $N apart!
-$n's weapon's chaotic power tears You apart!
-$n's weapon's chaotic power tears $N apart!
-Your weapon's chaos has no effect on $N.
-$n's weapon's chaos has no effect on You.
-$n's weapon's chaos has no effect on $N.
-Your weapon's chaos disrupts $N violently.
-$n's weapon's chaos disrupts You violently.
-$n's weapon's chaos disrupts $N violently.
-Your weapon's chaos has no effect on $N.
-$n's weapon's chaos has no effect on You.
-$n's weapon's chaos has no effect on $N.
+Your $w's chaotic power tears $N apart!
+$n's $w's chaotic power tears You apart!
+$n's $w's chaotic power tears $N apart!
+Your $w's chaos has no effect on $N.
+$n's $w's chaos has no effect on You.
+$n's $w's chaos has no effect on $N.
+Your $w's chaos disrupts $N violently.
+$n's $w's chaos disrupts You violently.
+$n's $w's chaos disrupts $N violently.
+Your $w's chaos has no effect on $N.
+$n's $w's chaos has no effect on You.
+$n's $w's chaos has no effect on $N.
 
 * type_specab_unholy
 M
 3012
-Your weapon's unholy power consumes $N utterly!
-$n's weapon's unholy power consumes You utterly!
-$n's weapon's unholy power consumes $N utterly!
-Your weapon's unholy power has no effect on $N.
-$n's weapon's unholy power has no effect on You.
-$n's weapon's unholy power has no effect on $N.
-Your weapon's unholy power defiles $N viciously.
-$n's weapon's unholy power defiles You viciously.
-$n's weapon's unholy power defiles $N viciously.
-Your weapon's unholy power has no effect on $N.
-$n's weapon's unholy power has no effect on You.
-$n's weapon's unholy power has no effect on $N.
+Your $w's unholy power consumes $N utterly!
+$n's $w's unholy power consumes You utterly!
+$n's $w's unholy power consumes $N utterly!
+Your $w's unholy power has no effect on $N.
+$n's $w's unholy power has no effect on You.
+$n's $w's unholy power has no effect on $N.
+Your $w's unholy power defiles $N viciously.
+$n's $w's unholy power defiles You viciously.
+$n's $w's unholy power defiles $N viciously.
+Your $w's unholy power has no effect on $N.
+$n's $w's unholy power has no effect on You.
+$n's $w's unholy power has no effect on $N.
 
 * type_specab_poison
 M
 3013
-Your weapon's poison ends $N's life!
-$n's weapon's poison ends Your life!
-$n's weapon's poison ends $N's life!
-Your weapon's poison has no effect on $N.
-$n's weapon's poison has no effect on You.
-$n's weapon's poison has no effect on $N.
-Your weapon's poison sickens $N badly.
-$n's weapon's poison sickens You badly.
-$n's weapon's poison sickens $N badly.
-Your weapon's poison has no effect on $N.
-$n's weapon's poison has no effect on You.
-$n's weapon's poison has no effect on $N.
+Your $w's poison ends $N's life!
+$n's $w's poison ends Your life!
+$n's $w's poison ends $N's life!
+Your $w's poison has no effect on $N.
+$n's $w's poison has no effect on You.
+$n's $w's poison has no effect on $N.
+Your $w's poison sickens $N badly.
+$n's $w's poison sickens You badly.
+$n's $w's poison sickens $N badly.
+Your $w's poison has no effect on $N.
+$n's $w's poison has no effect on You.
+$n's $w's poison has no effect on $N.
 
 * kapak draconian death throes 1273
 M
