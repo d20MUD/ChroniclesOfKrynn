@@ -156,7 +156,8 @@ ACMD(do_oasis_copy)
                dst_vnum);
 
   /* we are sending the vnum of the destination as our "mode" variable, this is an attempt to fix qcopy -zusuk */
-  (*oasis_copy_info[i].setup_existing)(d, src_rnum, dst_vnum);
+  (*oasis_copy_info[i].setup_existing)(d, src_rnum,
+      subcmd == CON_REDIT ? QMODE_QCOPY : dst_vnum);
   (*oasis_copy_info[i].save_func)(d);
 
   /* Currently CLEANUP_ALL should be used for everything. */

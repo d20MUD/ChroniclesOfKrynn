@@ -304,7 +304,18 @@ static void redit_setup_new(struct descriptor_data *d)
 void redit_setup_existing(struct descriptor_data *d, int real_num, int mode)
 {
   struct room_data *room;
+  struct room_direction_data *existing_exits[DIR_COUNT];
   int counter;
+
+  memset(existing_exits, 0, sizeof(existing_exits));
+  /* Copying room data must not replace the destination's exits.  In the
+   * editor these can include unsaved changes; rcopy has no destination room. */
+  if (mode == QMODE_QCOPY && OLC_ROOM(d))
+    for (counter = 0; counter < DIR_COUNT; counter++)
+    {
+      existing_exits[counter] = OLC_ROOM(d)->dir_option[counter];
+      OLC_ROOM(d)->dir_option[counter] = NULL;
+    }
 
   /* Build a copy of the room for editing. */
   CREATE(room, struct room_data, 1);
@@ -327,6 +338,11 @@ void redit_setup_existing(struct descriptor_data *d, int real_num, int mode)
   /* Exits - We allocate only if necessary. */
   for (counter = 0; counter < DIR_COUNT; counter++)
   {
+    if (mode == QMODE_QCOPY)
+    {
+      room->dir_option[counter] = existing_exits[counter];
+      continue;
+    }
     if (world[real_num].dir_option[counter])
     {
       CREATE(room->dir_option[counter], struct room_direction_data, 1);

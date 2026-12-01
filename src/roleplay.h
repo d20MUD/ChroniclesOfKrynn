@@ -10,6 +10,7 @@ void show_character_goal_idea_menu(struct char_data *ch);
 void show_character_goal_edit(struct descriptor_data *d);
 void show_character_personality_edit(struct descriptor_data *d);
 void show_character_ideals_edit(struct descriptor_data *d);
+void show_character_bonds_edit(struct descriptor_data *d);
 void show_character_flaws_edit(struct descriptor_data *d);
 void show_character_personality_idea_menu(struct char_data *ch);
 void show_character_ideals_idea_menu(struct char_data *ch);
