@@ -21,7 +21,8 @@ Commands:
   destiny respec                    Preview a separate destiny respec
   destiny recover                  Recover committed state and checkpoint it
 
-Selection starts at destiny level 0 and zero destiny XP. It costs no gold,
+At level 30 you can earn destiny XP before selecting a path; XP and levels
+are banked until you select. Selection costs no gold,
 ordinary XP or class levels. You must explicitly confirm selection. Branch
 choices also require confirmation and cannot be replaced without a destiny
 respec. Inspect your path for branch numbers and any required detail ID.

@@ -138,7 +138,7 @@ int main(void) {
    struct obj_data *o=create_crafted_ammo(&p);
    assert(GET_OBJ_TYPE(o)==ITEM_MISSILE && GET_OBJ_VAL(o,0)==p.recipe->type);
    assert(GET_OBJ_VAL(o,4)==b && GET_OBJ_VAL(o,AMMO_VAL_DAMAGE_DIE)==(e?6:0));
-   assert(GET_OBJ_VAL(o,AMMO_VAL_MIN)==50 && GET_OBJ_VAL(o,AMMO_VAL_MAX)==50 && GET_OBJ_VAL(o,AMMO_VAL_QUANTITY)==50);
+   assert(GET_OBJ_VAL(o,AMMO_VAL_MIN)==100 && GET_OBJ_VAL(o,AMMO_VAL_MAX)==100 && GET_OBJ_VAL(o,AMMO_VAL_QUANTITY)==100);
    assert(!GET_OBJ_VAL(o,AMMO_VAL_UNLIMITED) && !GET_OBJ_VAL(o,AMMO_VAL_RETURNING));
    assert(!o->special_abilities && !o->affected[0].modifier);
    extract_obj(o);
@@ -155,7 +155,7 @@ int main(void) {
    assert(o && GET_OBJ_TYPE(o)==ITEM_MISSILE && GET_OBJ_VAL(o,AMMO_VAL_WEAPON_TYPE)==thrown_types[t]);
    assert(thrown_weapon_type(o)==thrown_types[t] && make_thrown_weapon_profile(o,&profile));
    assert(GET_OBJ_TYPE(&profile)==ITEM_WEAPON && GET_OBJ_VAL(&profile,0)==thrown_types[t]);
-   assert(GET_OBJ_VAL(o,AMMO_VAL_QUANTITY)==50 && !GET_OBJ_VAL(o,AMMO_VAL_UNLIMITED) && !GET_OBJ_VAL(o,AMMO_VAL_RETURNING));
+   assert(GET_OBJ_VAL(o,AMMO_VAL_QUANTITY)==100 && !GET_OBJ_VAL(o,AMMO_VAL_UNLIMITED) && !GET_OBJ_VAL(o,AMMO_VAL_RETURNING));
    assert(GET_OBJ_VAL(o,4)==p.enhancement && GET_OBJ_VAL(o,AMMO_VAL_DAMAGE_DIE)==6);
    extract_obj(o);
  }
@@ -255,7 +255,7 @@ int main(void) {
  assert(GET_CRAFT_MAT((&ch),CRAFT_MAT_IRON)==iron_before);
  assert(GET_CRAFT_MAT((&ch),CRAFT_MAT_ASH_WOOD)==before-2);extract_obj(delivered);delivered=NULL;
  // Actual native d20 outcomes: failure refunds all, natural 1 loses all,
- // natural 20 produces 75 finite uses and charges ceil(cost/2) per material/mote.
+ // natural 20 produces 200 finite uses and charges ceil(cost/2) per material/mote.
  for(int recipe=0;recipe<NUM_AMMO_CRAFT_RECIPES;recipe++) {
    char command[100];snprintf(command,sizeof(command),"type %s",ammo_craft_recipes[recipe].name);
    craft_and_wait(&ch,command);craft_and_wait(&ch,"enhancement 3");craft_and_wait(&ch,"damage fire 6");
@@ -281,8 +281,8 @@ int main(void) {
        assert(GET_CRAFT_MOTES((&ch),m)==motes[m]-cost);
      }
      if(delivered) {
-       assert(GET_OBJ_VAL(delivered,AMMO_VAL_QUANTITY)==75);
-       assert(GET_OBJ_VAL(delivered,AMMO_VAL_MIN)==75&&GET_OBJ_VAL(delivered,AMMO_VAL_MAX)==75);
+       assert(GET_OBJ_VAL(delivered,AMMO_VAL_QUANTITY)==200);
+       assert(GET_OBJ_VAL(delivered,AMMO_VAL_MIN)==200&&GET_OBJ_VAL(delivered,AMMO_VAL_MAX)==200);
        assert(!GET_OBJ_VAL(delivered,AMMO_VAL_UNLIMITED));extract_obj(delivered);delivered=NULL;
      }
    }
@@ -380,7 +380,7 @@ int main(void) {
    }
    assert((delivered!=NULL)==success);
    if(delivered) {
-     assert(GET_OBJ_VAL(delivered,AMMO_VAL_QUANTITY)==(critical?75:50));
+     assert(GET_OBJ_VAL(delivered,AMMO_VAL_QUANTITY)==(critical?200:100));
      assert(last_xp_skill==p.recipe->skill);
      extract_obj(delivered);delivered=NULL;
    }

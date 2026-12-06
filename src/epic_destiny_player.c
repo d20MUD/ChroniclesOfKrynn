@@ -93,7 +93,8 @@ bool epic_destiny_player_valid(struct char_data *ch, char *error, size_t size)
   if (!epic_destiny_valid(s,error,size) ||
       !epic_destiny_earnings_valid(&ch->player_specials->saved.destiny_earnings)) return false;
   if (ch->player_specials->saved.destiny_feats_spent<0 ||
-      ch->player_specials->saved.destiny_feats_spent>epic_destiny_feat_entitlement(s->xp)) return false;
+      ch->player_specials->saved.destiny_feats_spent>
+        (s->destiny ? epic_destiny_feat_entitlement(s->xp) : 0)) return false;
   if (!epic_destiny_feat_picks_valid(ch->player_specials->saved.destiny_feat_picks,
       ch->player_specials->saved.destiny_feats_spent) || ch->player_specials->saved.destiny_respec_ack<0 ||
       ch->player_specials->saved.destiny_respec_ack>s->award_sequence ||
@@ -126,7 +127,8 @@ bool epic_destiny_player_restore(struct char_data *ch, const char *pfile)
       &ch->player_specials->saved.destiny_earnings,&ch->player_specials->destiny_revision);
   /* Missing SQL history must never turn an existing player's cleared pfile
    * timer placeholders into a fresh daily allowance. */
-  if (ok && progress.destiny && !ch->player_specials->destiny_revision) ok=false;
+  if (ok && (progress.destiny || progress.xp || progress.award_sequence) &&
+      !ch->player_specials->destiny_revision) ok=false;
   else if (ok && progress.award_sequence > EPIC_DESTINY(ch).award_sequence) ok=false;
   mysql_pool_release(connection);
   /* A committed respec can lower feat entitlement before its native feat
@@ -158,8 +160,15 @@ bool epic_destiny_player_checkpoint(struct char_data *ch)
   MYSQL_POOL_CONN *connection;
   bool ok;
   if (!epic_destiny_player_valid(ch,NULL,0)) return false;
-  /* Unenrolled characters need no destiny row; registration commits create it. */
-  if (!EPIC_DESTINY(ch).destiny && !ch->player_specials->destiny_revision) return true;
+  /* Keep activity checkpoints durable even before a path has been selected. */
+  if (!EPIC_DESTINY(ch).destiny && !ch->player_specials->destiny_revision) {
+    const struct epic_destiny_earnings *e=&ch->player_specials->saved.destiny_earnings;
+    unsigned int i;
+    bool pending=e->count || e->mission;
+    for (i=0;i<DESTINY_QUEST_SLOTS;++i) if (e->quests[i]) pending=true;
+    for (i=0;i<DESTINY_WORK_SLOTS;++i) if (*e->work[i].uid) pending=true;
+    if (!pending) return true;
+  }
   if (!mysql_available || !(connection = mysql_pool_acquire())) return false;
   ok = epic_destiny_mysql_checkpoint(connection->conn,GET_IDNUM(ch),&EPIC_DESTINY(ch),
       &ch->player_specials->saved.destiny_earnings,&ch->player_specials->destiny_revision);
@@ -196,6 +205,7 @@ int epic_destiny_player_feat_points(struct char_data *ch)
 {
   int earned;
   if (!epic_destiny_player_valid(ch,NULL,0)) return 0;
+  if (!EPIC_DESTINY(ch).destiny) return 0;
   earned=epic_destiny_feat_entitlement(EPIC_DESTINY(ch).xp);
   return ch->player_specials->saved.destiny_feats_spent>=0 &&
       ch->player_specials->saved.destiny_feats_spent<=earned ?
@@ -205,7 +215,8 @@ bool epic_destiny_player_finish_study(struct char_data *ch,int initial,int bonus
 {
   int spent,native;
   if (!epic_destiny_player_valid(ch,NULL,0) ||
-      !epic_destiny_study_balance(epic_destiny_feat_entitlement(EPIC_DESTINY(ch).xp),
+      !epic_destiny_study_balance(EPIC_DESTINY(ch).destiny ?
+        epic_destiny_feat_entitlement(EPIC_DESTINY(ch).xp) : 0,
         ch->player_specials->saved.destiny_feats_spent,initial,bonus,remaining,&spent,&native)) return false;
   if (spent>ch->player_specials->saved.destiny_feats_spent) {
     if (!LEVELUP(ch) || LEVELUP(ch)->destiny_pick_count!=spent-ch->player_specials->saved.destiny_feats_spent ||

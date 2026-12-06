@@ -8436,7 +8436,7 @@ ACMDU(do_unstore)
       spell_level = MIN(spell_level, compute_spells_circle(ch, i, spellnum, 0, 0));
     }
 
-    if (spell_level <= 0 || spell_level > 9)
+    if (spell_level < 0 || spell_level > 9)
     {
       send_to_char(
           ch,
@@ -8450,7 +8450,7 @@ ACMDU(do_unstore)
       return;
     }
 
-    spell_level += skill_roll(ch, ABILITY_USE_MAGIC_DEVICE) / 3;
+    spell_level = MAX(1, spell_level + skill_roll(ch, ABILITY_USE_MAGIC_DEVICE) / 3);
 
     GET_OBJ_TYPE(obj) = ITEM_SCROLL;
     GET_OBJ_VAL(obj, 0) = spell_level;
@@ -9014,6 +9014,20 @@ void recite_scroll(struct char_data *ch, char *argument)
     return;
   }
 
+  for (i = 0; i < NUM_CLASSES; i++)
+  {
+    if (!IS_SPELLCASTER_CLASS(i))
+      continue;
+    spell_level = MIN(spell_level, compute_spells_circle(ch, i, spellnum, 0, 0));
+  }
+
+  if (spell_level < 0 || spell_level > 9)
+  {
+    send_to_char(
+        ch, "There is an error in reciting that scroll. Report to a staff member ERRRECITE1.\r\n");
+    return;
+  }
+
   /* Check Use Magic Device for metamagic scrolls */
   if (metamagic > 0)
   {
@@ -9035,21 +9049,7 @@ void recite_scroll(struct char_data *ch, char *argument)
     }
   }
 
-  for (i = 0; i < NUM_CLASSES; i++)
-  {
-    if (!IS_SPELLCASTER_CLASS(i))
-      continue;
-    spell_level = MIN(spell_level, compute_spells_circle(ch, i, spellnum, 0, 0));
-  }
-
-  if (spell_level <= 0 || spell_level > 9)
-  {
-    send_to_char(
-        ch, "There is an error in reciting that scroll. Report to a staff member ERRRECITE1.\r\n");
-    return;
-  }
-
-  spell_level += skill_roll(ch, ABILITY_USE_MAGIC_DEVICE) / 3;
+  spell_level = MAX(1, spell_level + skill_roll(ch, ABILITY_USE_MAGIC_DEVICE) / 3);
 
   STORED_SCROLLS(ch, spellnum)
   --;

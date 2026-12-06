@@ -390,9 +390,19 @@ char *get_name_by_id(long id)
 /* Backward-compatible owner-side record for a re-summonable main eidolon. */
 static void load_eidolon_training(struct char_data *ch, const char *line)
 {
-  int rank, xp, skills[5], i, total = 0;
-  if (sscanf(line, "%d %d %d %d %d %d %d", &rank, &xp,
-             &skills[0], &skills[1], &skills[2], &skills[3], &skills[4]) != 7 ||
+  int rank, xp, pet_xp=0, skills[5], i, total = 0, fields;
+  fields=sscanf(line, "%d %d %d %d %d %d %d %d", &rank, &xp, &pet_xp,
+                &skills[0], &skills[1], &skills[2], &skills[3], &skills[4]);
+  if (fields==7)
+  {
+    pet_xp=0;
+    if (sscanf(line, "%d %d %d %d %d %d %d", &rank, &xp,
+               &skills[0], &skills[1], &skills[2], &skills[3], &skills[4]) != 7)
+      return;
+  }
+  else if (fields!=8)
+    return;
+  if (pet_xp<0 ||
       rank < 0 || rank > PET_TRAINING_RANK_CAP || xp < 0 ||
       (rank == PET_TRAINING_RANK_CAP ? xp != 0 : xp >= PET_PROGRESSION_XP_PER_STEP * (rank + 1)))
     return;
@@ -405,16 +415,28 @@ static void load_eidolon_training(struct char_data *ch, const char *line)
   ch->player_specials->saved.eidolon_training_saved = TRUE;
   ch->player_specials->saved.eidolon_training_rank = rank;
   ch->player_specials->saved.eidolon_training_experience = xp;
+  ch->player_specials->saved.eidolon_pet_experience = pet_xp;
   for (i = 0; i < PET_TRAINING_SKILLS; i++)
     ch->player_specials->saved.eidolon_training_skills[i] = skills[i];
 }
 
 static void load_called_training(struct char_data *ch, const char *line)
 {
-  int kind,rank,xp,skills[5],i,total=0;
+  int kind,rank,xp,pet_xp=0,skills[5],i,total=0,fields;
   struct called_companion_training *record;
-  if (sscanf(line,"%d %d %d %d %d %d %d %d",&kind,&rank,&xp,
-      &skills[0],&skills[1],&skills[2],&skills[3],&skills[4])!=8 ||
+  fields=sscanf(line,"%d %d %d %d %d %d %d %d %d",&kind,&rank,&xp,&pet_xp,
+      &skills[0],&skills[1],&skills[2],&skills[3],&skills[4]);
+  if (fields==8)
+  {
+    /* Older CaTr records have no separate pet XP bank. */
+    pet_xp=0;
+    if (sscanf(line,"%d %d %d %d %d %d %d %d",&kind,&rank,&xp,
+        &skills[0],&skills[1],&skills[2],&skills[3],&skills[4])!=8)
+      return;
+  }
+  else if (fields!=9)
+    return;
+  if (pet_xp<0 ||
       (kind!=1 && kind!=2 && kind!=3 && kind!=5 && kind!=9) ||
       rank<0 || rank>PET_TRAINING_RANK_CAP || xp<0 ||
       (rank==PET_TRAINING_RANK_CAP ? xp!=0 : xp>=PET_PROGRESSION_XP_PER_STEP*(rank+1))) return;
@@ -424,7 +446,7 @@ static void load_called_training(struct char_data *ch, const char *line)
   }
   if(total>rank) return;
   record=&ch->player_specials->saved.called_training[kind];
-  record->saved=true;record->rank=rank;record->experience=xp;
+  record->saved=true;record->rank=rank;record->experience=xp;record->pet_experience=pet_xp;
   for(i=0;i<PET_TRAINING_SKILLS;i++) record->skills[i]=skills[i];
 }
 
@@ -3788,9 +3810,10 @@ bool save_char_checked(struct char_data *ch, int mode)
                  (long long)ch->player_specials->saved.irda_mirage_ready[1],
                  (long long)ch->player_specials->saved.irda_mirage_ready[2]);
   if (ch->player_specials->saved.eidolon_training_saved)
-    BUFFER_WRITE("EiTr: %d %d %d %d %d %d %d\n",
+    BUFFER_WRITE("EiTr: %d %d %d %d %d %d %d %d\n",
                  ch->player_specials->saved.eidolon_training_rank,
                  ch->player_specials->saved.eidolon_training_experience,
+                 ch->player_specials->saved.eidolon_pet_experience,
                  ch->player_specials->saved.eidolon_training_skills[0],
                  ch->player_specials->saved.eidolon_training_skills[1],
                  ch->player_specials->saved.eidolon_training_skills[2],
@@ -3799,7 +3822,8 @@ bool save_char_checked(struct char_data *ch, int mode)
   for (i=1;i<10;i++) {
     struct called_companion_training *record=&ch->player_specials->saved.called_training[i];
     if (record->saved)
-      BUFFER_WRITE("CaTr: %d %d %d %d %d %d %d %d\n",i,record->rank,record->experience,
+      BUFFER_WRITE("CaTr: %d %d %d %d %d %d %d %d %d\n",i,record->rank,record->experience,
+          record->pet_experience,
           record->skills[0],record->skills[1],record->skills[2],record->skills[3],record->skills[4]);
   }
   if (ch->player_specials->saved.aurak_magic_refresh)
@@ -6746,6 +6770,9 @@ static bool persist_char_pets_returning(struct char_data *ch, struct char_data *
     tch = f->follower;
     if (tch->destiny_summon_owner || !IS_NPC(tch) || (MOB_FLAGGED(tch, MOB_NOTDEADYET) && companion_training_kind(tch) == 4))
       continue;
+    /* Temporary spell and psionic summons are fixed-level creations, not saved pets. */
+    if (!is_persistent_pet(tch))
+      continue;
     if (tch == returning)
     {
       struct obj_data *obj;
@@ -6855,7 +6882,7 @@ static bool persist_char_pets_returning(struct char_data *ch, struct char_data *
              tch->mob_specials.purchased_pet, tch->mob_specials.pet_experience,
              GET_REAL_HITROLL(tch), GET_REAL_DAMROLL(tch), tch->mob_specials.damnodice,
              tch->mob_specials.damsizedice, GET_REAL_INT(tch),
-             is_persistent_pet(tch) && GET_POS(tch) == POS_DEAD,
+             is_revivable_pet(tch) && GET_POS(tch) == POS_DEAD,
              companion_training_kind(tch), tch->mob_specials.pet_training_rank,
              tch->mob_specials.pet_training_experience,
              tch->mob_specials.pet_training_skills[0], tch->mob_specials.pet_training_skills[1],
@@ -6901,7 +6928,7 @@ bool return_eidolon_gear(struct char_data *pet)
   int slot, has_items = FALSE;
   if (companion_training_kind(pet) != 4 || !(owner = pet->master) || IS_NPC(owner) ||
       GET_POS(pet) == POS_DEAD)
-    return TRUE; /* Fallen pets already have their own gear archive. */
+    return TRUE; /* Dead eidolons leave their belongings with the corpse. */
   for (slot = 0; slot < NUM_WEARS; slot++)
     if (GET_EQ(pet, slot)) has_items = TRUE;
   if (!has_items && !pet->carrying && !GET_GOLD(pet)) return TRUE;
@@ -6950,7 +6977,7 @@ void save_char_pets(struct char_data *ch)
 
 bool archive_fallen_pet(struct char_data *pet)
 {
-  if (!is_persistent_pet(pet))
+  if (!is_revivable_pet(pet))
     return FALSE;
   remember_eidolon_training(pet);
   remember_called_training(pet);
@@ -6999,9 +7026,12 @@ static struct char_data *load_char_pets_filtered(struct char_data *ch, int reviv
            "SELECT vnum, level, hp, max_hp, str, con, dex, ac, intel, wis, cha, pet_name, "
            "pet_sdesc, pet_ldesc, pet_ddesc, pet_data_id, COALESCE(purge_mob_timer, 0), purchased_pet, pet_experience, pet_hitroll, pet_damroll, pet_damnodice, pet_damsizedice, pet_kind, pet_training_rank, pet_training_exp, pet_skill_health, pet_skill_attack, pet_skill_damage, pet_skill_armor, pet_skill_saves, pet_save_fort, pet_save_reflex, pet_save_will, pet_save_poison, pet_save_death, pet_gold, epic_doctrine, COALESCE(epic_expiry,0), epic_identity FROM pet_data WHERE owner_name='%s' AND pet_dead=%d",
            escaped_name, revive_id > 0 ? 1 : 0);
+  if (revive_id <= 0)
+    snprintf(query + strlen(query), sizeof(query) - strlen(query),
+             " AND (purchased_pet=1 OR pet_kind>0)");
   if (revive_id > 0)
     snprintf(query + strlen(query), sizeof(query) - strlen(query),
-             " AND (purchased_pet=1 OR pet_kind>0) AND pet_data_id=%d", revive_id);
+             " AND (purchased_pet=1 OR pet_kind IN (6,7,8)) AND pet_data_id=%d", revive_id);
   free(escaped_name);
 
   if (mysql_query(conn, query))
@@ -7247,7 +7277,7 @@ void load_char_pets(struct char_data *ch)
   load_char_pets_filtered(ch, 0);
 }
 
-/* Fallen records are owned by the player and never loaded automatically. */
+/* Fallen purchased-pet records are owned by the player and never loaded automatically. */
 void purchased_pet_revival(struct char_data *ch, const char *id_arg)
 {
   MYSQL_RES *result;
@@ -7282,7 +7312,7 @@ void purchased_pet_revival(struct char_data *ch, const char *id_arg)
     return;
   snprintf(query, sizeof(query),
            "SELECT pet_data_id, pet_sdesc, level, vnum FROM pet_data "
-           "WHERE owner_name='%s' AND (purchased_pet=1 OR pet_kind>0) AND pet_dead=1", escaped);
+           "WHERE owner_name='%s' AND (purchased_pet=1 OR pet_kind IN (6,7,8)) AND pet_dead=1", escaped);
   free(escaped);
   if (id > 0)
     snprintf(query + strlen(query), sizeof(query) - strlen(query), " AND pet_data_id=%ld", id);
@@ -7379,7 +7409,7 @@ void discard_fallen_pet(struct char_data *ch, const char *id_arg)
     return;
   }
   snprintf(query, sizeof(query), "SELECT vnum, pet_gold FROM pet_data WHERE owner_name='%s' "
-           "AND pet_data_id=%ld AND pet_dead=1 AND (purchased_pet=1 OR pet_kind>0) FOR UPDATE", escaped, id);
+           "AND pet_data_id=%ld AND pet_dead=1 AND (purchased_pet=1 OR pet_kind IN (6,7,8)) FOR UPDATE", escaped, id);
   free(escaped);
   if (mysql_query(conn, query) || !(result = mysql_store_result(conn)))
   {

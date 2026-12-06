@@ -2,17 +2,17 @@
 
 ## Death, revival and gear recovery
 
-Permanent purchased pets, animal companions, familiars, class mounts, dragon mounts, eidolons/undead cohorts, golems, mercenaries, and other owned mountable creatures are stored when killed. Temporary summons and short-lived eidolon reflections retain their existing behavior.
+Purchased pets are stored when killed and can be revived or discarded through the fallen-pet commands. Class companions obtained through `call` are not stored as fallen pets; use `call` to recreate them after death. Their pet XP bank, training rank, partial training XP, and skill investments persist with the owner. Spell and psionic summons stay at the level set by the spell or power and are not saved as pets or given pet progression.
 
-Stored pets leave no corpse and generate no random loot. The pet's identity, level, XP, training investments, base combat stats, worn gear, inventory, container contents and held gold are saved before the live body is removed. Equipment records retain wear positions. Companion saves run in a database transaction; failed nested-item saves abort the transaction. If death storage fails, the pet is kept alive with its gear rather than being lost.
+Purchased and other revivable pets leave no corpse and generate no random loot. Their identity, level, XP, training investments, base combat stats, worn gear, inventory, container contents and held gold are saved before the live body is removed. Equipment records retain wear positions. Companion saves run in a database transaction; failed nested-item saves abort the transaction. If death storage fails, a revivable pet is kept alive with its gear rather than being lost. Called class companions die normally and can be summoned again with `call`.
 
 - `pets` lists active followers, purchased-pet XP and companion training progress. It also shows the XP remaining to the next level or training rank.
 - `group` shows owners the correct advancement TNL for their companions: `7500 TNL` for purchased-pet levels or `4800 Training TNL` for companion training. Capped companions show `Level cap` or `Training cap`. Temporary summons and companions owned by another group member show `-- TNL`.
-- `pets fallen` lists stored pet IDs and revival prices.
-- `pets revive <ID>` costs 500 carried gold per pet level and returns the same pet at full health with its equipment and inventory restored. Requires follower space and being outside combat.
+- `pets fallen` lists purchased pets and other persistent non-call pets available for revival, with their prices.
+- `pets revive <ID>` costs 500 carried gold per pet level and returns that pet at full health with its equipment and inventory restored. Requires follower space and being outside combat.
 - `pets discard <ID> CONFIRM` returns stored worn gear and inventory to the owner's inventory, and returns held gold and permanently deletes that pet, including XP and training. No gold fee. Requires enough inventory capacity and being outside combat.
 
-Stored pets survive logout and ordinary saves; login only loads living pets. Owner-scoped record selection and one-time revival/discard prevent retrieving another player's pets or retrieving the same gear twice. Gear rows restore in saved ID order, including items saved during the same second. Failed restoration retains the stored state and refunds revival gold. Discard checks capacity and commits deletion before transferring items, then saves the owner's inventory. Training for class companions obtained through `call` belongs to the continuing bond and is restored when the companion is called again. Each called type has its own record. Purchased pets retain individual progression. Temporary reflections never share the main eidolon's training.
+Purchased pets survive logout and ordinary saves; login only loads living pets. Owner-scoped record selection and one-time revival/discard prevent retrieving another player's pets or retrieving the same gear twice. Gear rows restore in saved ID order, including items saved during the same second. Failed restoration retains the stored state and refunds revival gold. Discard checks capacity and commits deletion before transferring items, then saves the owner's inventory. Training for class companions obtained through `call` belongs to the continuing bond and is restored when the companion is called again. Each called type has its own record. Purchased pets retain individual progression. Temporary reflections never share the main eidolon's training.
 
 ## Existing-server upgrade and purchases
 
@@ -62,8 +62,8 @@ Returns use the estate delivery journal. Removing the eidolon's saved gear and
 recording the owner deliveries happen in one database transaction. If that
 fails, the eidolon keeps its belongings and dismissal/logout stops. If delivery
 is interrupted after the transaction commits, the saved returns recover on
-login. Returned gear is not also restored on the eidolon. Equipment on a fallen
-eidolon remains in its existing death archive for `pets revive` or `pets discard`.
+login. Returned gear is not also restored on the eidolon. After death, use
+`call` to recreate the eidolon; its training remains with the continuing bond.
 
 ## Eidolon re-summoning
 
@@ -75,10 +75,9 @@ Re-summoning does not grant additional points or train temporary reflections.
 Existing living or revived eidolons seed the owner-side record automatically.
 Returning to an older saved body uses the current bond's training.
 
-For a fallen companion whose original body is still saved, use `pets fallen`
-and `pets revive <ID>` to retrieve that body with its saved training and gear.
-Training already overwritten before this fix needs a surviving record or backup
-to recover; this change does not invent previously lost XP.
+Purchased pets can be recovered through `pets fallen` and `pets revive <ID>`.
+Class companions are recreated with `call`; training already overwritten before
+this fix needs a surviving record or backup to recover.
 
 ## Persistence and validation
 

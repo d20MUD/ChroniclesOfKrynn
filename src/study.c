@@ -3318,9 +3318,9 @@ static void study_changes_summary(struct descriptor_data *d)
              pending->feats[i] == 1 ? "" : "s");
       type = feat_to_cfeat(i);
       if (type >= 0)
-        for (j = 0; j < NUM_WEAPON_TYPES; j++)
+        for (j = 0; j < NUM_WEAPON_FAMILIES; j++)
           if (HAS_LEVELUP_COMBAT_FEAT(ch, type, j))
-            write_to_output(d, "      Weapon: %s\r\n", weapon_list[j].name);
+            write_to_output(d, "      Weapon: %s\r\n", weapon_family[j]);
       type = feat_to_sfeat(i);
       if (type >= 0)
         for (j = 1; j < NUM_SCHOOLS; j++)

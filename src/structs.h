@@ -7374,7 +7374,7 @@ struct disguise_observation
 
 struct called_companion_training {
   bool saved;
-  int rank, experience, skills[5];
+  int rank, experience, pet_experience, skills[5];
 };
 
 struct player_special_data_saved
@@ -7660,6 +7660,7 @@ struct player_special_data_saved
   bool eidolon_training_saved;
   int eidolon_training_rank;
   int eidolon_training_experience;
+  int eidolon_pet_experience;
   int eidolon_training_skills[5];
   struct called_companion_training called_training[10];
   int aurak_magic_spent; /* Shared ten-point racial spell pool. */

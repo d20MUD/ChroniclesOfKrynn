@@ -402,8 +402,7 @@ void redit_setup_existing(struct descriptor_data *d, int real_num, int mode)
 
 void redit_save_internally(struct descriptor_data *d)
 {
-  int j, room_num, new_room = FALSE;
-  struct descriptor_data *dsc;
+  int room_num, new_room = FALSE;
 
   if (OLC_ROOM(d)->number == NOWHERE)
     new_room = TRUE;
@@ -458,10 +457,19 @@ void redit_save_internally(struct descriptor_data *d)
   if (!new_room)
     return;
 
+  redit_adjust_room_editors(room_num, d);
+}
+
+/* Adjust references held by editors after inserting a room into world[]. */
+void redit_adjust_room_editors(room_rnum room_num, struct descriptor_data *skip)
+{
+  int j;
+  struct descriptor_data *dsc;
+
   /* Idea contributed by C.Raehl 4/27/99 */
   for (dsc = descriptor_list; dsc; dsc = dsc->next)
   {
-    if (dsc == d)
+    if (dsc == skip)
       continue;
 
     if (STATE(dsc) == CON_ZEDIT)

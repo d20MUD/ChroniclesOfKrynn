@@ -27,6 +27,7 @@ void remember_called_training(struct char_data *pet);
 void restore_called_training(struct char_data *owner, struct char_data *pet);
 void restore_companion_kind(struct char_data *pet, int kind);
 bool is_persistent_pet(struct char_data *pet);
+bool is_revivable_pet(struct char_data *pet);
 bool save_char_pets_checked(struct char_data *ch);
 void award_companion_training_exp(struct char_data *owner, struct char_data *victim, int reward);
 void train_companion_skill(struct char_data *owner, struct char_data *pet, const char *skill);

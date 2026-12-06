@@ -82,7 +82,7 @@ static void inspect(struct char_data *ch,int d)
     epic_destiny_selectable(d) ? "\tGavailable":"\tystaged; selection closed");
   send_to_char(ch,"  Requires level 30%s;\r\n  selection costs no gold or ordinary XP.\r\n",
     (d==DESTINY_LICH || d==DESTINY_DEATH_KNIGHT) ? " and evil alignment":"");
-  display_prose(ch,"Starts at destiny level 0, 0 XP. Daily limits: 1000 total, 250/category; resets at 00:00 UTC. Earned benefits survive character-level loss. A free study epic feat is earned at levels 2, 4, 6, 8, 10.");
+  display_prose(ch,"At level 30 you can earn destiny XP before choosing a path; that XP and its levels are banked until you select this destiny. Daily limits: 1000 total, 250/category; resets at 00:00 UTC. Earned benefits survive character-level loss. A free study epic feat is earned at levels 2, 4, 6, 8, 10.");
   send_to_char(ch,"\r\n  \tCReading the milestones\tn\r\n");
   display_prose(ch,"Actions: P passive, S standard, W swift window, R lethal reaction. Times are seconds (cooldown/duration). No consumable cost unless stated.");
   display_prose(ch,"C is character level capped at 30; M is your highest permanent attribute modifier, minimum zero. Saving DC is 10 + C/2 + M.");
@@ -206,7 +206,15 @@ static void select_path(struct char_data *ch,const char *argument)
   if(str_cmp(option,"confirm") && str_cmp(confirm,"confirm")) {
     inspect(ch,d);send_to_char(ch,"To select, repeat: destiny select %s%s confirm\r\n",aliases[d],d==DESTINY_DIVINE ? (energy==1 ? " positive":" negative"):"");return;
   }
-  if(publish(ch,&next,"select",0)) send_to_char(ch,"You have selected %s, level 0.\r\nEarn 7000 destiny XP for your first milestone.\r\n",epic_destiny_catalog[d].name);
+  if(publish(ch,&next,"select",0)) {
+    int level=epic_destiny_level(EPIC_DESTINY(ch).xp);
+    send_to_char(ch,"You have selected %s at destiny level %d, unlocking the milestones earned with your banked XP.\r\n",
+      epic_destiny_catalog[d].name,level);
+    if(level<10) send_to_char(ch,"Earn %lld more destiny XP for the next milestone.\r\n",
+      (long long)(epic_destiny_threshold(level+1)-EPIC_DESTINY(ch).xp));
+    if(epic_destiny_player_feat_points(ch)) send_to_char(ch,"You have %d epic feat point%s available in study.\r\n",
+      epic_destiny_player_feat_points(ch),epic_destiny_player_feat_points(ch)==1 ? "":"s");
+  }
   else send_to_char(ch,"Selection awaits a confirmed storage/checkpoint result.\r\nUse destiny recover before retrying.\r\n");
   return;
 usage:send_to_char(ch,"Usage: destiny select <id|alias> [positive|negative] [confirm]\r\n");
@@ -301,7 +309,7 @@ void epic_destiny_interface(struct char_data *ch,const char *argument)
   } else if(!str_cmp(cmd,"list")) {
     send_to_char(ch,"\r\n  \tYDestiny paths\tn\r\n  \tC------------------------------------------------------------\tn\r\n");
     for(d=1;d<DESTINY_COUNT;++d) send_to_char(ch,"  \tY%2d.\tn %-20s %-12s %s%s\tn\r\n",d,epic_destiny_catalog[d].name,aliases[d],epic_destiny_selectable(d) ? "\tGavailable":"\tystaged",(d==DESTINY_LICH || d==DESTINY_DEATH_KNIGHT) ? ", evil only":"");
-    send_to_char(ch,"\r\n  Enrollment starts at level 30, with 0 destiny XP.\r\n  It costs no gold or ordinary XP. Inspect a path before selecting.\r\n");
+    send_to_char(ch,"\r\n  Level-30 characters can earn destiny XP before choosing a path.\r\n  XP and levels bank until a path is selected; no destiny benefits apply before then.\r\n  Selection costs no gold or ordinary XP. Inspect a path before selecting.\r\n");
   } else if(!str_cmp(cmd,"inspect")) {
     argument=one_argument(argument,arg,sizeof(arg));one_argument(argument,extra,sizeof(extra));d=*arg ? epic_destiny_lookup(arg):EPIC_DESTINY(ch).destiny;
     if(d && !*extra) inspect(ch,d);else send_to_char(ch,"Use destiny inspect <id|alias>.\r\n");

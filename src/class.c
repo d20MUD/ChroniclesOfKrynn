@@ -1100,19 +1100,38 @@ bool display_class_prereqs(struct char_data *ch, const char *classname)
 void display_all_classes(struct char_data *ch)
 {
   struct descriptor_data *d = ch->desc;
-  int counter, columns = 0;
+  int classes[NUM_CLASSES], count, counter, pos, group, columns;
 
-  write_to_output(d, "\r\n");
-
-  for (counter = 0; counter < NUM_CLASSES; counter++)
+  for (group = 0; group < 2; group++)
   {
-    write_to_output(d, "%s%-20.20s %s",
-                    class_is_available(ch, counter, MODE_CLASSLIST_NORMAL, NULL) ? " " : "*",
-                    CLSLIST_NAME(counter), !(++columns % 3) ? "\r\n" : "");
+    count = 0;
+    for (counter = 0; counter < NUM_CLASSES; counter++)
+    {
+      if (!!class_list[counter].prestige_class != group)
+        continue;
+      /* Sort indices, keeping class IDs and the class table unchanged. */
+      for (pos = count; pos > 0 &&
+           str_cmp(CLSLIST_NAME(classes[pos - 1]), CLSLIST_NAME(counter)) > 0; pos--)
+        classes[pos] = classes[pos - 1];
+      classes[pos] = counter;
+      count++;
+    }
+
+    write_to_output(d, "\r\n\tC%s Classes\tn\r\n", group ? "Prestige" : "Base");
+    columns = 0;
+    for (pos = 0; pos < count; pos++)
+    {
+      counter = classes[pos];
+      write_to_output(d, "%s\tW%-20.20s\tn %s",
+                      class_is_available(ch, counter, MODE_CLASSLIST_NORMAL, NULL) ? " " : "\tr*\tn",
+                      CLSLIST_NAME(counter), !(++columns % 3) ? "\r\n" : "");
+    }
+    if (columns % 3)
+      write_to_output(d, "\r\n");
   }
 
   write_to_output(d, "\r\n");
-  write_to_output(d, "* - not qualified 'class prereqs <class name>' for details\r\n");
+  write_to_output(d, "\tr*\tn - not qualified; \tcclass prereqs <class name>\tn for details\r\n");
   write_to_output(d, "\r\n");
 }
 

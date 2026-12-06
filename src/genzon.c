@@ -12,6 +12,7 @@
 #include "db.h"
 #include "genolc.h"
 #include "genzon.h"
+#include "housing.h"
 #include "dg_scripts.h"
 
 /* local functions */
@@ -90,6 +91,12 @@ zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, 
       *error = "That virtual zone already exists.\r\n";
       return NOWHERE;
     }
+
+  if (real_room(bottom) != NOWHERE || housing_is_room(bottom))
+  {
+    *error = "The first room number is already in use.\r\n";
+    return NOWHERE;
+  }
 
   /* Check for overlapping room ranges with existing zones */
   for (i = 0; i <= top_of_zone_table; i++)

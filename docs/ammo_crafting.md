@@ -23,7 +23,8 @@ additions apply after the base floor. Motes use native crafting costs, with
 an intrinsic-quality discount for enhancement. The normal item level cap
 of 30 still applies.
 
-Each successful batch is one item with 50 finite uses. Unlimited/returning
+Each normal successful batch is one item with 100 finite uses; a critical
+success produces 200 uses. Unlimited/returning
 flags, stale template effects and poison are cleared. Resource consumption,
 normal crafting skill checks, delays, XP, carry limits, combat/trade/project
 guards apply. Failed rolls consume resources; failed prerequisites do not.
@@ -52,7 +53,8 @@ player-file loader.
 | darts | dart | 1 ash, 1 iron, 1 hemp | woodworking |
 | shuriken | shuriken | 2 iron blanks, 2 iron edges, 1 hemp | weaponsmithing |
 
-Each bundle is an `ITEM_MISSILE` with 50 finite uses. Throwing weapons store
+Each normal bundle is an `ITEM_MISSILE` with 100 finite uses, or 200 on a
+critical success. Throwing weapons store
 `AMMO_TYPE_THROWN` and their explicit native subtype in `AMMO_VAL_WEAPON_TYPE`;
 darts use `AMMO_TYPE_DART`. Native pouch selection, `throw`, proficiency,
 damage and finite-consumption code handles these without a new combat path.
@@ -145,7 +147,7 @@ Ammo and throwing bundles reserve full material/mote costs when the timer
 starts. The native skill check now exposes its natural roll to this caller
 without changing the public check API or other crafting outcomes. Ordinary
 failures refund all reserved costs; natural 1s consume them. Natural 20s produce
-75 finite uses and refund floor(cost/2), charging ceil(cost/2) for each combined
-material requirement and each mote type. Ordinary successes produce 50 uses at
+200 finite uses and refund floor(cost/2), charging ceil(cost/2) for each combined
+material requirement and each mote type. Ordinary successes produce 100 uses at
 full cost. Fletching-kit roll outcomes retain their existing costs. Cancellation of either
 an ammo/throwing batch or a kit returns the full reserved material/mote costs.

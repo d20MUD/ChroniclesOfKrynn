@@ -3550,6 +3550,86 @@ ACMD(do_zpromote)
          waited >= 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0 ? "success" : "failed");
 }
 
+/* Compare saved live and build files; the helper never invokes a shell. */
+ACMD(do_zonediff)
+{
+  char number[MAX_INPUT_LENGTH], extra[MAX_INPUT_LENGTH], line[1024], *end;
+  const char *rest;
+  long zone;
+  int pipefd[2], status;
+  pid_t child, waited;
+  sigset_t signals, old_signals;
+  FILE *output;
+
+  if (IS_NPC(ch) || GET_LEVEL(ch) < LVL_STAFF)
+    return;
+  rest = one_argument(argument, number, sizeof(number));
+  one_argument(rest, extra, sizeof(extra));
+  for (end = number; *end && isdigit((unsigned char)*end); end++)
+    ;
+  errno = 0;
+  zone = *number ? strtol(number, NULL, 10) : 0;
+  if (*end || *extra || errno || zone > INT_MAX)
+  {
+    send_to_char(ch, "Usage: zonediff [zone number]\r\n");
+    return;
+  }
+  if (access("misc/zone_diff.py", R_OK) != 0 || pipe(pipefd) != 0)
+  {
+    send_to_char(ch, "Zone comparison helper is unavailable; check its installation.\r\n");
+    return;
+  }
+  sigemptyset(&signals);
+  sigaddset(&signals, SIGCHLD);
+  if (sigprocmask(SIG_BLOCK, &signals, &old_signals) != 0)
+  {
+    close(pipefd[0]);
+    close(pipefd[1]);
+    send_to_char(ch, "Unable to prepare zone comparison.\r\n");
+    return;
+  }
+  child = fork();
+  if (child == 0)
+  {
+    close(pipefd[0]);
+    if (dup2(pipefd[1], STDOUT_FILENO) < 0 || dup2(pipefd[1], STDERR_FILENO) < 0)
+      _exit(126);
+    close(pipefd[1]);
+    sigprocmask(SIG_SETMASK, &old_signals, NULL);
+    if (*number)
+      execlp("python3", "python3", "misc/zone_diff.py", number, (char *)NULL);
+    else
+      execlp("python3", "python3", "misc/zone_diff.py", (char *)NULL);
+    _exit(127);
+  }
+  close(pipefd[1]);
+  if (child < 0)
+  {
+    close(pipefd[0]);
+    sigprocmask(SIG_SETMASK, &old_signals, NULL);
+    send_to_char(ch, "Unable to start zone comparison.\r\n");
+    return;
+  }
+  output = fdopen(pipefd[0], "r");
+  if (output)
+  {
+    while (fgets(line, sizeof(line), output))
+    {
+      line[strcspn(line, "\r\n")] = '\0';
+      send_to_char(ch, "%s\r\n", line);
+    }
+    fclose(output);
+  }
+  else
+    close(pipefd[0]);
+  do
+    waited = waitpid(child, &status, 0);
+  while (waited < 0 && errno == EINTR);
+  sigprocmask(SIG_SETMASK, &old_signals, NULL);
+  if (waited < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+    send_to_char(ch, "Zone comparison did not complete. Review the error above.\r\n");
+}
+
 ACMD(do_zreset)
 {
   char arg[MAX_INPUT_LENGTH] = {'\0'};
@@ -12654,10 +12734,16 @@ ACMD(do_relock)
   memset(&target_account, 0, sizeof(struct account_data));
 
   /* Try to load the account */
-  if (load_account(arg1, &target_account) != 0)
   {
-    send_to_char(ch, "Account '%s' not found.\r\n", arg1);
-    return;
+    int account_result = load_account(arg1, &target_account);
+    if (account_result != 0)
+    {
+      if (account_result == -2)
+        send_to_char(ch, "The account database is unavailable.\r\n");
+      else
+        send_to_char(ch, "Account '%s' not found.\r\n", arg1);
+      return;
+    }
   }
 
   /* Process relock based on type */

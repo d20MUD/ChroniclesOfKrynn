@@ -3241,9 +3241,19 @@ void raw_kill(struct char_data *ch, struct char_data *killer)
   struct char_data *k, *temp;
   struct affected_type af = {0}; /* Zero-initialize to prevent stack garbage */
   struct char_data *pet_owner = is_persistent_pet(ch) ? ch->master : NULL;
+  bool revivable_pet = is_revivable_pet(ch);
 
-  /* Archive purchased companions before their ownership and charm are removed. */
+  /* Class companions are recreated with call. Save their owner-side progress
+   * before death detaches the pet; only purchased pets enter fallen storage. */
   if (pet_owner && !IS_NPC(pet_owner))
+  {
+    remember_eidolon_training(ch);
+    remember_called_training(ch);
+    if (!revivable_pet)
+      send_to_char(pet_owner, "%s has fallen. Use 'call' to summon your class companion again.\r\n",
+                   PERS(ch, pet_owner));
+  }
+  if (revivable_pet && pet_owner && !IS_NPC(pet_owner))
   {
     if (!archive_fallen_pet(ch))
     {
@@ -3332,7 +3342,7 @@ void raw_kill(struct char_data *ch, struct char_data *killer)
       leave_group(ch);
   }
 
-  if (pet_owner && !IS_NPC(pet_owner))
+  if (revivable_pet && pet_owner && !IS_NPC(pet_owner))
   {
     send_to_char(pet_owner,
                  "%s has fallen. Use 'pets fallen' to revive it or recover its gear.\r\n",
@@ -6643,7 +6653,7 @@ int dam_killed_vict(struct char_data *ch, struct char_data *victim)
   long local_gold = 0, happy_gold = 0;
   struct char_data *tmp_char = NULL, *tch = NULL;
   struct obj_data *corpse_obj;
-  bool stored_pet_death = is_persistent_pet(victim);
+  bool stored_pet_death = is_revivable_pet(victim);
 
   if (!ok_damage_shopkeeper(ch, victim) || MOB_FLAGGED(victim, MOB_NOKILL) ||
       !is_mission_mob(ch, victim))

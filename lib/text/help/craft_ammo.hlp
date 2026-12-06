@@ -59,15 +59,15 @@ Choose any graded wood for shafts, any graded hard metal for heads, and any
 graded cloth for binding. Explicit choices require that exact material; the
 command never silently spends a different grade when your choice runs out.
 
-A normal success produces ONE ammunition item with 50 uses, whether
+A normal success produces ONE ammunition item with 100 uses, whether
 arrows, bolts, bullets or throwing weapons. Unlimited and returning ammo
 cannot be crafted. Throwing bundles fit an ammo pouch and work with throw.
 
 AMMO CRAFTING ROLLS
-  Normal success: 50 uses, full material and mote costs.
+  Normal success: 100 uses, full material and mote costs.
   Ordinary failure: no ammo; all reserved materials and motes are returned.
   Natural 1: critical failure; materials and motes are lost.
-  Natural 20: critical success; 75 uses, half material and mote costs.
+  Natural 20: critical success; 200 uses, half material and mote costs.
 Half costs round UP to whole units, after combining slots using the same
 material. For example, a cost of 3 becomes 2; a cost of 1 remains 1.
 These rules include throwing bundles; fletching kits keep their normal rolls.
@@ -84,7 +84,7 @@ The matching skill talents apply:
   Efficient: each rank gives a 3% chance per material type to save half
              its cost on success, rounded down. Motes are not discounted.
 
-Expertise critical ammo has 75 uses and half material/mote costs, just like
+Expertise critical ammo has 200 uses and half material/mote costs, just like
 a natural 20. Efficient savings apply to materials still paid AFTER that
 critical discount, so the same units cannot be refunded twice. At least
 one unit of each required material remains consumed. Cancellation and
@@ -120,7 +120,7 @@ For example:
   craft throwing begin
 Or craft throwing knives starts a timed knife batch with your saved settings.
 
-Default costs per bundle of 50 uses:
+Default costs per bundle of 100 uses (200 uses on a critical success):
   Knives:   1 ash wood, 3 iron, 1 hemp.
   Axes:     2 ash wood, 4 iron, 1 hemp.
   Hammers:  2 ash wood, 4 iron, 1 hemp.

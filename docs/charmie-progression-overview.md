@@ -59,16 +59,16 @@ Killing players, charmed enemies, or purchased pets does not provide progression
 
 ## Death, revival, and keeping progress
 
-Eligible permanent companions are stored when they die, keeping their progress, equipment, inventory, and gold. They can be revived rather than replaced.
+Purchased pets are stored when they die, keeping their progress, equipment, inventory, and gold. Class companions summoned with `call` are recreated with `call`; their pet XP bank, training XP, rank, and skill investments persist with the owner. Spell and psionic summons keep the level set by the spell or power and do not use pet progression or pet storage.
 
 | Command | What it does |
 | --- | --- |
-| `pets fallen` | Lists fallen companions and their revival prices. |
-| `pets revive <ID>` | Revives that companion at full health with its belongings. |
-| `pets discard <ID> CONFIRM` | Permanently gives up that companion and returns its belongings to you. |
+| `pets fallen` | Lists fallen purchased pets and other persistent non-call pets with their revival prices. |
+| `pets revive <ID>` | Revives an eligible pet at full health with its belongings. |
+| `pets discard <ID> CONFIRM` | Permanently gives up an eligible fallen pet and returns its belongings to you. |
 
 Revival costs **500 carried gold per companion level**. You must be out of combat and have room for another follower. Discarding also requires being out of combat and enough inventory space for the returned items; the discarded companion's progress is lost.
 
 Progress survives logout and revival. Class companions acquired through `call` keep their training when dismissed and called again. Each called companion type has a separate training record. Temporary eidolon reflections do not share the main eidolon's training. Purchased pets retain their own individual progression.
 
-If a companion has died, use `pets fallen` and revive its saved body to recover that individual with its progress and gear.
+If a purchased pet has died, use `pets fallen` and revive its saved body to recover it with its progress and gear. If a class companion has died, use `call` to summon it again with its saved training.

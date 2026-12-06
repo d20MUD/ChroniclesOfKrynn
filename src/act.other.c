@@ -7483,21 +7483,18 @@ void update_msdp_group(struct char_data *ch)
 {
   char msdp_buffer[MAX_STRING_LENGTH] = {'\0'};
   struct char_data *k;
+  struct iterator_data iterator;
 
   /* MSDP */
 
   msdp_buffer[0] = '\0';
   if (ch && ch->desc)
   {
-    if (ch->group)
+    if (ch->group && ch->group->members->iSize)
     {
-      /* Beginner's Note: Reset simple_list iterator before use to prevent
-       * cross-contamination from previous iterations. Without this reset,
-       * if simple_list was used elsewhere and not completed, it would
-       * continue from where it left off instead of starting fresh. */
-      simple_list(NULL);
-
-      while ((k = (struct char_data *)simple_list(ch->group->members)) != NULL)
+      /* Combat calculations can iterate lists themselves. */
+      for (k = merge_iterator(&iterator, ch->group->members); k;
+           k = next_in_list(&iterator))
       {
         char buf[4000]; // Buffer for building the group table for MSDP
         // send_to_char(ch, "DEBUG: group member: %s", PERS(k, ch));
@@ -7518,6 +7515,16 @@ void update_msdp_group(struct char_data *ch)
                  GET_MAX_HIT(k), (char)MSDP_VAR, "MOVEMENT", (char)MSDP_VAL, GET_MOVE(k),
                  (char)MSDP_VAR, "MOVEMENT_MAX", (char)MSDP_VAL, GET_MAX_MOVE(k),
                  (char)MSDP_VAR, "FORMATION", (char)MSDP_VAL, formation_row_name(get_formation_row(k)));
+        {
+          size_t used = strlen(buf);
+          snprintf(buf + used, sizeof(buf) - used,
+                   "%c%s%c%d%c%s%c%d%c%s%c%d%c%s%c%d",
+                   (char)MSDP_VAR, "AC", (char)MSDP_VAL,
+                   GET_AC(k),
+                   (char)MSDP_VAR, "ATTACKS", (char)MSDP_VAL, perform_attacks(k, 1, 0),
+                   (char)MSDP_VAR, "ATTACK_BONUS", (char)MSDP_VAL, GET_HITROLL(k),
+                   (char)MSDP_VAR, "DAMAGE_BONUS", (char)MSDP_VAL, GET_DAMROLL(k));
+        }
         if (!IS_NPC(k) && GET_LEVEL(k) < LVL_IMMORT)
         {
           size_t used = strlen(buf);
@@ -7538,13 +7545,14 @@ void update_msdp_group(struct char_data *ch)
             {
               int xp_max = purchased_pet_level_cost(k);
               int capped = GET_LEVEL(k) >= MIN(GET_LEVEL(k->master), PURCHASED_PET_LEVEL_CAP);
-              int xp_tnl = capped ? 0 : MAX(0, xp_max - MAX(0, k->mob_specials.pet_experience));
-              if (capped)
-                xp_max = 0;
+              int xp = MAX(0, k->mob_specials.pet_experience);
+              int xp_tnl = MAX(0, xp_max - xp);
               snprintf(buf + used, sizeof(buf) - used,
-                       "%c%s%c%d%c%s%c%d",
+                       "%c%s%c%d%c%s%c%d%c%s%c%d%c%s%c%d",
                        (char)MSDP_VAR, "PET_XP_TNL", (char)MSDP_VAL, xp_tnl,
-                       (char)MSDP_VAR, "PET_XP_MAX", (char)MSDP_VAL, xp_max);
+                       (char)MSDP_VAR, "PET_XP_MAX", (char)MSDP_VAL, xp_max,
+                       (char)MSDP_VAR, "PET_XP", (char)MSDP_VAL, xp,
+                       (char)MSDP_VAR, "PET_XP_BANKING", (char)MSDP_VAL, capped);
             }
             else
             {
@@ -7567,6 +7575,7 @@ void update_msdp_group(struct char_data *ch)
         }
         strlcat(msdp_buffer, buf, sizeof(msdp_buffer));
       }
+      remove_iterator(&iterator);
     }
     // send_to_char(ch,"%s", msdp_buffer);
     strip_colors(msdp_buffer);

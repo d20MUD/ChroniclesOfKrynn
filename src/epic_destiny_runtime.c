@@ -47,18 +47,18 @@ static bool earning(struct char_data *ch)
 void epic_destiny_contract_begin(void *database,struct char_data *ch,const char *uid,int category,int64_t at)
 {
   char query[384];
-  if (!ch || IS_NPC(ch) || !ch->player_specials || !EPIC_DESTINY(ch).destiny ||
+  if (!ch || IS_NPC(ch) || !ch->player_specials ||
       !legendary_uuid_valid(uid) || at<=0 ||
       (category!=DESTINY_BOUNTIES && category!=DESTINY_EXPEDITIONS && category!=DESTINY_LOGISTICS)) return;
   snprintf(query,sizeof(query),"INSERT IGNORE INTO epic_destiny_starts VALUES(%ld,'%s',%d,%lld,%d)",
     GET_IDNUM(ch),uid,category,(long long)at,earning(ch) ? 1 : 0);
   if (mysql_query(database,query)) log("DESTINY: contract start eligibility could not be persisted for %ld",GET_IDNUM(ch));
 }
-static int contract_started(MYSQL *db,long id,const char *uid,int category,int64_t enrollment)
+static int contract_started(MYSQL *db,long id,const char *uid,int category)
 {
   char query[384]; MYSQL_RES *result; MYSQL_ROW row; int ok;
   if (!legendary_uuid_valid(uid)) return 0;
-  snprintf(query,sizeof(query),"SELECT 1 FROM epic_destiny_starts WHERE player_id=%ld AND source_uid='%s' AND category=%d AND eligible=1 AND started_at>=%lld",id,uid,category,(long long)enrollment);
+  snprintf(query,sizeof(query),"SELECT 1 FROM epic_destiny_starts WHERE player_id=%ld AND source_uid='%s' AND category=%d AND eligible=1",id,uid,category);
   if (mysql_query(db,query) || !(result=mysql_store_result(db))) return -1;
   row=mysql_fetch_row(result); ok=row!=NULL; mysql_free_result(result); return ok;
 }
@@ -94,7 +94,7 @@ bool epic_destiny_flush(struct char_data *ch)
     char file[128];
     if (!get_filename(file,sizeof(file),PLR_FILE,GET_NAME(ch)) ||
         !epic_destiny_player_seen(ch,e.receipt,&found)) goto done;
-    if (!found && earning(ch) && e.started >= EPIC_DESTINY(ch).enrolled_at &&
+    if (!found && earning(ch) &&
         e.occurred/86400 == epic_destiny_now()/86400 &&
         epic_destiny_prepare_xp(&EPIC_DESTINY(ch),&a,e.category,e.amount,
           e.occurred,epic_destiny_now(),&prepared,&credited)) {
@@ -112,16 +112,19 @@ bool epic_destiny_flush(struct char_data *ch)
           ch->player_specials->destiny_notice_after = epic_destiny_now()+60;
         }
         for (level = old_level+1; level <= epic_destiny_level(EPIC_DESTINY(ch).xp); ++level) {
+          if (!EPIC_DESTINY(ch).destiny) continue;
           if (!(level%2)) send_to_char(ch,"You gain a free epic feat point. Spend it in study.\r\n");
           send_to_char(ch,"Destiny level %d unlocked: %s%s.\r\n",level,
             epic_destiny_reward_name(EPIC_DESTINY(ch).destiny,level),
             epic_destiny_catalog[EPIC_DESTINY(ch).destiny].branches[level] ? " (choice pending)" : "");
         }
-        if(epic_destiny_level(EPIC_DESTINY(ch).xp)!=old_level) affect_total(ch);
+        if (!EPIC_DESTINY(ch).destiny && epic_destiny_level(EPIC_DESTINY(ch).xp)>old_level)
+          send_to_char(ch,"Your destiny XP is banked. Choose a destiny to unlock its earned levels and benefits.\r\n");
+        if(EPIC_DESTINY(ch).destiny && epic_destiny_level(EPIC_DESTINY(ch).xp)!=old_level) affect_total(ch);
       }
     } else if (!found) {
-      /* Original occurrence time is immutable: no banking yesterday's activity
-       * or below-30/pre-enrollment work into today's allowance. */
+      /* Original occurrence time is immutable: never bank yesterday's
+       * activity or a source that failed its level-30 eligibility check. */
       log("DESTINY: expired/ineligible event %s for %ld discarded",e.receipt,GET_IDNUM(ch));
     }
     memmove(s->pending,s->pending+1,(s->count-1)*sizeof(s->pending[0])); --s->count;
@@ -146,7 +149,7 @@ bool epic_destiny_queue(struct char_data *ch, const struct epic_destiny_event *e
   s = &DESTINY_EARN(ch);
   if (!epic_destiny_earnings_valid(s)) return false;
   for (i = 0; i < s->count; ++i) if (!strcmp(s->pending[i].receipt,e->receipt)) return epic_destiny_flush(ch);
-  if (!earning(ch) || e->started < EPIC_DESTINY(ch).enrolled_at) return true;
+  if (!earning(ch)) return true;
   if (s->count == DESTINY_PENDING_MAX && !epic_destiny_flush(ch)) return false;
   s->pending[s->count++] = *e;
   return epic_destiny_flush(ch);
@@ -335,7 +338,7 @@ static int bounty_reserved(struct char_data *pc, int prototype)
     if (json_object_get_int(target)==prototype && json_object_get_int(state)==0 &&
         json_object_get_int64(accepted)<=epic_destiny_now() && json_object_get_int64(expires)>epic_destiny_now() &&
         clan_persistence_progression_access(pc,json_object_get_string(clan)))
-      result=contract_started(connection->conn,GET_IDNUM(pc),json_object_get_string(uid),DESTINY_BOUNTIES,EPIC_DESTINY(pc).enrolled_at);
+      result=contract_started(connection->conn,GET_IDNUM(pc),json_object_get_string(uid),DESTINY_BOUNTIES);
   } else if (r != CLAN_REPO_NOT_FOUND) result = -1;
   if (o) json_object_put(o);
   mysql_pool_release(connection); return result;
@@ -470,7 +473,7 @@ bool epic_destiny_clan_receipt(struct char_data *ch, struct json_object *receipt
   const char *uid = str(event,"operation_uid"), *source = str(event,"event_uid");
   int kind = (int)num(event,"source"), eligible_start;
   bool found;
-  if (!ch || IS_NPC(ch) || !ch->player_specials || !EPIC_DESTINY(ch).destiny) return true;
+  if (!ch || IS_NPC(ch) || !ch->player_specials) return true;
   if (num(receipt,"status") != 1 || num(event,"player_id") != GET_IDNUM(ch) ||
       !legendary_uuid_valid(uid) || !legendary_uuid_valid(source)) return false;
   if (kind == CLAN_SOURCE_BOUNTY) e.category = DESTINY_BOUNTIES;
@@ -503,7 +506,7 @@ bool epic_destiny_clan_receipt(struct char_data *ch, struct json_object *receipt
   mysql_free_result(result);
   eligible_start=contract_started(connection->conn,GET_IDNUM(ch),
       kind==CLAN_SOURCE_EXPEDITION_PERSONAL || kind==CLAN_SOURCE_DELIVERY ? source : uid,
-      e.category,EPIC_DESTINY(ch).enrolled_at);
+      e.category);
   mysql_pool_release(connection);
   if (eligible_start<0) return false;
   e.occurred = num(event,"occurred_at");
@@ -593,19 +596,29 @@ void epic_destiny_progress(struct char_data *ch)
   total = current ? EPIC_DESTINY(ch).daily_total : 0;
   reset = ((current ? EPIC_DESTINY(ch).day : epic_destiny_now()/86400)+1)*86400-epic_destiny_now();
   send_to_char(ch,"\r\n  \tYDestiny progress\tn\r\n  \tC------------------------------------------------------------\tn\r\n");
-  send_to_char(ch,"  Destiny: \tW%s\tn  |  Level: \tW%d/10\tn\r\n  XP: \tW%lld / %lld\tn\r\n",
-    epic_destiny_catalog[EPIC_DESTINY(ch).destiny].name,level,(long long)EPIC_DESTINY(ch).xp,
+  send_to_char(ch,"  Destiny: \tW%s\tn  |  %s: \tW%d/10\tn\r\n  XP: \tW%lld / %lld\tn\r\n",
+    epic_destiny_catalog[EPIC_DESTINY(ch).destiny].name,
+    EPIC_DESTINY(ch).destiny ? "Level" : "Banked levels",level,(long long)EPIC_DESTINY(ch).xp,
     (long long)EPIC_DESTINY_MAX_XP);
   send_to_char(ch,"  Today: \tW%d / 1000\tn  |  Reset in %lldh %lldm %llds (00:00 UTC)\r\n",
     total,(long long)(reset/3600),(long long)(reset/60%60),(long long)(reset%60));
   if (level < 10) {
     remaining = epic_destiny_threshold(level+1)-EPIC_DESTINY(ch).xp;
-    send_to_char(ch,"\r\n  \tCNext:\tn %s\r\n    %lld XP remaining (%lld full-cap allowances)\r\n",
-      EPIC_DESTINY(ch).destiny ? epic_destiny_reward_name(EPIC_DESTINY(ch).destiny,level+1) : "select a destiny at level 30",
-      (long long)remaining,(long long)((remaining+999)/1000));
+    if (EPIC_DESTINY(ch).destiny)
+      send_to_char(ch,"\r\n  \tCNext:\tn %s\r\n    %lld XP remaining (%lld full-cap allowances)\r\n",
+        epic_destiny_reward_name(EPIC_DESTINY(ch).destiny,level+1),
+        (long long)remaining,(long long)((remaining+999)/1000));
+    else if (remaining > 0)
+      send_to_char(ch,"\r\n  \tCNext:\tn Choose a destiny to unlock your banked levels\r\n    %lld XP to the next banked level (%lld full-cap allowances)\r\n",
+        (long long)remaining,(long long)((remaining+999)/1000));
+    else
+      send_to_char(ch,"\r\n  \tCNext:\tn Choose a destiny to unlock your banked levels\r\n");
   }
-  send_to_char(ch,"  Epic feat points in study: \tW%d/%d\tn (levels 2, 4, 6, 8, 10)\r\n",
-    epic_destiny_player_feat_points(ch),epic_destiny_feat_entitlement(EPIC_DESTINY(ch).xp));
+  if (EPIC_DESTINY(ch).destiny)
+    send_to_char(ch,"  Epic feat points in study: \tW%d/%d\tn (levels 2, 4, 6, 8, 10)\r\n",
+      epic_destiny_player_feat_points(ch),epic_destiny_feat_entitlement(EPIC_DESTINY(ch).xp));
+  else
+    send_to_char(ch,"  Epic feat points: banked until you choose a destiny\r\n");
   send_to_char(ch,"\r\n  \tCDaily categories\tn\r\n");
   for (i = 1; i <= 8; ++i) send_to_char(ch,"  \tW%-20s\tn %3d/250\r\n    %s\r\n",epic_destiny_categories[i].name,
       current ? EPIC_DESTINY(ch).daily[i] : 0,epic_destiny_categories[i].activities);

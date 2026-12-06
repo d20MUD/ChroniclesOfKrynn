@@ -14,6 +14,7 @@
 #include <stdbool.h>
 
 struct char_data;
+struct descriptor_data;
 
 #ifdef __cplusplus
 extern "C"
@@ -36,6 +37,7 @@ enum account_reward_bonus
 void perform_do_account(struct char_data *ch, struct char_data *vict);
 int change_account_xp(struct char_data *ch, int change_val);
 bool account_alignment_recover(struct char_data *ch);
+bool account_refund_retired_races(struct descriptor_data *d);
 int get_account_reward_bonus(struct char_data *ch, int bonus);
 int apply_account_reward_bonus(struct char_data *ch, int amount, int bonus);
 /*******************************************************/

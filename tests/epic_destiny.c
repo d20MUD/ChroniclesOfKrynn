@@ -35,6 +35,8 @@ static void core_rules(void)
   int64_t days = 0;
   epic_destiny_init(&s);
   assert(epic_destiny_valid(&s,NULL,0));
+  assert(epic_destiny_can_earn(&s,&mortal));
+  assert(!epic_destiny_has_milestone(&s,101));
   assert(!epic_destiny_has_milestone(&s,0));
   for (i = 0; i <= 10; ++i) {
     days += 7*i;
@@ -44,6 +46,25 @@ static void core_rules(void)
   }
   assert(epic_destiny_threshold(-1) == -1 && epic_destiny_threshold(INT_MAX) == -1);
   assert(epic_destiny_level(-1) == -1 && epic_destiny_level(INT64_MAX) == -1);
+  /* A level-30 player can bank XP before selection; the path unlocks all
+   * earned levels when chosen and keeps the original eligibility timestamp. */
+  {
+    int day, category;
+    int64_t at=now, eligible_at=now;
+    epic_destiny_init(&s);
+    for(day=0;day<7;++day) {
+      for(category=DESTINY_COMBAT;category<=DESTINY_BOUNTIES;++category) {
+        assert(epic_destiny_prepare_xp(&s,&mortal,category,250,at,at,&next,&credited));
+        assert(credited==250);s=next;
+      }
+      at += INT64_C(86400);
+    }
+    assert(epic_destiny_level(s.xp)==1 && s.destiny==DESTINY_NONE);
+    assert(!epic_destiny_has_milestone(&s,101));
+    assert(epic_destiny_prepare_selection(&s,&mortal,DESTINY_CHAMPION,at,0,0,&next));
+    assert(next.xp==s.xp && next.day==s.day && next.enrolled_at==eligible_at);
+    assert(epic_destiny_has_milestone(&next,DESTINY_CHAMPION*100+1));
+  }
   for (id = 1; id < DESTINY_COUNT; ++id) {
     next = enrolled(id);
     assert(next.xp == 0 && next.award_sequence == 1 && s.destiny == DESTINY_NONE);
@@ -102,7 +123,7 @@ static void core_rules(void)
   assert(!epic_destiny_prepare_xp(&s,&mortal,2,-1,now,now,&next,&credited)); same(&next,&untouched);
   assert(!epic_destiny_prepare_xp(&s,&mortal,9,1,now,now,&next,&credited));
   assert(!epic_destiny_prepare_xp(&s,&mortal,1,1,now+1,now,&next,&credited));
-  assert(!epic_destiny_prepare_xp(&s,&mortal,1,1,now-1,now,&next,&credited));
+  assert(epic_destiny_prepare_xp(&s,&mortal,1,1,now-1,now,&next,&credited));
   assert(!epic_destiny_prepare_xp(&s,&mortal,1,1,now,now+86400,&next,&credited));
   assert(!epic_destiny_prepare_xp(&s,&mortal,1,1,now-86400,now-86400,&next,&credited));
   s.xp = EPIC_DESTINY_MAX_XP-3;
@@ -174,6 +195,17 @@ static void ascii_records(void)
     strcat(data,"Name: Example\n");
     assert(read_record(data,strlen(data),&restored)); same(&s,&restored);
   }
+  /* Unselected XP must survive the same pfile codec used at reboot. */
+  epic_destiny_init(&s);
+  {
+    struct epic_destiny_state next;
+    int credited;
+    assert(epic_destiny_prepare_xp(&s,&mortal,DESTINY_COMBAT,125,now,now,&next,&credited));
+    assert(credited==125);s=next;
+  }
+  assert(s.destiny==DESTINY_NONE && s.xp==125);
+  assert(epic_destiny_encode(&s,data,sizeof(data),&n));
+  assert(read_record(data,n,&restored));same(&s,&restored);
   s = enrolled(DESTINY_PRIMAL); s.xp = EPIC_DESTINY_MAX_XP;
   s.choices[1].branch = 2; s.choices[1].detail = 3; s.choices[5].branch = 1;
   strcpy(s.companion_id,"0123456789abcdef0123456789abcdef"); s.ready[3] = now+300;

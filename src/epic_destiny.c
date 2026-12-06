@@ -141,8 +141,10 @@ bool epic_destiny_valid(const struct epic_destiny_state *s, char *error, size_t 
   if (sum != s->daily_total || (s->day == -1 && sum) || s->daily_total > s->xp)
     return bad(error,size,"inconsistent daily ledger");
   if (s->destiny == DESTINY_NONE) {
-    if (s->xp || s->enrolled_at || s->award_sequence || s->day != -1 || s->migration_version)
-      return bad(error,size,"progress without a selected destiny");
+    /* Level-30 characters may bank XP before choosing a path. Migration
+     * provenance remains exclusive to converted legacy destinies. */
+    if (s->migration_version)
+      return bad(error,size,"legacy migration without a selected destiny");
   } else if (s->enrolled_at == 0)
     return bad(error,size,"missing enrollment time");
   if (error && size) *error = '\0';
@@ -159,7 +161,7 @@ bool epic_destiny_can_earn(const struct epic_destiny_state *s,
     const struct epic_destiny_actor *actor)
 {
   return actor && !actor->npc && actor->level == 30 && epic_destiny_valid(s,NULL,0) &&
-    s->destiny != DESTINY_NONE && s->xp < EPIC_DESTINY_MAX_XP;
+    s->xp < EPIC_DESTINY_MAX_XP;
 }
 bool epic_destiny_has_milestone(const struct epic_destiny_state *s, int milestone)
 {
@@ -182,7 +184,10 @@ bool epic_destiny_prepare_selection(const struct epic_destiny_state *s,
   if (!out || out == s || !good_time(now) || !now ||
       !epic_destiny_can_enroll(s,actor,destiny)) return false;
   next = *s;
-  next.destiny = destiny; next.enrolled_at = now;
+  next.destiny = destiny;
+  /* Keep the first level-30 eligibility timestamp so XP earned before
+   * selecting a path remains valid and delayed awards retain their cutoff. */
+  if (!next.enrolled_at) next.enrolled_at = now;
   next.deity = deity; next.divine_energy = divine_energy;
   if (destiny==DESTINY_DIVINE && deity>0 && deity<EPIC_DESTINY_PATRON_COUNT && divine_energy>=1 && divine_energy<=2)
     next.patron_energy[deity]=(unsigned char)divine_energy;
@@ -263,11 +268,12 @@ bool epic_destiny_prepare_xp(const struct epic_destiny_state *s,
   if (!out || !credited || out == s || !epic_destiny_can_earn(s,actor) ||
       category < DESTINY_COMBAT || category > DESTINY_LOGISTICS || amount < 0 ||
       !good_time(now) || !good_time(occurred_at) || occurred_at > now ||
-      occurred_at < s->enrolled_at || s->award_sequence == INT64_MAX) return false;
+      s->award_sequence == INT64_MAX) return false;
   day = now / 86400;
   /* Never roll back a ledger. Uncommitted prior-day events are rejected. */
   if (day < s->day || occurred_at / 86400 != day) return false;
   next = *s;
+  if (!next.enrolled_at) next.enrolled_at = occurred_at;
   if (day > next.day) {
     next.day = day; next.daily_total = 0;
     memset(next.daily,0,sizeof(next.daily));

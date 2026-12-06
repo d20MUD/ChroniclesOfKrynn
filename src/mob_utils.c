@@ -102,7 +102,7 @@ void award_purchased_pet_exp(struct char_data *owner, struct char_data *victim, 
     save_char_pets(owner);
 }
 
-/* Temporary summons and eidolon reflections do not retain training. */
+/* Temporary spell/power summons and eidolon reflections do not retain training. */
 int companion_training_kind(struct char_data *pet)
 {
   if (!pet || !IS_NPC(pet) || pet->mob_specials.purchased_pet || char_has_mud_event(pet, ePURGEMOB))
@@ -132,6 +132,20 @@ bool is_persistent_pet(struct char_data *pet)
   return pet && IS_PET(pet) && !IS_NPC(pet->master) &&
          !char_has_mud_event(pet, ePURGEMOB) &&
          (pet->mob_specials.purchased_pet || companion_training_kind(pet) > 0);
+}
+
+/* Class companions answered by `call` are recreated through that ability;
+ * purchased pets and other persistent, non-call companions use fallen storage. */
+bool is_revivable_pet(struct char_data *pet)
+{
+  int kind;
+  if (!is_persistent_pet(pet))
+    return FALSE;
+  if (pet->mob_specials.purchased_pet)
+    return TRUE;
+  kind = companion_training_kind(pet);
+  /* Class companions answered by `call` return through that ability. */
+  return kind == 6 || kind == 7 || kind == 8;
 }
 
 /* Report advancement from the same XP banks used by the award functions.
@@ -166,7 +180,7 @@ bool format_companion_tnl(struct char_data *owner, struct char_data *pet, char *
 void remember_eidolon_training(struct char_data *pet)
 {
   struct char_data *owner;
-  int i, changed;
+  int i, changed, pet_xp=MAX(0,pet->mob_specials.pet_experience);
   if (companion_training_kind(pet) != 4 || !(owner = pet->master) || IS_NPC(owner))
     return;
   /* A stale stored body or an expiring, untrained reflection must never roll
@@ -174,7 +188,8 @@ void remember_eidolon_training(struct char_data *pet)
   if (owner->player_specials->saved.eidolon_training_saved &&
       (pet->mob_specials.pet_training_rank < owner->player_specials->saved.eidolon_training_rank ||
        (pet->mob_specials.pet_training_rank == owner->player_specials->saved.eidolon_training_rank &&
-        pet->mob_specials.pet_training_experience < owner->player_specials->saved.eidolon_training_experience)))
+        pet->mob_specials.pet_training_experience < owner->player_specials->saved.eidolon_training_experience) ||
+       pet_xp < owner->player_specials->saved.eidolon_pet_experience))
     return;
   if (owner->player_specials->saved.eidolon_training_saved)
     for (i = 0; i < PET_TRAINING_SKILLS; i++)
@@ -182,7 +197,8 @@ void remember_eidolon_training(struct char_data *pet)
         return;
   changed = !owner->player_specials->saved.eidolon_training_saved ||
       owner->player_specials->saved.eidolon_training_rank != pet->mob_specials.pet_training_rank ||
-      owner->player_specials->saved.eidolon_training_experience != pet->mob_specials.pet_training_experience;
+      owner->player_specials->saved.eidolon_training_experience != pet->mob_specials.pet_training_experience ||
+      owner->player_specials->saved.eidolon_pet_experience != pet_xp;
   for (i = 0; i < PET_TRAINING_SKILLS; i++)
     if (owner->player_specials->saved.eidolon_training_skills[i] != pet->mob_specials.pet_training_skills[i])
       changed = TRUE;
@@ -191,6 +207,7 @@ void remember_eidolon_training(struct char_data *pet)
   owner->player_specials->saved.eidolon_training_saved = TRUE;
   owner->player_specials->saved.eidolon_training_rank = pet->mob_specials.pet_training_rank;
   owner->player_specials->saved.eidolon_training_experience = pet->mob_specials.pet_training_experience;
+  owner->player_specials->saved.eidolon_pet_experience = pet_xp;
   for (i = 0; i < PET_TRAINING_SKILLS; i++)
     owner->player_specials->saved.eidolon_training_skills[i] = pet->mob_specials.pet_training_skills[i];
   save_char(owner, 0);
@@ -224,6 +241,7 @@ void restore_eidolon_training(struct char_data *owner, struct char_data *pet)
   }
   pet->mob_specials.pet_training_rank = owner->player_specials->saved.eidolon_training_rank;
   pet->mob_specials.pet_training_experience = owner->player_specials->saved.eidolon_training_experience;
+  pet->mob_specials.pet_experience = owner->player_specials->saved.eidolon_pet_experience;
   affect_total(pet);
   GET_HIT(pet) = MIN(hit, GET_MAX_HIT(pet));
 }
@@ -232,23 +250,26 @@ void remember_called_training(struct char_data *pet)
 {
   struct char_data *owner;
   struct called_companion_training *record;
-  int kind=companion_training_kind(pet), i;
+  int kind=companion_training_kind(pet), i, pet_xp=MAX(0,pet->mob_specials.pet_experience);
   if ((kind!=1 && kind!=2 && kind!=3 && kind!=5 && kind!=9) ||
       !(owner=pet->master) || IS_NPC(owner) || !owner->player_specials)
     return;
   record=&owner->player_specials->saved.called_training[kind];
   if (record->saved && (pet->mob_specials.pet_training_rank<record->rank ||
       (pet->mob_specials.pet_training_rank==record->rank &&
-       pet->mob_specials.pet_training_experience<record->experience))) return;
+       pet->mob_specials.pet_training_experience<record->experience) ||
+      pet_xp<record->pet_experience)) return;
   if (record->saved)
     for (i=0;i<PET_TRAINING_SKILLS;i++)
       if (pet->mob_specials.pet_training_skills[i]<record->skills[i]) return;
   if (record->saved && record->rank==pet->mob_specials.pet_training_rank &&
       record->experience==pet->mob_specials.pet_training_experience &&
+      record->pet_experience==pet_xp &&
       !memcmp(record->skills,pet->mob_specials.pet_training_skills,sizeof(record->skills))) return;
   record->saved=true;
   record->rank=pet->mob_specials.pet_training_rank;
   record->experience=pet->mob_specials.pet_training_experience;
+  record->pet_experience=pet_xp;
   for (i=0;i<PET_TRAINING_SKILLS;i++) record->skills[i]=pet->mob_specials.pet_training_skills[i];
   save_char(owner,0);
 }
@@ -276,6 +297,7 @@ void restore_called_training(struct char_data *owner, struct char_data *pet)
   }
   pet->mob_specials.pet_training_rank=record->rank;
   pet->mob_specials.pet_training_experience=record->experience;
+  pet->mob_specials.pet_experience=record->pet_experience;
   affect_total(pet);GET_HIT(pet)=MIN(hit,GET_MAX_HIT(pet));
 }
 

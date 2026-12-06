@@ -15,6 +15,8 @@
 #include "constants.h"
 #include "genolc.h"
 #include "genzon.h"
+#include "genwld.h"
+#include "movement_tracks.h"
 #include "genmob.h"
 #include "oasis.h"
 #include "dg_scripts.h"
@@ -325,6 +327,8 @@ static void zedit_new_zone(struct char_data *ch, zone_vnum vzone_num, room_vnum 
                            room_vnum top)
 {
   int result;
+  room_rnum first_room;
+  struct room_data room = {0};
   const char *error;
   struct descriptor_data *dsc;
 
@@ -355,11 +359,31 @@ static void zedit_new_zone(struct char_data *ch, zone_vnum vzone_num, room_vnum 
     }
   }
 
+  /* create_new_zone already wrote this room to the world file. Make it
+   * available immediately, using the normal room-index update machinery. */
+  room.number = bottom;
+  room.zone = result;
+  room.name = "The Beginning";
+  room.description = "Not much here.\r\n";
+  first_room = add_room(&room);
+  if (first_room == NOWHERE)
+  {
+    write_to_output(ch->desc, "Zone created, but its first room could not be loaded.\r\n");
+    log("SYSERR: Could not add first room %d for zone %d", bottom, vzone_num);
+  }
+  else
+  {
+    CREATE(world[first_room].trail_tracks, struct trail_data_list, 1);
+    redit_adjust_room_editors(first_room, NULL);
+    remove_from_save_list(vzone_num, SL_WLD); /* Room was already saved. */
+  }
+
   zedit_save_to_disk(result); /* save to disk .. */
 
   mudlog(BRF, MAX(LVL_BUILDER, GET_INVIS_LEV(ch)), TRUE, "OLC: %s creates new zone #%d",
          GET_NAME(ch), vzone_num);
-  write_to_output(ch->desc, "Zone created successfully.\r\n");
+  if (first_room != NOWHERE)
+    write_to_output(ch->desc, "Zone created successfully. First room: %d.\r\n", bottom);
 }
 
 /* Save all the information in the player's temporary buffer back into

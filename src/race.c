@@ -290,21 +290,37 @@ bool race_is_available(struct char_data *ch, int race_num)
 void display_pc_races(struct char_data *ch)
 {
   struct descriptor_data *d = ch->desc;
-  int counter, columns = 0;
+  int races[NUM_EXTENDED_RACES], count, counter, pos, group, columns;
 
-  write_to_output(d, "\r\n");
-
-  for (counter = 0; counter < NUM_EXTENDED_RACES; counter++)
+  for (group = 0; group < 2; group++)
   {
-    if (race_list[counter].is_pc && counter!=RACE_LICH && counter!=RACE_VAMPIRE)
+    count = 0;
+    for (counter = 0; counter < NUM_EXTENDED_RACES; counter++)
     {
-      write_to_output(d, "%s%-20.20s %s", race_is_available(ch, counter) ? " " : "*",
+      if (!race_list[counter].is_pc || counter == RACE_LICH || counter == RACE_VAMPIRE ||
+          (race_list[counter].epic_adv != IS_NORMAL) != group)
+        continue;
+      for (pos = count; pos > 0 &&
+           str_cmp(race_list[races[pos - 1]].type, race_list[counter].type) > 0; pos--)
+        races[pos] = races[pos - 1];
+      races[pos] = counter;
+      count++;
+    }
+
+    write_to_output(d, "\r\n\tC%s Races\tn\r\n", group ? "Advanced" : "Base");
+    columns = 0;
+    for (pos = 0; pos < count; pos++)
+    {
+      counter = races[pos];
+      write_to_output(d, "%s\tW%-20.20s\tn %s", race_is_available(ch, counter) ? " " : "\tr*\tn",
                       race_list[counter].type, !(++columns % 3) ? "\r\n" : "");
     }
+    if (columns % 3)
+      write_to_output(d, "\r\n");
   }
 
-  write_to_output(d, "\r\n\r\n");
-  write_to_output(d, "* - not unlocked 'accexp' for details\r\n");
+  write_to_output(d, "\r\n");
+  write_to_output(d, "\tr*\tn - not unlocked; \tcaccexp\tn for details\r\n");
   write_to_output(d, "\r\n");
 }
 

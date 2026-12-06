@@ -5251,6 +5251,7 @@ cpp_extern const struct command_info cmd_info[] = {
     /* {"command", "sort_as", minimum_position, *command_pointer, minimum_level, subcmd, ignore_wait, actions_required, {action_cooldowns}, *command_check_pointer},*/
 
     {"zreset", "zreset", POS_DEAD, do_zreset, LVL_BUILDER, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"zonediff", "zonediff", POS_DEAD, do_zonediff, LVL_STAFF, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
     {"zpromote", "zpromote", POS_DEAD, do_zpromote, LVL_GRSTAFF, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
     {"zedit", "zedit", POS_DEAD, do_oasis_zedit, LVL_BUILDER, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
     {"zlist",
@@ -7568,7 +7569,14 @@ void nanny(struct descriptor_data *d, char *arg)
         return;
       }
 
-      if ((load_account(tmp_name, d->account)) > -1)
+      int account_result = load_account(tmp_name, d->account);
+      if (account_result == -2)
+      {
+        write_to_output(d, "The account database is unavailable. Please try again later.\r\n");
+        STATE(d) = CON_CLOSE;
+        return;
+      }
+      if (account_result == 0)
       {
         if (!valid_name(tmp_name))
         {
@@ -8165,6 +8173,13 @@ void nanny(struct descriptor_data *d, char *arg)
                         "\tR%d LOGIN FAILURE%s SINCE LAST SUCCESSFUL LOGIN.\tn\r\n",
                         load_result, (load_result > 1) ? "S" : "");
         d->account->bad_password_count = 0;
+      }
+
+      if (!account_refund_retired_races(d))
+      {
+        write_to_output(d, "Account maintenance is temporarily unavailable. Please try again later.\r\n");
+        STATE(d) = CON_CLOSE;
+        return;
       }
 
       if (d->pProtocol->mudlet_stop_asking && !d->account->mudlet_no_ask)

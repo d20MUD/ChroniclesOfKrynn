@@ -845,6 +845,7 @@ ACMD_DECL(do_iedit);
 void redit_setup_existing(struct descriptor_data *d, int rnum, int mode);
 void redit_string_cleanup(struct descriptor_data *d, int terminator);
 void redit_save_internally(struct descriptor_data *d);
+void redit_adjust_room_editors(room_rnum room_num, struct descriptor_data *skip);
 void redit_save_to_disk(zone_vnum zone_num);
 void redit_parse(struct descriptor_data *d, char *arg);
 void free_room(struct room_data *room);

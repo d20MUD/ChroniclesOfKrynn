@@ -7,7 +7,10 @@ your existing class. Choose from paths such as the Eternal Champion,
 Archmage, Vampire or Death Knight, each with its own theme and abilities.
 
 GETTING STARTED
-At character level 30, use destiny list to see the available paths.
+At character level 30, use destiny list to see the available paths and
+start earning destiny XP even before you choose a path. XP and levels earned
+before selection are banked; they do not grant powers or feat points until
+you choose a destiny.
 Use destiny inspect <name> to read a path''s powers and requirements,
 then destiny select <name> to preview your choice and confirm it.
 You keep your race, classes, ordinary experience and alignment.
@@ -17,6 +20,7 @@ GROWING IN POWER
 Earn destiny experience by playing: fighting, completing quests and
 missions, crafting, harvesting and other adventures can all contribute.
 There are daily limits on each activity and on the total you can earn.
+After choosing a path, your banked XP immediately unlocks its earned levels.
 Your path has ten levels, each unlocking new powers or improvements.
 Some milestones let you choose between abilities; other milestones grant
 an epic feat point to spend through study.

@@ -460,6 +460,7 @@ EXTRA_DIST = \
 	scripts/clan_legacy_import.py \
 	tools/clan_repository_tool.c \
 	lib/misc/zone_promote.py \
+	lib/misc/zone_diff.py \
 	lib/text/help/zpromote.hlp \
 	docs/zone-promotion.md \
 	sql/20261107_zone_promotion_help.sql \

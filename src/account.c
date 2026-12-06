@@ -731,6 +731,92 @@ ACMD(do_accexp)
   }
 }
 
+/* Retired race unlocks are the receipt: delete them and credit their cost in
+ * the same transaction, after authentication. This makes retries safe. */
+bool account_refund_retired_races(struct descriptor_data *d)
+{
+  struct descriptor_data *other;
+  MYSQL_RES *result = NULL;
+  MYSQL_ROW row;
+  char query[512];
+  int balance, refund = 0, i;
+  bool lich = FALSE, vampire = FALSE;
+
+  if (!d || !d->account || !mysql_available || !conn || !MYSQL_PING_CONN(conn))
+    return FALSE;
+  if (mysql_query(conn, "START TRANSACTION"))
+    goto failed;
+  snprintf(query, sizeof(query), "SELECT experience FROM account_data WHERE id=%d FOR UPDATE",
+           d->account->id);
+  if (mysql_query(conn, query) || !(result = mysql_store_result(conn)))
+    goto rollback;
+  row = mysql_fetch_row(result);
+  if (!row || !row[0])
+    goto rollback;
+  balance = atoi(row[0]);
+  mysql_free_result(result);
+  result = NULL;
+
+  snprintf(query, sizeof(query),
+           "SELECT race_id FROM unlocked_races WHERE account_id=%d AND race_id IN (%d,%d) FOR UPDATE",
+           d->account->id, RACE_LICH, RACE_VAMPIRE);
+  if (mysql_query(conn, query) || !(result = mysql_store_result(conn)))
+    goto rollback;
+  while ((row = mysql_fetch_row(result)))
+  {
+    if (atoi(row[0]) == RACE_LICH) lich = TRUE;
+    if (atoi(row[0]) == RACE_VAMPIRE) vampire = TRUE;
+  }
+  mysql_free_result(result);
+  result = NULL;
+  if (lich) refund += locked_race_cost(RACE_LICH);
+  if (vampire) refund += locked_race_cost(RACE_VAMPIRE);
+  if (refund < 0 || balance > INT_MAX - refund)
+  {
+    log("SYSERR: Retired race refund would overflow account %d", d->account->id);
+    goto rollback;
+  }
+  if (lich || vampire)
+  {
+    snprintf(query, sizeof(query),
+             "DELETE FROM unlocked_races WHERE account_id=%d AND race_id IN (%d,%d)",
+             d->account->id, RACE_LICH, RACE_VAMPIRE);
+    if (mysql_query(conn, query)) goto rollback;
+    snprintf(query, sizeof(query), "UPDATE account_data SET experience=experience+%d WHERE id=%d",
+             refund, d->account->id);
+    if (mysql_query(conn, query)) goto rollback;
+  }
+  if (mysql_query(conn, "COMMIT"))
+    goto failed; /* Commit outcome may be unknown; retry on next login. */
+  balance += refund;
+  for (other = descriptor_list; other; other = other->next)
+    if (other->account && other->account->id == d->account->id)
+    {
+      other->account->experience = balance;
+      for (i = 0; i < MAX_UNLOCKED_RACES; i++)
+        if (other->account->races[i] == RACE_LICH || other->account->races[i] == RACE_VAMPIRE)
+          other->account->races[i] = 0;
+    }
+  if (lich || vampire)
+  {
+    write_to_output(d, "\r\n\tYAccount update: Lich and vampire are now epic destinies, "
+                       "not playable race unlocks.\tn\r\n");
+    write_to_output(d, "Your %s%s%s unlock%s removed and %d account XP was refunded.\r\n"
+                       "Your account XP balance is now %d.\r\n\r\n",
+                    lich ? "lich" : "", lich && vampire ? " and " : "",
+                    vampire ? "vampire" : "", lich && vampire ? "s were" : " was",
+                    refund, balance);
+  }
+  return TRUE;
+
+rollback:
+  if (result) mysql_free_result(result);
+  mysql_query(conn, "ROLLBACK");
+failed:
+  log("SYSERR: Retired race refund failed for account %d: %s", d->account->id, mysql_error(conn));
+  return FALSE;
+}
+
 /*
   load_account(char *name, struct account_data *account)
   Purpose: Load an account record (and then its characters/unlocks) from the DB by account name.
@@ -739,7 +825,8 @@ ACMD(do_accexp)
     - account: pointer to a pre-allocated struct account_data to populate
   Return codes:
     - 0 on success
-    - -1 on failure (DB unavailable, query error, or account not found)
+    - -1 if the account is not found
+    - -2 on database failure
   Behavior:
     - Frees any pre-existing owned memory inside 'account' (name, email, character_names[]).
     - Reads id, name, password, experience, email from 'account_data'.
@@ -757,7 +844,7 @@ int load_account(char *name, struct account_data *account)
   /* Check if MySQL is available */
   if (!mysql_available || !conn)
   {
-    return -1; /* Account not found - no MySQL */
+    return -2; /* Database unavailable. */
   }
 
   /* Check if the account has data, if so, clear it. */
@@ -787,7 +874,7 @@ int load_account(char *name, struct account_data *account)
   if (!MYSQL_PING_CONN(conn))
   {
     log("SYSERR: %s: Database connection failed", __func__);
-    return -1;
+    return -2;
   }
 
   /* Escape the account name to prevent SQL injection */
@@ -804,13 +891,13 @@ int load_account(char *name, struct account_data *account)
   if (mysql_query(conn, buf))
   {
     log("SYSERR: Unable to SELECT from account_data: %s", mysql_error(conn));
-    return -1;
+    return -2;
   }
 
   if (!(result = mysql_store_result(conn)))
   {
     log("SYSERR: Unable to SELECT from account_data: %s", mysql_error(conn));
-    return -1;
+    return -2;
   }
 
   if (!(row = mysql_fetch_row(result)))

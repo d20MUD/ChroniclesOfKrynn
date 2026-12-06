@@ -5306,7 +5306,7 @@ static bool craft_has_pending_noncreate_project(struct char_data *ch)
 
 /* Ammunition batches are consumables: explicit recipes and bounded magical
  * properties, never copies of player-supplied objects or unlimited supplies. */
-#define CRAFT_AMMO_BATCH_SIZE 50
+#define CRAFT_AMMO_BATCH_SIZE 100
 #define CRAFT_AMMO_BASE_TIME 30
 #define AMMO_ENHANCEMENT_MOTE(ch) ((ch)->player_specials->saved.ammo_enhancement_mote)
 #define AMMO_SETTINGS(ch) ((ch)->player_specials->saved.ammo_craft_settings)
@@ -5836,10 +5836,10 @@ static void craft_ammunition_complete(struct char_data *ch)
     refund_ammunition_costs(ch, &plan, success ? 2 : 1);
     if (success)
     {
-      GET_OBJ_VAL(obj, AMMO_VAL_MIN) = 75;
-      GET_OBJ_VAL(obj, AMMO_VAL_MAX) = 75;
-      GET_OBJ_VAL(obj, AMMO_VAL_QUANTITY) = 75;
-      send_to_char(ch, "Your critical success produces 75 uses at half material and mote cost "
+      GET_OBJ_VAL(obj, AMMO_VAL_MIN) = 200;
+      GET_OBJ_VAL(obj, AMMO_VAL_MAX) = 200;
+      GET_OBJ_VAL(obj, AMMO_VAL_QUANTITY) = 200;
+      send_to_char(ch, "Your critical success produces 200 uses at half material and mote cost "
                        "(rounded up).\r\n");
     }
   }
@@ -5924,7 +5924,7 @@ static void craft_ammunition(struct char_data *ch, const char *argument)
   {
     send_to_char(
         ch,
-        "Ammo crafting: each batch has 50 finite uses.\r\n"
+        "Ammo crafting: each batch has 100 finite uses (200 on a critical success).\r\n"
         "  craft ammo type <arrows|bolts|bullets|knives|axes|hammers|javelins|darts|shuriken>\r\n"
         "  craft ammo material <1|2|3> <material name>\r\n"
         "\r\n"
