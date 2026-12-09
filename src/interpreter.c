@@ -3146,6 +3146,17 @@ cpp_extern const struct command_info cmd_info[] = {
     {"open", "o", POS_SITTING, do_gen_door, 0, SCMD_OPEN, FALSE, ACTION_MOVE, {0, 6}, NULL},
     {"opening", "opening", POS_FIGHTING, do_opening, 1, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
     {"oconvert", "oconvert", POS_DEAD, do_oconvert, LVL_IMPL, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"contemplate", "contemplate", POS_RESTING, do_gen_preparation, 0, SCMD_ORACLE_RECOVER, FALSE, ACTION_NONE, {0, 0}, NULL},
+    {"oraclerecover", "oraclerecover", POS_RESTING, do_gen_preparation, 0, SCMD_ORACLE_RECOVER, FALSE, ACTION_NONE, {0, 0}, NULL},
+    {"oraclecurse", "oraclecurse", POS_RESTING, do_oraclecurse, 0, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"oraclebattle", "oraclebattle", POS_RESTING, do_oraclebattle, 0, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"oraclelife", "oraclelife", POS_RESTING, do_oraclelife, 0, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"oraclebones", "oraclebones", POS_RESTING, do_oraclebones, 0, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"oracleflame", "oracleflame", POS_RESTING, do_oracleflame, 0, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"oraclewaves", "oraclewaves", POS_RESTING, do_oraclewaves, 0, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"oraclestone", "oraclestone", POS_RESTING, do_oraclestone, 0, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"oraclenature", "oraclenature", POS_RESTING, do_oraclenature, 0, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
+    {"oracleheavens", "oracleheavens", POS_RESTING, do_oracleheavens, 0, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
     {"order", "ord", POS_RECLINING, do_order, 1, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
     {"offer", "off", POS_STANDING, do_not_here, 1, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
     {"olc", "olc", POS_DEAD, do_show_save_list, LVL_BUILDER, 0, TRUE, ACTION_NONE, {0, 0}, NULL},
@@ -7205,7 +7216,9 @@ void web_creation_finish(struct descriptor_data *d, struct output_capture *captu
     case CON_QCLASS_HELP: step = "confirm"; title = "Confirm your class"; break;
     case CON_CONFIRM_PREMADE:
       title = "Choose your build";
-      creation_choice(choices,"premade","Premade build","Recommended for new players; chooses skills, feats and ability scores as you level.");
+      creation_choice(choices,"premade","Premade build", GET_CLASS(d->character) == CLASS_ORACLE ?
+                      "Life mystery and Haunted curse; skills, feats and spells are chosen for you." :
+                      "Recommended for new players; chooses skills, feats and ability scores as you level.");
       creation_choice(choices,"custom","Custom build","Choose your own skills, feats and ability scores."); break;
     case CON_QALIGN:
       title = "Choose your alignment";
@@ -8839,6 +8852,9 @@ void nanny(struct descriptor_data *d, char *arg)
     case CLASS_BERSERKER:
       perform_help(d, "class-berserker");
       break;
+    case CLASS_ORACLE:
+      perform_help(d, "class-oracle");
+      break;
     case CLASS_SORCERER:
       perform_help(d, "class-sorcerer");
       break;
@@ -8922,18 +8938,15 @@ void nanny(struct descriptor_data *d, char *arg)
 
     write_to_output(
         d, "\r\nDo you want to use a premade build or a custom build?\r\n"
-           "A premade build is recommended for new players to the game.  It will choose\r\n"
-           "your skills, feats and ability scores each level.  A custom build means you\r\n"
-           "choose everything as you level up.  Neither choice is set in stone.  You can\r\n"
-           "use the respec command in-game to restart your character from level one without\r\n"
-           "losing anything at all, letting you rebuild your character from level 1 again\r\n"
-           "either as a premade or custom build.\r\n\r\n"
-           "Enter your choice (premade or custom) : ");
+           "A premade build chooses your skills, feats and ability scores as you level.\r\n"
+           "A custom build lets you choose them yourself. You can respec later.\r\n");
+    if (GET_CLASS(d->character) == CLASS_ORACLE)
+      write_to_output(d, "The premade Oracle follows the Life mystery and Haunted curse.\r\n");
+    write_to_output(d, "Enter your choice (premade or custom) : ");
     STATE(d) = CON_CONFIRM_PREMADE;
     return;
 
   case CON_CONFIRM_PREMADE:
-
     if (is_abbrev(arg, "premade"))
     {
       write_to_output(d, "\r\nPremade Build Confirmed!\r\n");
@@ -8941,7 +8954,7 @@ void nanny(struct descriptor_data *d, char *arg)
     }
     else if (is_abbrev(arg, "custom"))
     {
-      GET_PREMADE_BUILD_CLASS(d->character) = -1;
+      GET_PREMADE_BUILD_CLASS(d->character) = CLASS_UNDEFINED;
       write_to_output(d, "\r\nCustom Build Confirmed!\r\n");
     }
     else
@@ -9635,6 +9648,10 @@ void nanny(struct descriptor_data *d, char *arg)
         send_to_char(d->character, "%s", CONFIG_START_MESSG);
       }
       look_at_room(d->character, 0);
+      if (CLASS_LEVEL(d->character, CLASS_ORACLE) > 0 &&
+          (!d->character->player_specials->saved.oracle_mystery ||
+           !d->character->player_specials->saved.oracle_curse))
+        send_to_char(d->character, "\r\n\tCOracle: Use STUDY to choose your mystery, curse, first revelation and known spells.\tn\r\n");
       if (has_mail(GET_IDNUM(d->character)))
         send_to_char(d->character, "You have mail waiting.\r\n");
 
@@ -10194,7 +10211,7 @@ bool is_valid_paralyzed_command(char *command)
       !strcmp(command, "cast") || !strcmp(command, "spells") || !strcmp(command, "spelllist") ||
       !strcmp(command, "memorize") || !strcmp(command, "prayer") || !strcmp(command, "commune") ||
       !strcmp(command, "chant") || !strcmp(command, "adjure") || !strcmp(command, "compose") ||
-      !strcmp(command, "meditate") || !strcmp(command, "concoct") || !strcmp(command, "extracts") ||
+      !strcmp(command, "meditate") || !strcmp(command, "contemplate") || !strcmp(command, "oraclerecover") || !strcmp(command, "concoct") || !strcmp(command, "extracts") ||
       !strcmp(command, "manifest") || !strcmp(command, "powers") || !strcmp(command, "condemn") ||
       !strcmp(command, "compel") || !strcmp(command, "conjure")
 

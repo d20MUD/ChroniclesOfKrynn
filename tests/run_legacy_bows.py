@@ -41,7 +41,7 @@ static int draw_count,draw_mode;
 int craft_recipe_by_type(int type) {return ITEM_WEAPON;}
 int dice(int number,int size) {draw_count++;return draw_count==1?1:draw_mode?1:draw_count==2?1:3;}
 '''
-for name in ['int select_random_craft_recipe(','int select_stable_craft_recipe(']:
+for name in ['static bool supply_recipe_eligible(','int select_random_craft_recipe(','int select_stable_craft_recipe(']:
  code+='\n'+function(source('crafting_new.c'),name)
 
 a=fight.index('  case ATTACK_TYPE_RANGED:',fight.index('int compute_damage_bonus('));b=fight.index('\n    if (vict)',a)
@@ -93,11 +93,11 @@ int main(void) {
  }
  assert(legacy_count==10);
  assert(treasure_weapon_type()==WEAPON_TYPE_LONG_BOW && weapon_draw==10);
- for(int i=0;i<NUM_CRAFTING_RECIPES;i++) {crafting_recipes[i].object_type=ITEM_WEAPON;crafting_recipes[i].practical_type=WEAPON_TYPE_LONG_BOW;}
+ for(int i=0;i<NUM_CRAFTING_RECIPES;i++) {crafting_recipes[i].object_type=ITEM_WEAPON;crafting_recipes[i].practical_type=WEAPON_TYPE_LONG_BOW;crafting_recipes[i].variant_skill[0]=1;}
  crafting_recipes[1].practical_type=WEAPON_TYPE_COMPOSITE_LONGBOW_5;
  crafting_recipes[2].practical_type=WEAPON_TYPE_COMPOSITE_SHORTBOW_5;
- assert(select_random_craft_recipe()==3);assert(draw_count==3);
- draw_count=0;draw_mode=1;assert(select_random_craft_recipe()==CRAFT_RECIPE_NONE);
+ assert(select_random_craft_recipe()==3);assert(draw_count==2);
+ draw_count=0;draw_mode=1;assert(select_random_craft_recipe()==3);
  for(int seed=0;seed<10000;seed++) {int r=select_stable_craft_recipe(seed);assert(r==0 || !is_legacy_composite_bow(crafting_recipes[r].practical_type));}
  weapon_list[0].name="undefined";
  oedit_disp_weapon_type_menu(NULL);
@@ -113,7 +113,7 @@ int main(void) {
   assert(ranged_strength(&bow,17)==rating);assert(ranged_strength(&bow,1)==1);assert(ranged_strength(&bow,-2)==-2);
  }
  GET_OBJ_VAL(&bow,0)=WEAPON_TYPE_HEAVY_CROSSBOW;assert(ranged_strength(&bow,17)==0);
- GET_OBJ_VAL(&bow,0)=WEAPON_TYPE_COMPOSITE_LONGBOW_5;SET_BIT_AR(GET_OBJ_EXTRA(&bow),ITEM_ADAPTIVE);assert(ranged_strength(&bow,17)==17);
+ GET_OBJ_VAL(&bow,0)=WEAPON_TYPE_COMPOSITE_LONGBOW_5;SET_BIT_AR(GET_OBJ_EXTRA(&bow),ITEM_ADAPTIVE);assert(ranged_strength(&bow,17)==25);
  /* A prototype maintenance edit keeps legacy owners legacy while fresh
   * ordinary instances cannot become legacy again. */
  saved=read_object_for_restore(1,0);fresh=read_object(1,0);

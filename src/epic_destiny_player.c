@@ -16,7 +16,8 @@
 
 /* Saved parameter IDs are native registry IDs, not display-name offsets. */
 typedef char destiny_native_patron_ids[(NUM_DEITIES <= EPIC_DESTINY_PATRON_COUNT) ? 1 : -1];
-typedef char destiny_native_class_ids[(NUM_CLASSES == 38) ? 1 : -1];
+/* Archmage detail IDs 0-37 are fixed; appended classes do not renumber them. */
+typedef char destiny_native_class_ids[(NUM_CLASSES >= 38 && CLASS_LOREMASTER == 37) ? 1 : -1];
 typedef char destiny_native_school_ids[(NUM_SCHOOLS == 9) ? 1 : -1];
 typedef char destiny_native_race_ids[(RACE_LICH == 45 && RACE_VAMPIRE == 46) ? 1 : -1];
 

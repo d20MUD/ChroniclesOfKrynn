@@ -1,0 +1,23 @@
+ORACLECURSE ORACLECURSES ORACLE-CURSE ORACLE-CURSES
+
+Every oracle chooses one supernatural curse in STUDY when first taking the
+class. A curse imposes a drawback and grants benefits as your oracle level
+rises. The choice is saved when study is finalized; the premade oracle uses
+Haunted. The levels listed in these topics are oracle class levels.
+
+Curse               Drawback                         Help
+Haunted             Delayed container retrieval      ORACLEHAUNTED
+Lame                Higher walking movement cost     ORACLELAME
+Wasting             Penalties to social skills       ORACLEWASTING
+Restless            Reduced recovery while resting   ORACLERESTLESS
+Marked              Stealth penalty                  ORACLEMARKED
+Powerless Prophecy  Combat opening penalties         ORACLEPROPHECY
+
+Use HELP followed by a topic in the last column for its complete benefits.
+Haunted, Marked and Powerless Prophecy gain an active power: type ORACLECURSE
+to use it once unlocked. The power costs a standard action, uses no spell
+slot, and has a five-minute cooldown that persists through logout.
+
+See also: ORACLE, ORACLEMYSTERIES, STUDY
+#0
+$

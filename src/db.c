@@ -1571,6 +1571,55 @@ int count_hash_records(FILE *fl)
   return (count);
 }
 
+/* Oracle help ships with the source while each installation maintains its own
+ * help index. Include unindexed Oracle files without duplicating indexed ones. */
+static int oracle_extra_help(FILE *index, bool load)
+{
+  static const char *const files[] = {
+    "oracle.hlp", "oracle_battle.hlp", "oracle_life.hlp", "oracle_bones.hlp",
+    "oracle_flame.hlp", "oracle_heavens.hlp", "oracle_nature.hlp",
+    "oracle_stone.hlp", "oracle_waves.hlp", "oracle_mysteries.hlp",
+    "oracle_curses.hlp", "oracle_curse_haunted.hlp", "oracle_curse_lame.hlp",
+    "oracle_curse_wasting.hlp", "oracle_curse_restless.hlp",
+    "oracle_curse_marked.hlp", "oracle_curse_prophecy.hlp"
+  };
+  char entry[MAX_STRING_LENGTH], path[MAX_STRING_LENGTH + MAX_FILEPATH];
+  long position = ftell(index);
+  size_t i;
+  int total = 0;
+  FILE *file;
+
+  if (position < 0)
+    return 0;
+  for (i = 0; i < sizeof(files) / sizeof(files[0]); i++)
+  {
+    bool indexed = FALSE;
+    rewind(index);
+    while (fscanf(index, "%8191s", entry) == 1 && entry[0] != '$')
+      if (!strcmp(entry, files[i])) { indexed = TRUE; break; }
+    if (indexed)
+      continue;
+    snprintf(path, sizeof(path), "%s%s", HLP_PREFIX, files[i]);
+    if (!(file = fopen(path, "r")))
+      continue;
+    {
+      int count = count_alias_records(file);
+      if (count < 0)
+        log("SYSERR: Invalid help file '%s'; skipping", path);
+      else if (load)
+      {
+        rewind(file);
+        load_help(file, path);
+      }
+      else
+        total += count;
+    }
+    fclose(file);
+  }
+  fseek(index, position, SEEK_SET);
+  return total;
+}
+
 void index_boot(int mode)
 {
   const char *index_filename, *prefix = NULL; /* NULL or egcs 1.1 complains */
@@ -1670,6 +1719,9 @@ void index_boot(int mode)
     if (fscanf(db_index, "%s\n", buf1) != 1)
       break;
   }
+
+  if (mode == DB_BOOT_HLP)
+    rec_count += oracle_extra_help(db_index, FALSE);
 
   /* Exit if 0 records, unless this is shops, quests, triggers, or help */
   if (!rec_count)
@@ -1786,6 +1838,8 @@ void index_boot(int mode)
     if (fscanf(db_index, "%s\n", buf1) != 1)
       break;
   }
+  if (mode == DB_BOOT_HLP)
+    oracle_extra_help(db_index, TRUE);
   fclose(db_index);
 
   /* Sort the help index for file-based help entries */

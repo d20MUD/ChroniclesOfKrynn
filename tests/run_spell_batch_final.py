@@ -19,10 +19,10 @@ with tempfile.TemporaryDirectory(prefix='spell-final-') as directory:
         'conf.h','sysdep.h','structs.h','utils.h','comm.h','spells.h','fight.h','handler.h',
         'assign_wpn_armor.h','evolutions.h','perks.h','epic_feats.h','religion.h',
         'bloodlines.h','spell_batch_final.h','epic_destiny_effects.h'])+'\n'+ '\n'.join(blocks)+
-        '\nint test_native_dr(struct char_data *ch,struct char_data *victim,struct obj_data *weapon,int damage,int type){return apply_damage_reduction_epic(ch,victim,weapon,damage,false,type,NULL); }\n')
+        '\nint test_native_dr(struct char_data *ch,struct char_data *victim,struct obj_data *weapon,int damage,int type){return apply_damage_reduction_epic(ch,victim,weapon,damage,false,type,NULL,true); }\n')
     subprocess.run(['cc' ,'-std=gnu99','-g','-fsanitize=address,undefined','-fno-omit-frame-pointer',
         '-fno-pie','-no-pie','-I'+str(root/'src'),str(root/'tests/spell_batch_final.c'),
-        str(root/'src/spell_batch_final.c'),str(native),'-o',str(binary)],check=True)
+        str(root/'src/spell_batch_final.c'),str(root/'src/oracle.c'),str(native),'-o',str(binary)],check=True)
     subprocess.run([str(binary)],check=True)
 classes=(root/'src/class.c').read_text()
 expected={

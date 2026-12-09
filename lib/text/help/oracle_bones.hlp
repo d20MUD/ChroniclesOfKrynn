@@ -1,0 +1,55 @@
+ORACLEBONES ORACLE-BONES BONES-MYSTERY
+
+Bones oracles select revelations in study. Their active powers are:
+
+oraclebones armor
+  Use a standard action to surround yourself with bone for five rounds. It
+  provides +2 armor, increasing to +4 at oracle level 11, and stacks with
+  worn and magical armor. Using it again refreshes the duration.
+
+oraclebones servitude <undead>
+  Attempt to command one eligible undead creature for three rounds. It must
+  be an unowned, unequipped undead NPC no higher than your oracle level.
+  It receives a Will save; a resisted attempt still uses the power. Protected
+  creatures, scripted creatures, pets and shopkeepers cannot be commanded.
+  A servant cannot receive items, money or orders, or be saved as a pet.
+
+oraclebones siphon <enemy>
+  Strike an eligible hostile target with 1d6 negative energy damage per two
+  oracle levels, at least 1d6 and at most 10d6. A Fortitude save halves it.
+
+oraclebones walk
+  At level 11, use a swift action once per day for two rounds of 20 percent
+  concealment. This does not grant passage through walls or rooms.
+
+oraclebones raise
+  At level 7, raise one temporary level-scaled undead servant for five rounds
+  per oracle level, once per day. It follows normal follower limits and cannot
+  be saved as a pet, receive items or money, or be given orders.
+
+Armor, Servitude and Siphon each have a separate daily pool of three plus your
+positive Charisma modifier. All Bones pools recover one game day after the
+first use in the current window and survive logout.
+
+Resist Life provides resistance bonuses to saves against death, disease and
+negative energy. Near Death provides negative energy resistance 5 at level 7,
+increasing to 10 at level 15. There are no stabilization checks in the current
+combat system to receive its planned stabilization bonus.
+
+At level 20 the final revelation provides negative energy resistance 10 and
++4 resistance on saves against death effects. Once per day it can save you
+from a lethal damage hit, leaving you at one hit point.
+
+
+Minimum oracle levels for revelations:
+  Bone Armor (1); Undead Servitude (1); Soul Siphon (1); Resist Life (3); Near
+  Death (7); Spirit Walk (11); Raise the Dead (7).
+
+Mystery bonus spells by circle (gained at levels 3, 5, ... 19):
+  1. negative energy ray; 2. cause moderate wound; 3. animate dead; 4. cause
+  critical wound; 5. strengthen bones; 6. harm; 7. sense life; 8. greater
+  animation; 9. energy drain.
+
+See also: ORACLEMYSTERIES, ORACLECURSES, STUDY, ORACLEBATTLE, ORACLELIFE
+#0
+$

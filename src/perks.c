@@ -19625,7 +19625,7 @@ bool valid_preferred_class(int kind, int class_id)
     return class_id == CLASS_WIZARD || class_id == CLASS_SORCERER ||
            class_id == CLASS_BARD || class_id == CLASS_SUMMONER;
   case PREFERRED_DIVINE:
-    return class_id == CLASS_CLERIC || class_id == CLASS_DRUID || class_id == CLASS_INQUISITOR;
+    return class_id == CLASS_CLERIC || class_id == CLASS_DRUID || class_id == CLASS_INQUISITOR || class_id == CLASS_ORACLE;
   case PREFERRED_MARTIAL:
     return class_id == CLASS_WARRIOR || class_id == CLASS_BERSERKER ||
            class_id == CLASS_PALADIN || class_id == CLASS_BLACKGUARD ||
@@ -23792,6 +23792,7 @@ bool is_divine_spellcasting_class(int class_num)
 {
   switch (class_num)
   {
+  case CLASS_ORACLE:
   case CLASS_CLERIC:
   case CLASS_DRUID:
   case CLASS_RANGER:

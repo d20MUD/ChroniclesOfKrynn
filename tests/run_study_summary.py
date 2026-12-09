@@ -27,6 +27,7 @@ struct evolution_info evolution_list[NUM_EVOLUTIONS];
 struct char_data *mob_proto;
 const char *const school_names[NUM_SCHOOLS+1] = {"None", "Abjuration"};
 const char *ability_names[MAX_ABILITIES+1];
+const char *weapon_family[NUM_WEAPON_FAMILIES+1];
 const char *languages[NUM_LANGUAGES];
 const char *alchemical_discovery_names[NUM_ALC_DISCOVERIES];
 const char *paladin_mercies[NUM_PALADIN_MERCIES];
@@ -71,6 +72,7 @@ int main(void) {
   pending.feats[FEAT_GREAT_INTELLIGENCE]=1;feat_list[FEAT_GREAT_INTELLIGENCE].name="great intelligence";
   pending.skills[START_GENERAL_ABILITIES]=2;ability_names[START_GENERAL_ABILITIES]="Acrobatics";
   pending.spells_learned[SPELL_MAGIC_MISSILE]=1;spell_info[SPELL_MAGIC_MISSILE].name="magic missile";
+  pending.oracle_spells_learned[SPELL_BLESS]=1;spell_info[SPELL_BLESS].name="bless";
   pending.languages[1]=1;languages[1]="Elven";
   pending.epic_choices.discipline=6;
   pending.eidolon_evolutions[1]=1;evolution_list[1].name="Claws";
@@ -81,6 +83,7 @@ int main(void) {
   assert(strstr(output,"Intelligence: 10 -> 11"));
   assert(strstr(output,"Acrobatics: 0 -> 2"));
   assert(strstr(output,"Learn: magic missile"));
+  assert(strstr(output,"Learn (Oracle): bless"));
   assert(strstr(output,"Language: Elven"));
   assert(strstr(output,"Epic discipline: Telepathy"));
   assert(strstr(output,"Eidolon Claws: 0 -> 1"));

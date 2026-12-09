@@ -11339,116 +11339,77 @@ void set_supply_order_materials(struct char_data *ch, char *arg, char *arg2)
   }
 }
 
+/* A supply recipe must produce an actual craftable item. Some recipe IDs
+ * are reserved or retired and have no variants, so never roll until one
+ * happens to appear. */
+static bool supply_recipe_eligible(int recipe)
+{
+  int variant;
+  if (recipe <= CRAFT_RECIPE_NONE || recipe >= NUM_CRAFTING_RECIPES ||
+      (crafting_recipes[recipe].object_type != ITEM_WEAPON &&
+       crafting_recipes[recipe].object_type != ITEM_ARMOR &&
+       crafting_recipes[recipe].object_type != ITEM_WORN) ||
+      (crafting_recipes[recipe].object_type == ITEM_WEAPON &&
+       is_legacy_composite_bow(crafting_recipes[recipe].practical_type)))
+    return FALSE;
+  for (variant = 0; variant < NUM_CRAFT_VARIANTS; variant++)
+    if (crafting_recipes[recipe].variant_skill[variant] != 0)
+      return TRUE;
+  return FALSE;
+}
+
 int select_random_craft_recipe(void)
 {
-  int type = 0;
-  int choice = 0;
-  int attempts = 0;
+  int candidates[NUM_CRAFTING_RECIPES], count = 0, recipe;
+  int type = craft_recipe_by_type(dice(CRAFT_TYPE_NONE + 1, NUM_CRAFT_TYPES - 2));
 
-  // -2 insteadf of -1 for now, as we're not including instruments yet
-  type = craft_recipe_by_type(dice(CRAFT_TYPE_NONE + 1, NUM_CRAFT_TYPES - 2));
-
-  choice = dice(1, NUM_CRAFTING_RECIPES - 1);
-
-  while ((type != crafting_recipes[choice].object_type ||
-          crafting_recipes[choice].object_type == ITEM_INSTRUMENT ||
-          (crafting_recipes[choice].object_type == ITEM_WEAPON &&
-           is_legacy_composite_bow(crafting_recipes[choice].practical_type))) &&
-         attempts < 100)
-  {
-    choice = dice(1, NUM_CRAFTING_RECIPES - 1);
-    attempts++;
-  }
-
-  /* Return -1 if we couldn't find a non-instrument recipe */
-  if (crafting_recipes[choice].object_type == ITEM_INSTRUMENT ||
-      (crafting_recipes[choice].object_type == ITEM_WEAPON &&
-       is_legacy_composite_bow(crafting_recipes[choice].practical_type)))
-    return CRAFT_RECIPE_NONE;
-
-  return choice;
+  for (recipe = CRAFT_RECIPE_NONE + 1; recipe < NUM_CRAFTING_RECIPES; recipe++)
+    if (crafting_recipes[recipe].object_type == type && supply_recipe_eligible(recipe))
+      candidates[count++] = recipe;
+  /* A category may be empty in a campaign or after retiring recipes. */
+  if (!count)
+    for (recipe = CRAFT_RECIPE_NONE + 1; recipe < NUM_CRAFTING_RECIPES; recipe++)
+      if (supply_recipe_eligible(recipe)) candidates[count++] = recipe;
+  return count ? candidates[dice(1, count) - 1] : CRAFT_RECIPE_NONE;
 }
 
 int select_random_craft_variant(int recipe)
 {
-  if (recipe <= CRAFT_RECIPE_NONE || recipe >= NUM_CRAFTING_RECIPES)
-  {
-    return -1;
-  }
-
-  // we're not ready for instruments yet
-  if (crafting_recipes[recipe].object_type == ITEM_INSTRUMENT)
-  {
-    return -1;
-  }
-
-  int variant = 0;
-
-  variant = dice(1, NUM_CRAFT_VARIANTS) - 1;
-
-  while (crafting_recipes[recipe].variant_skill[variant] == 0)
-  {
-    variant = dice(1, NUM_CRAFT_VARIANTS) - 1;
-  }
-
-  return variant;
+  int variants[NUM_CRAFT_VARIANTS], count = 0, variant;
+  if (!supply_recipe_eligible(recipe)) return -1;
+  for (variant = 0; variant < NUM_CRAFT_VARIANTS; variant++)
+    if (crafting_recipes[recipe].variant_skill[variant] != 0)
+      variants[count++] = variant;
+  return count ? variants[dice(1, count) - 1] : -1;
 }
 
-// Stable versions for supply order contracts - use seed for consistent results
+/* Stable choices for supply contracts, including negative seeds. */
 int select_stable_craft_recipe(int seed)
 {
-  int type = 0;
-  int choice = 0;
-
-  // Use seed to select type consistently
-  type = craft_recipe_by_type((seed % (NUM_CRAFT_TYPES - 2)) + 1);
-
-  // Use seed to select recipe within that type
-  choice = (seed % (NUM_CRAFTING_RECIPES - 1)) + 1;
-
-  int attempts = 0;
-  while ((type != crafting_recipes[choice].object_type ||
-          (crafting_recipes[choice].object_type == ITEM_WEAPON &&
-           is_legacy_composite_bow(crafting_recipes[choice].practical_type))) &&
-         attempts < 100)
+  unsigned int value = (unsigned int)seed;
+  int type = craft_recipe_by_type((value % (NUM_CRAFT_TYPES - 2)) + 1);
+  int choice = (value % (NUM_CRAFTING_RECIPES - 1)) + 1;
+  int attempts;
+  for (attempts = 0; attempts < 100; attempts++)
   {
-    choice = ((choice + seed + attempts) % (NUM_CRAFTING_RECIPES - 1)) + 1;
-    attempts++;
+    if (crafting_recipes[choice].object_type == type && supply_recipe_eligible(choice))
+      return choice;
+    choice = ((unsigned long long)choice + value + attempts) % (NUM_CRAFTING_RECIPES - 1) + 1;
   }
-
-  if (crafting_recipes[choice].object_type == ITEM_WEAPON &&
-      is_legacy_composite_bow(crafting_recipes[choice].practical_type))
-    return 0;
-  return choice;
+  return CRAFT_RECIPE_NONE;
 }
 
 int select_stable_craft_variant(int recipe, int seed)
 {
-  if (recipe <= CRAFT_RECIPE_NONE || recipe >= NUM_CRAFTING_RECIPES)
+  int variant, attempts;
+  if (!supply_recipe_eligible(recipe)) return -1;
+  variant = (unsigned int)seed % NUM_CRAFT_VARIANTS;
+  for (attempts = 0; attempts < NUM_CRAFT_VARIANTS; attempts++)
   {
-    return -1;
-  }
-
-  // we're not ready for instruments yet
-  if (crafting_recipes[recipe].object_type == ITEM_INSTRUMENT)
-  {
-    return -1;
-  }
-
-  int variant = seed % NUM_CRAFT_VARIANTS;
-  int attempts = 0;
-
-  while (crafting_recipes[recipe].variant_skill[variant] == 0 && attempts < NUM_CRAFT_VARIANTS)
-  {
+    if (crafting_recipes[recipe].variant_skill[variant] != 0) return variant;
     variant = (variant + 1) % NUM_CRAFT_VARIANTS;
-    attempts++;
   }
-
-  // If no valid variant found, return -1
-  if (attempts >= NUM_CRAFT_VARIANTS)
-    return -1;
-
-  return variant;
+  return -1;
 }
 
 int generate_contract_quantity(int contract_type)
@@ -11608,8 +11569,7 @@ void request_new_supply_order(struct char_data *ch)
 
   if ((recipe = select_random_craft_recipe()) <= CRAFT_RECIPE_NONE)
   {
-    send_to_char(ch, "There seems to be an issue with your supply order. Please type supplyorder "
-                     "reset to start over. This is error 1.\r\n");
+    send_to_char(ch, "No supply orders are available right now. Please contact staff.\r\n");
     return;
   }
 
@@ -12426,8 +12386,7 @@ void refresh_supply_slots(struct char_data *ch)
       {
         bool already_used = FALSE;
         int j;
-        if (crafting_recipes[recipe_id].object_type == ITEM_WEAPON &&
-            is_legacy_composite_bow(crafting_recipes[recipe_id].practical_type))
+        if (!supply_recipe_eligible(recipe_id))
           continue;
         for (j = 0; j < num_used; j++)
         {

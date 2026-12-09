@@ -1,0 +1,54 @@
+ORACLESTONE ORACLE-STONE STONE-MYSTERY
+
+Stone oracles select revelations in study. Their active powers are:
+
+oraclestone armor
+  Use a standard action to gain a +2 armor bonus for five rounds, increasing
+  to +4 at oracle level 11. Armor bonuses do not stack.
+
+oraclestone rock <enemy>
+  Throw a conjured rock for 1d6 bludgeoning damage per two oracle levels,
+  minimum 1d6 and maximum 10d6. A Reflex save halves the damage. No object
+  remains afterward.
+
+oraclestone iron
+  Use a standard action once per day to gain damage reduction 10/adamantine
+  for three rounds. The protection absorbs up to ten times your oracle level
+  in damage, minimum 60 and maximum 150. It competes with other damage
+  reduction rather than stacking with it. The protection ends on logout.
+
+oraclestone shards
+  At level 11, use a standard action once per day to strike eligible enemies
+  in the room for 1d6 piercing damage per oracle level, maximum 15d6. A
+  Reflex save halves the damage. Normal area and player combat rules apply.
+
+oraclestone final
+  At level 20, activate Iron Skin once per day using a separate use. You must
+  have chosen the Iron Skin revelation.
+
+Armor and Rock each have their own daily pool of three plus your positive
+Charisma modifier. All uses recover one game day after the first use in the
+current window and survive logout.
+
+Acid Skin provides acid resistance 5, increasing to 10 at level 7 and 20 at
+level 15. Stone Stability grants +2 to knockdown and forced movement defense,
+increasing to +4 at level 11. Crystal Sight grants +2 Perception in natural
+caves and wild underdark terrain without changing visibility.
+
+At level 20, the final revelation grants acid resistance 30 and +4 against
+knockdown and forced movement. These do not stack with Acid Skin or Stone
+Stability, or with stronger acid resistance.
+
+
+Minimum oracle levels for revelations:
+  Armor of Stone (1); Acid Skin (1); Stone Stability (1); Rock Throwing (3);
+  Crystal Sight (7); Iron Skin (7); Earth Shards (11).
+
+Mystery bonus spells by circle (gained at levels 3, 5, ... 19):
+  1. shield of faith; 2. shield of fortification; 3. magic vestment; 4.
+  communal protection from energy; 5. caustic blood; 6. mass cunning; 7. magic
+  resistance; 8. earthquake; 9. implode.
+
+See also: ORACLEMYSTERIES, ORACLECURSES, STUDY, ORACLENATURE, ORACLEHEAVENS
+#0
+$

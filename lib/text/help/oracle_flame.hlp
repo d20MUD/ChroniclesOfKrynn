@@ -1,0 +1,56 @@
+ORACLEFLAME ORACLE-FLAME FLAME-MYSTERY
+
+Flame oracles select revelations in study. Their active powers are:
+
+oracleflame breath
+  Breathe fire at eligible hostile creatures in the room. Damage is 1d6 per
+  two oracle levels, at least 1d6 and at most 10d6; a Reflex save halves it.
+
+oracleflame touch <enemy>
+  Make a melee touch attack that deals 1d6 fire damage plus half your oracle
+  level; a Reflex save halves it. A miss still uses the ability.
+
+oracleflame firestorm
+  At level 11, use a standard action once per day to strike eligible hostile
+  creatures in the room for 1d6 fire per oracle level, maximum 15d6; Reflex
+  halves. The firestorm leaves no lingering hazard.
+
+oracleflame wings
+  At level 7, use a swift action once per day to fly for five rounds. Ordinary
+  flight and no-fly restrictions apply.
+
+oracleflame burning
+  Toggle Burning Magic. An eligible Oracle fire spell that deals damage can
+  burn one target for 1d6 fire at the end of its next combat turn, or 2d6 at
+  level 11. A Reflex save negates the burn. Only the first eligible target hit
+  in room iteration order is chosen, at most once per six seconds; the burn
+  ends if the combat turn does not occur within 30 seconds.
+
+oracleflame empower
+  At level 20, arm or cancel a free Empower Spell for your next eligible
+  Oracle fire spell. It uses the normal spell slot and Empower safety checks,
+  once per day. The choice remains armed until an eligible spell is cast or
+  you cancel it. Flame Strike is eligible when known as an Oracle spell.
+
+Breath and Touch each have a separate daily pool of three plus your positive
+Charisma modifier. All Flame pools recover one game day after the first use in
+the current window and survive logout. Arming and the burning toggle last for
+the current session.
+
+Molten Skin grants fire resistance 5, 10 at level 7, or 20 at level 15.
+Cinder Dance reduces terrain movement cost and helps resist movement-impairing
+effects. The final revelation grants fire resistance 30; these resistances do
+not stack with each other.
+
+
+Minimum oracle levels for revelations:
+  Fire Breath (1); Molten Skin (1); Touch of Flame (1); Cinder Dance (3);
+  Firestorm (11); Wings of Fire (7); Burning Magic (3).
+
+Mystery bonus spells by circle (gained at levels 3, 5, ... 19):
+  1. sun metal; 2. resist energy; 3. searing light; 4. daylight; 5. flame
+  strike; 6. planar soul; 7. blade barrier; 8. destruction; 9. sunburst.
+
+See also: ORACLEMYSTERIES, ORACLECURSES, STUDY, ORACLEBATTLE, ORACLELIFE, ORACLEBONES
+#0
+$

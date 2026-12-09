@@ -1032,10 +1032,74 @@ bool parse_room_size(const char *text, int *size);
   (GET_PSIONIC_LEVEL(ch) > 0 || (IS_NPC(ch) && GET_CLASS(ch) == CLASS_PSIONICIST))
 #define PSIONIC_LEVEL(ch)                                                                          \
   (MIN(IS_NPC(ch) ? GET_LEVEL(ch) : CLASS_LEVEL(ch, CLASS_PSIONICIST), LVL_IMMORT - 1))
+/* Oracle curse choice is inert without Oracle levels. */
+#define ORACLE_HAS_CURSE(ch, curse_id) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && CLASS_LEVEL((ch), CLASS_ORACLE) > 0 && \
+   (ch)->player_specials->saved.oracle_curse == (curse_id))
+#define ORACLE_HAS_BATTLE_REVELATION(ch, id) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   oracle_has_battle_revelation((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, \
+     ORACLE_MAX_REVELATIONS, (id)))
+#define ORACLE_HAS_LIFE_REVELATION(ch, id) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   oracle_has_life_revelation((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, \
+     ORACLE_MAX_REVELATIONS, (id)))
+#define ORACLE_HAS_BONES_REVELATION(ch, id) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   oracle_has_bones_revelation((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, \
+     ORACLE_MAX_REVELATIONS, (id)))
+#define ORACLE_HAS_FLAME_REVELATION(ch, id) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   oracle_has_flame_revelation((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, \
+     ORACLE_MAX_REVELATIONS, (id)))
+#define ORACLE_HAS_WAVES_REVELATION(ch, id) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   oracle_has_waves_revelation((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, \
+     ORACLE_MAX_REVELATIONS, (id)))
+#define ORACLE_WAVES_FLUID_BONUS(ch) \
+  (((ch) && !IS_NPC(ch) && (ch)->player_specials) ? \
+   oracle_waves_fluid_bonus((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, ORACLE_MAX_REVELATIONS) : 0)
+#define ORACLE_WAVES_FINAL(ch) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   (ch)->player_specials->saved.oracle_mystery == ORACLE_WAVES && CLASS_LEVEL((ch), CLASS_ORACLE) >= 20)
+#define ORACLE_HAS_STONE_REVELATION(ch, id) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   oracle_has_stone_revelation((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, \
+     ORACLE_MAX_REVELATIONS, (id)))
+#define ORACLE_STONE_STABILITY_BONUS(ch) \
+  (((ch) && !IS_NPC(ch) && (ch)->player_specials) ? \
+   oracle_stone_stability((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, ORACLE_MAX_REVELATIONS) : 0)
+#define ORACLE_STONE_FINAL(ch) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   (ch)->player_specials->saved.oracle_mystery == ORACLE_STONE && CLASS_LEVEL((ch), CLASS_ORACLE) >= 20)
+#define ORACLE_HAS_NATURE_REVELATION(ch, id) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   oracle_has_nature_revelation((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, \
+     ORACLE_MAX_REVELATIONS, (id)))
+#define ORACLE_NATURE_FINAL(ch) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   (ch)->player_specials->saved.oracle_mystery == ORACLE_NATURE && CLASS_LEVEL((ch), CLASS_ORACLE) >= 20)
+#define ORACLE_HAS_HEAVENS_REVELATION(ch, id) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   oracle_has_heavens_revelation((ch)->player_specials->saved.oracle_mystery, \
+     CLASS_LEVEL((ch), CLASS_ORACLE), (ch)->player_specials->saved.oracle_revelations, \
+     ORACLE_MAX_REVELATIONS, (id)))
+#define ORACLE_HEAVENS_FINAL(ch) \
+  ((ch) && !IS_NPC(ch) && (ch)->player_specials && \
+   (ch)->player_specials->saved.oracle_mystery == ORACLE_HEAVENS && CLASS_LEVEL((ch), CLASS_ORACLE) >= 20)
 #define IS_SPELLCASTER_CLASS(c)                                                                    \
   (c == CLASS_WIZARD || c == CLASS_CLERIC || c == CLASS_SORCERER || c == CLASS_DRUID ||            \
    c == CLASS_WARLOCK || c == CLASS_PALADIN || c == CLASS_ALCHEMIST || c == CLASS_RANGER ||        \
-   c == CLASS_BARD || c == CLASS_INQUISITOR || c == CLASS_SUMMONER)
+   c == CLASS_BARD || c == CLASS_INQUISITOR || c == CLASS_SUMMONER || c == CLASS_ORACLE)
 
 /* Password of PC. */
 #define GET_PASSWD(ch) ((ch)->player.passwd)
@@ -1705,7 +1769,7 @@ void reconcile_alter_self(struct char_data *ch);
   ((ch) && !IS_NPC(ch) && \
    (CLASS_LEVEL((ch), CLASS_WIZARD) > 0 || CLASS_LEVEL((ch), CLASS_SORCERER) > 0 || \
     CLASS_LEVEL((ch), CLASS_WARLOCK) > 0) && HAS_FEAT(ch, FEAT_SUMMON_FAMILIAR))
-#define CAN_STUDY_COMPANION(ch) (HAS_FEAT(ch, FEAT_ANIMAL_COMPANION) ? 1 : 0)
+#define CAN_STUDY_COMPANION(ch) (HAS_FEAT(ch, FEAT_ANIMAL_COMPANION) || ORACLE_HAS_NATURE_REVELATION(ch, ORACLE_NATURE_COMPANION))
 #define CAN_STUDY_FAVORED_ENEMY(ch) (HAS_FEAT(ch, FEAT_FAVORED_ENEMY_AVAILABLE) ? 1 : 0)
 /* study - setting preferred caster class, for prestige classes such as arcane archer */
 #define CAN_SET_P_CASTER(ch) (1)
@@ -2344,7 +2408,7 @@ char *object_short_description(const struct obj_data *obj);
    IS_SORCERER(ch) || IS_PALADIN(ch) || IS_RANGER(ch) || IS_BARD(ch) || IS_ALCHEMIST(ch) ||        \
    IS_ARCANE_ARCHER(ch) || IS_MYSTICTHEURGE(ch) || IS_ARCANE_SHADOW(ch) || IS_SACRED_FIST(ch) ||   \
    IS_SHIFTER(ch) || IS_ELDRITCH_KNIGHT(ch) || IS_BLACKGUARD(ch) || IS_INQUISITOR(ch) ||           \
-   IS_SUMMONER(ch) || IS_NECROMANCER(ch) || IS_KNIGHT_OF_SOLAMNIA(ch) ||                           \
+   IS_SUMMONER(ch) || CLASS_LEVEL(ch, CLASS_ORACLE) || IS_NECROMANCER(ch) || IS_KNIGHT_OF_SOLAMNIA(ch) ||                           \
    IS_KNIGHT_OF_THE_THORN(ch) || IS_KNIGHT_OF_THE_SKULL(ch) || IS_DRAGON_DISCIPLE(ch))
 
 #define IS_FIGHTER(ch)                                                                             \

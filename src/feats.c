@@ -6784,6 +6784,13 @@ void assign_feats(void)
         "Level 21+, Psionicist 20, permanent INT 23 and trained Spellcraft 20. Choose one native discipline in Study. Ordinary manifested powers of that discipline gain +1 save DC per rank, maximum two ranks; rank two requires total level 27 and retains the same discipline. Passive. No weapon, epic power, item, resistance-check or no-save benefit. Adds once to existing DC bonuses. Each rank costs one general or eligible class epic feat point.");
   epicfeat(FEAT_EPIC_DISCIPLINE_FOCUS);
 
+  /* Oracle markers remain unavailable until their choice mechanics are wired. */
+  feato(FEAT_ORACLE_MYSTERY, "oracle mystery", FALSE, FALSE, FALSE, FEAT_TYPE_CLASS_ABILITY,
+        "Oracle mystery", "Select an Oracle mystery.");
+  feato(FEAT_ORACLE_CURSE, "oracle curse", FALSE, FALSE, FALSE, FEAT_TYPE_CLASS_ABILITY,
+        "Oracle curse", "Select an Oracle curse.");
+  feato(FEAT_ORACLE_REVELATION, "oracle revelation", FALSE, FALSE, TRUE, FEAT_TYPE_CLASS_ABILITY,
+        "Oracle revelation", "Select an Oracle revelation.");
   feato(FEAT_LAST_FEAT, "do not take me", FALSE, FALSE, FALSE, FEAT_TYPE_NONE, "placeholder feat",
         "placeholder feat");
 

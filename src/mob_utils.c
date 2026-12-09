@@ -129,7 +129,7 @@ void restore_companion_kind(struct char_data *pet, int kind)
 
 bool is_persistent_pet(struct char_data *pet)
 {
-  return pet && IS_PET(pet) && !IS_NPC(pet->master) &&
+  return pet && !pet->char_specials.oracle_bones_owner && IS_PET(pet) && !IS_NPC(pet->master) &&
          !char_has_mud_event(pet, ePURGEMOB) &&
          (pet->mob_specials.purchased_pet || companion_training_kind(pet) > 0);
 }

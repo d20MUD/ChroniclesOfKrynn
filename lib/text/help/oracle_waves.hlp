@@ -1,0 +1,48 @@
+ORACLEWAVES ORACLE-WAVES WAVES-MYSTERY
+
+Waves oracles select revelations in study. Their active powers are:
+
+oraclewaves surge <enemy>
+  Use a standard action to strike one eligible enemy with 1d6 bludgeoning
+  damage per two oracle levels, minimum 1d6 and maximum 10d6. A Reflex save
+  halves the damage. At level 7, a failed save also gives the target -2 to
+  attacks for one round. Further surges refresh the penalty without stacking.
+
+oraclewaves touch <enemy>
+  Use a standard action to make a melee touch attack for 1d6 plus half your
+  oracle level cold damage. A Fortitude save halves the damage.
+
+oraclewaves breath [group member]
+  Use a standard action to grant yourself or a group member in the room water
+  breathing for five rounds. The usual dispel and underwater rules apply.
+
+oraclewaves waveborne
+  At level 7, use a swift action once per day to walk on water for five rounds.
+  Normal movement, mounts, vessels and area restrictions still apply.
+
+Surge, Touch and Breath each have their own daily pool of three plus your
+positive Charisma modifier. Uses recover one game day after their first use in
+the current window and survive logout.
+
+Fluid Nature grants +2 to swim and escape checks and grapple defense, rising
+to +4 at oracle level 11. Icy Skin grants cold resistance 5, increasing to 10
+at level 7 and 20 at level 15. Freezing Spells adds one quarter of your oracle
+level to a damaging, single-target Oracle cold spell once per combat round;
+area hits, damage over time and reflected damage do not trigger it.
+
+At level 20, the final revelation grants cold resistance 30 and water
+breathing. Cold resistance does not stack with Icy Skin or stronger resistance.
+
+
+Minimum oracle levels for revelations:
+  Fluid Nature (1); Tidal Surge (1); Icy Skin (1); Freezing Spells (3); Wintry
+  Touch (1); Water Breathing (3); Waveborne (7).
+
+Mystery bonus spells by circle (gained at levels 3, 5, ... 19):
+  1. endure elements; 2. create water; 3. communal resist energy; 4. air walk;
+  5. water breathe; 6. levitate; 7. call lightning; 8. anti magic field; 9.
+  storm of vengeance.
+
+See also: ORACLEMYSTERIES, ORACLECURSES, STUDY, ORACLESTONE, ORACLENATURE
+#0
+$

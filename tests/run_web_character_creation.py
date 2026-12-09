@@ -24,7 +24,8 @@ code=r'''
 #define NUM_EXTENDED_RACES 5
 #define RACE_LICH 3
 #define RACE_VAMPIRE 4
-#define NUM_CLASSES 5
+#define NUM_CLASSES 39
+#define CLASS_ORACLE 38
 #define NUM_ALIGNMENTS 3
 #define STATE(d) ((d)->state)
 #define GET_PREMADE_BUILD_CLASS(ch) ((ch)->premade)
@@ -44,9 +45,9 @@ struct descriptor_data { int state;void *account;char **str;char *backstr;size_t
 static struct { bool is_pc,locked,unlocked;const char *name,*type,*descrip; } race_list[5]={
  {true,false,false,"human","Human","Versatile"},{true,true,false,"irda","Irda","Ancient magic"},{false,false,false,"dragon","Dragon","Not playable"},{true,false,true,"lich","Lich","Undead"},{true,false,true,"vampire","Vampire","Undead"}};
 static int race_sort_info[]={0,1,2,3,4};
-static struct { bool in_game,prestige_class,locked,unlocked,valid;const char *name; } class_list[5]={
- {true,false,false,false,true,"Warrior"},{true,true,false,false,true,"Assassin"},{true,false,true,false,true,"Wizard"},{false,false,false,false,true,"Unavailable"},{true,false,false,false,false,"Restricted"}};
-static const char *class_short_descriptions[]={"Martial training","Prestige","Magic","Hidden","Restricted"};
+static struct { bool in_game,prestige_class,locked,unlocked,valid;const char *name; } class_list[NUM_CLASSES]={
+ {true,false,false,false,true,"Warrior"},{true,true,false,false,true,"Assassin"},{true,false,true,false,true,"Wizard"},{false,false,false,false,true,"Unavailable"},{true,false,false,false,false,"Restricted"},[CLASS_ORACLE]={true,false,false,false,true,"oracle"}};
+static const char *class_short_descriptions[NUM_CLASSES]={"Martial training","Prestige","Magic","Hidden","Restricted",[CLASS_ORACLE]="Divine mystery"};
 static const char *alignment_names[]={"Good","Neutral","Evil"};
 static bool is_locked_race(int i){return race_list[i].locked;}
 static bool has_unlocked_race(struct char_data *ch,int i){return race_list[i].unlocked;}
@@ -149,8 +150,9 @@ int main(void){
  struct json_object *event=snapshot(&d,CON_QRACE),*choices=field(event,"choices");
  assert(json_object_array_length(choices)==1);assert(!strcmp(json_object_get_string(field(json_object_array_get_idx(choices,0),"value")),"human"));json_object_put(event);
  race_list[1].unlocked=true;event=snapshot(&d,CON_QRACE);assert(json_object_array_length(field(event,"choices"))==2);json_object_put(event);
- event=snapshot(&d,CON_QCLASS);assert(json_object_array_length(field(event,"choices"))==1);json_object_put(event);
- class_list[2].unlocked=true;event=snapshot(&d,CON_QCLASS);assert(json_object_array_length(field(event,"choices"))==2);json_object_put(event);
+ event=snapshot(&d,CON_QCLASS);choices=field(event,"choices");assert(json_object_array_length(choices)==2);
+ assert(!strcmp(json_object_get_string(field(json_object_array_get_idx(choices,1),"value")),"oracle"));json_object_put(event);
+ class_list[2].unlocked=true;event=snapshot(&d,CON_QCLASS);assert(json_object_array_length(field(event,"choices"))==3);json_object_put(event);
  event=snapshot(&d,CON_CHAR_RP_DECIDE);choices=field(event,"choices");
  assert(!strcmp(json_object_get_string(field(event,"step")),"roleplay"));
  assert(json_object_array_length(choices)==3);

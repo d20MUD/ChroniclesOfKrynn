@@ -453,6 +453,8 @@ void collection_add(struct char_data *ch, int ch_class, int spellnum, int metama
      * Adds spell to spontaneous caster's permanent knowledge.
      * Returns: TRUE if added successfully, FALSE if can't learn more
      */
+int oracle_mystery_bonus_spell(int mystery, int circle);
+bool has_oracle_mystery_spell(struct char_data *ch, int spellnum);
 bool known_spells_add(struct char_data *ch, int ch_class, int spellnum, bool loading);
 
 /* LOAD FUNCTIONS - For restoring spell data from player files */
@@ -1084,6 +1086,7 @@ ACMD_DECL(do_consign_to_oblivion);
 #define SCMD_POWERS 9   /* Psionicist: powers (not spell prep) */
 #define SCMD_CONDEMN 10 /* Blackguard: condemn 'spell name' */
 #define SCMD_COMPEL 11  /* Inquisitor: compel (no spell needed) */
+#define SCMD_ORACLE_RECOVER 13 /* Oracle: contemplate (oraclerecover alias) */
 #define SCMD_CONJURE 12 /* Summoner: conjure (no spell needed) */
 
 /* REMOVAL COMMAND SUBCOMMANDS

@@ -540,6 +540,7 @@ enum zone_terrain_type {
 #define CLASS_ARTIFICER 35
 #define CLASS_DRAGON_DISCIPLE 36
 #define CLASS_DRAGONDISCIPLE CLASS_DRAGON_DISCIPLE
+#define CLASS_ORACLE 38
 #define CLASS_LOREMASTER 37
 #define CLASS_PLACEHOLDER_2 CLASS_LOREMASTER
 //#define CLASS_PSYCHIC_WARRIOR   17
@@ -550,7 +551,7 @@ enum zone_terrain_type {
 /* !!!---- CRITICAL ----!!! make sure to add class names to constants.c's
    class_names[] - we are dependent on that for loading the feat-list */
 /** Total number of available PC Classes */
-#define NUM_CLASSES 38
+#define NUM_CLASSES 39
 
 #define MAX_LOREMASTER_LEVELS 10
 #define LOREMASTER_SECRET_UNDEFINED 0
@@ -569,7 +570,7 @@ enum zone_terrain_type {
 // related to pc (classes, etc)
 /* note that max_classes was established to reign in some of the
    pfile arrays associated with classes */
-#define MAX_CLASSES 38 // total number of maximum pc classes
+#define MAX_CLASSES 39 // total number of maximum pc classes
 #define NUM_CASTERS 9  // direct reference to pray array
 /*  x wizard 1
  *  x sorcerer 2
@@ -3260,9 +3261,13 @@ enum zone_terrain_type {
 #define FEAT_EPIC_ANATOMICAL_SAVANT 1373
 /* 1374 was a persisted sentinel. */
 #define FEAT_EPIC_DISCIPLINE_FOCUS 1375
-#define FEAT_LAST_FEAT 1376
+/* 1376 was a persisted sentinel; do not reuse it. */
+#define FEAT_ORACLE_MYSTERY 1377
+#define FEAT_ORACLE_CURSE 1378
+#define FEAT_ORACLE_REVELATION 1379
+#define FEAT_LAST_FEAT 1380
 /** FEAT_LAST_FEAT + 1 ***/
-#define NUM_FEATS 1377
+#define NUM_FEATS 1381
 /** absolute cap **/
 #define MAX_FEATS 1500
 /*****/
@@ -7032,6 +7037,27 @@ struct class_improvement_state
 struct char_special_data
 {
   /* combat related */
+  time_t oracle_battlecry_until, oracle_resiliency_until;
+  int oracle_battlecry_bonus, oracle_resiliency_hp;
+  bool oracle_combat_heal_cast;
+  bool oracle_life_channel, oracle_life_cure;
+  long oracle_life_link_target;
+  int oracle_life_link_rounds, oracle_spirit_hp;
+  time_t oracle_spirit_until;
+  time_t oracle_bone_armor_until, oracle_spirit_walk_until;
+  long oracle_bones_owner; /* Session ID of owner of a temporary undead servant. */
+  time_t oracle_bones_servant_until;
+  bool oracle_bones_summoned;
+  bool oracle_flame_empower_armed, oracle_flame_empower_cast, oracle_flame_burning_disabled;
+  time_t oracle_flame_burning_ready;
+  time_t oracle_heavens_coat_until, oracle_heavens_insight_until, oracle_heavens_ward_until;
+  time_t oracle_waves_freezing_ready, oracle_waves_surge_until;
+  bool oracle_waves_freezing_pending;
+  long oracle_waves_freezing_target;
+  time_t oracle_stone_armor_until, oracle_stone_iron_until;
+  int oracle_stone_iron_remaining;
+  time_t oracle_nature_ward_until;
+  int oracle_nature_ward_bonus;
   struct class_improvement_state class_improvements;
   int initiative;             /* What is this char's initiative score? */
   struct char_data *fighting; /**< Target of fight; else NULL */
@@ -7481,6 +7507,27 @@ struct player_special_data_saved
 
   char *account_name; // The account stored with this character.
 
+  int oracle_mystery; /* Stable Oracle mystery ID, zero if unset. */
+  int oracle_curse;   /* Stable Oracle curse ID, zero if unset. */
+  time_t oracle_curse_ready; /* Persisted active curse cooldown. */
+  int oracle_revelations[6]; /* Stable IDs within the selected mystery. */
+  int oracle_weapon_family; /* Weapon family + 1, zero means unselected. */
+  time_t oracle_battle_day;
+  int oracle_battle_uses[4]; /* battlecry, resiliency, combat healer, final */
+  time_t oracle_life_day;
+  int oracle_life_uses[5]; /* channel, link, affliction, hands, final */
+  time_t oracle_bones_day;
+  int oracle_bones_uses[6]; /* armor, servitude, siphon, walk, raise, final */
+  time_t oracle_flame_day;
+  int oracle_flame_uses[5]; /* breath, touch, firestorm, wings, final */
+  time_t oracle_heavens_day;
+  int oracle_heavens_uses[6]; /* coat, void, lure, spray, insight, ward */
+  time_t oracle_waves_day;
+  int oracle_waves_uses[4]; /* surge, touch, breath, waveborne */
+  time_t oracle_stone_day;
+  int oracle_stone_uses[5]; /* armor, rock, iron, shards, final iron */
+  time_t oracle_nature_day;
+  int oracle_nature_uses[2]; /* leach, ward */
   int sorcerer_bloodline_subtype; // if the sorcerer bloodline has a subtype (ie. draconic)
   int new_arcana_circles[4];
   int loremaster_entry_classes[NUM_CLASSES];
@@ -7888,6 +7935,7 @@ struct player_special_data
   bool clan_delivery_checked;
   char clan_delivery_quote[4096]; /* Ephemeral confirmation, never a client amount. */
   char legendary_operation[33]; /* Durable economic lock; LgTx player-file tag. */
+  time_t oracle_prophecy_until; /* Transient opening-round penalty. */
   struct player_special_data_saved saved; /**< Information to be saved. */
 
   char *poofin;               /**< Description displayed to room on arrival of a god. */
@@ -8165,12 +8213,16 @@ struct level_data
   int favored_slot;
 
   int feat_type;
+  int oracle_mystery, oracle_curse;
+  int oracle_weapon_family;
+  int oracle_revelations[6];
   int tempFeat;
   int feat_weapons[NUM_FEATS];
   int feat_skills[NUM_FEATS];
   /*        int spells_known[NUM_SPELLS];*/
   int spell_slots[10];
   int spells_learned[MAX_SPELLS];
+  int oracle_spells_learned[MAX_SPELLS];
 
   /* setting stats */
   int str;

@@ -16,6 +16,7 @@
 #include "legendary_equipment.h"
 #include "legendary_transaction.h"
 #include "structs.h"
+#include "oracle.h"
 #include "utils.h"
 #include "religion.h"
 #include "epic_feats.h"
@@ -1261,6 +1262,19 @@ int compute_ability_full(struct char_data *ch, int abilityNum, bool recursive)
     value -= 2;
   }
 
+  if (!IS_NPC(ch) && ch->player_specials)
+    value += oracle_curse_skill_modifier(ch->player_specials->saved.oracle_curse,
+                                        CLASS_LEVEL(ch, CLASS_ORACLE),
+                                        abilityNum == ABILITY_STEALTH,
+                                        abilityNum == ABILITY_DIPLOMACY || abilityNum == ABILITY_BLUFF);
+
+  if (!IS_NPC(ch) && ch->player_specials && abilityNum == ABILITY_PERCEPTION)
+    value += oracle_curse_perception_modifier(ch->player_specials->saved.oracle_curse,
+                                             CLASS_LEVEL(ch, CLASS_ORACLE));
+
+  if (abilityNum == ABILITY_SURVIVAL && IN_ROOM(ch) != NOWHERE && OUTDOORS(ch) &&
+      ORACLE_HAS_HEAVENS_REVELATION(ch, ORACLE_HEAVENS_GUIDING_STAR))
+    value += CLASS_LEVEL(ch, CLASS_ORACLE) >= 11 ? 4 : 2;
   value += background_skill_bonus(ch, abilityNum);
 
   if (HAS_FEAT(ch, FEAT_BG_TRADER) && is_crafting_skill(abilityNum))
@@ -1496,6 +1510,9 @@ int compute_ability_full(struct char_data *ch, int abilityNum, bool recursive)
     return value;
 
   case ABILITY_PERCEPTION:
+    if (IN_ROOM(ch) != NOWHERE && ORACLE_HAS_STONE_REVELATION(ch, ORACLE_STONE_SIGHT) &&
+        (SECT(IN_ROOM(ch)) == SECT_CAVE || SECT(IN_ROOM(ch)) == SECT_UD_WILD))
+      value += 2;
     if (epic_summon_doctrine(ch,2)) value += epic_typed_increment(ch,APPLY_SKILL,ABILITY_PERCEPTION,BONUS_TYPE_COMPETENCE,4);
     value += GET_WIS_BONUS(ch);
     if (HAS_FEAT(ch, FEAT_KENDER_SKILL_MOD))
@@ -1710,6 +1727,9 @@ int compute_ability_full(struct char_data *ch, int abilityNum, bool recursive)
     value += GET_INT_BONUS(ch);
     return value;
   case ABILITY_RIDE:
+    if (ORACLE_HAS_NATURE_REVELATION(ch, ORACLE_NATURE_MOUNT) && RIDING(ch) &&
+        RIDING(ch) == get_animal_companion_mob(ch) && MOB_FLAGGED(RIDING(ch), MOB_MOUNTABLE))
+      value += 2;
     if (!HAS_FEAT(ch, FEAT_LEGENDARY_RIDER))
       value += compute_gear_armor_penalty(ch);
     if (!HAS_FEAT(ch, FEAT_GLORIOUS_RIDER))
@@ -1802,6 +1822,11 @@ int compute_ability_full(struct char_data *ch, int abilityNum, bool recursive)
     }
     return value;
   case ABILITY_HANDLE_ANIMAL:
+    if (ORACLE_HAS_NATURE_REVELATION(ch, ORACLE_NATURE_FRIEND))
+      value += CLASS_LEVEL(ch, CLASS_ORACLE) >= 11 ? 4 : 2;
+    if (ORACLE_HAS_NATURE_REVELATION(ch, ORACLE_NATURE_MOUNT) && RIDING(ch) &&
+        RIDING(ch) == get_animal_companion_mob(ch) && MOB_FLAGGED(RIDING(ch), MOB_MOUNTABLE))
+      value += 2;
     value += GET_CHA_BONUS(ch);
     if (HAS_FEAT(ch, FEAT_ANIMAL_AFFINITY))
     {

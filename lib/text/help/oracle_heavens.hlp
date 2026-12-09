@@ -1,0 +1,54 @@
+ORACLEHEAVENS ORACLE-HEAVENS HEAVENS-MYSTERY
+
+Heavens oracles select revelations in study. Their active powers are:
+
+oracleheavens coat
+  Use a standard action to create a coat of stars for five rounds. It grants
+  a +2 armor bonus, increasing to +4 at oracle level 11. It follows normal
+  armor-bonus stacking and refreshes rather than stacking with itself.
+
+oracleheavens void <enemy>
+  Strike an eligible hostile target with 1d6 cold damage per two oracle levels,
+  at least 1d6 and at most 10d6. A Fortitude save halves the damage. At level
+  10 a failed save also fatigues an eligible target for one round.
+
+oracleheavens lure
+  At level 7, use a swift action once per day to fly for five rounds. Normal
+  flight, grounding, and no-fly restrictions apply.
+
+oracleheavens spray
+  Release shooting stars at eligible hostile creatures in the room. They deal
+  1d4 fire damage per two oracle levels, at least 1d4 and at most 10d4; a
+  Reflex save halves the damage.
+
+oracleheavens insight
+  Use a swift action to gain +2 insight on your next saving throw within three
+  rounds. The charge is consumed by the next save and does not stack with a
+  stronger insight bonus.
+
+oracleheavens ward [group member]
+  At level 7, use a standard action once per day to give yourself or a group
+  member in the room +2 resistance on saves against fear and mind-affecting
+  effects for five rounds. Resistance bonuses do not stack.
+
+Coat, Void, Spray and Insight each have their own daily pool of three plus your
+positive Charisma modifier. All Heavens pools recover one game day after their
+first use in the current window and survive logout.
+
+Guiding Star provides +2 Survival outdoors, increasing to +4 at level 11.
+At level 20, the final revelation grants fear immunity and +2 resistance to
+saving throws. The current combat system has no stabilization checks to modify.
+
+
+Minimum oracle levels for revelations:
+  Coat of Many Stars (1); Guiding Star (1); Interstellar Void (1); Lure of the
+  Heavens (7); Spray of Shooting Stars (3); Starry Insight (3); Moonlit Ward
+  (7).
+
+Mystery bonus spells by circle (gained at levels 3, 5, ... 19):
+  1. bless; 2. augury; 3. faerie fog; 4. daylight; 5. group shield of faith;
+  6. mass wisdom; 7. sense life; 8. true seeing; 9. sunburst.
+
+See also: ORACLEMYSTERIES, ORACLECURSES, STUDY, ORACLEBATTLE, ORACLELIFE, ORACLEBONES, ORACLEFLAME
+#0
+$

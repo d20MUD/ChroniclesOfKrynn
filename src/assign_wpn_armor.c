@@ -25,6 +25,7 @@
 #include "perks.h"
 #include "alchemy.h"
 #include "fight.h"
+#include "oracle.h"
 
 /* global */
 struct armor_table armor_list[NUM_SPEC_ARMOR_TYPES];
@@ -57,7 +58,8 @@ int is_proficient_with_weapon(struct char_data *ch, int weapon)
       IS_SET(weapon_list[weapon].weaponFlags, WEAPON_FLAG_SIMPLE))
     return TRUE;
 
-  if ((HAS_FEAT(ch, FEAT_MARTIAL_WEAPON_PROFICIENCY) || HAS_FEAT(ch, FEAT_WEAPON_EXPERT)) &&
+  if ((HAS_FEAT(ch, FEAT_MARTIAL_WEAPON_PROFICIENCY) || HAS_FEAT(ch, FEAT_WEAPON_EXPERT) ||
+       ORACLE_HAS_BATTLE_REVELATION(ch, ORACLE_BATTLE_SKILL_AT_ARMS)) &&
       IS_SET(weapon_list[weapon].weaponFlags, WEAPON_FLAG_MARTIAL))
     return TRUE;
 
@@ -2189,7 +2191,8 @@ int is_proficient_with_body_armor(struct char_data *ch)
       return TRUE;
     break;
   case ARMOR_TYPE_HEAVY:
-    if (HAS_FEAT(ch, FEAT_ARMOR_PROFICIENCY_HEAVY))
+    if (HAS_FEAT(ch, FEAT_ARMOR_PROFICIENCY_HEAVY) ||
+        ORACLE_HAS_BATTLE_REVELATION(ch, ORACLE_BATTLE_SKILL_AT_ARMS))
       return TRUE;
     break;
   default:
@@ -2223,7 +2226,8 @@ int is_proficient_with_helm(struct char_data *ch)
       return TRUE;
     break;
   case ARMOR_TYPE_HEAVY:
-    if (HAS_FEAT(ch, FEAT_ARMOR_PROFICIENCY_HEAVY))
+    if (HAS_FEAT(ch, FEAT_ARMOR_PROFICIENCY_HEAVY) ||
+        ORACLE_HAS_BATTLE_REVELATION(ch, ORACLE_BATTLE_SKILL_AT_ARMS))
       return TRUE;
     break;
   default:
@@ -2257,7 +2261,8 @@ int is_proficient_with_sleeves(struct char_data *ch)
       return TRUE;
     break;
   case ARMOR_TYPE_HEAVY:
-    if (HAS_FEAT(ch, FEAT_ARMOR_PROFICIENCY_HEAVY))
+    if (HAS_FEAT(ch, FEAT_ARMOR_PROFICIENCY_HEAVY) ||
+        ORACLE_HAS_BATTLE_REVELATION(ch, ORACLE_BATTLE_SKILL_AT_ARMS))
       return TRUE;
     break;
   default:
@@ -2291,7 +2296,8 @@ int is_proficient_with_leggings(struct char_data *ch)
       return TRUE;
     break;
   case ARMOR_TYPE_HEAVY:
-    if (HAS_FEAT(ch, FEAT_ARMOR_PROFICIENCY_HEAVY))
+    if (HAS_FEAT(ch, FEAT_ARMOR_PROFICIENCY_HEAVY) ||
+        ORACLE_HAS_BATTLE_REVELATION(ch, ORACLE_BATTLE_SKILL_AT_ARMS))
       return TRUE;
     break;
   default:

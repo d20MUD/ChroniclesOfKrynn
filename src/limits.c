@@ -15,6 +15,7 @@
 #include "legendary_earnings.h"
 #include <time.h>
 #include "structs.h"
+#include "oracle.h"
 #include "utils.h"
 #include "epic_magic.h"
 #include "spells.h"
@@ -216,7 +217,8 @@ void affliction_tick(struct char_data *ch)
   if (IS_AFFECTED(ch, AFF_DISEASE))
   {
     if (!IS_NPC(ch) && (HAS_FEAT(ch, FEAT_DIVINE_HEALTH) || HAS_FEAT(ch, FEAT_DIAMOND_BODY) ||
-                        HAS_FEAT(ch, FEAT_PLAGUE_BRINGER)))
+                        HAS_FEAT(ch, FEAT_PLAGUE_BRINGER) ||
+                        (ORACLE_HAS_CURSE(ch, ORACLE_WASTING) && CLASS_LEVEL(ch, CLASS_ORACLE) >= 10)))
     {
       if (affected_by_spell(ch, SPELL_EYEBITE))
         affect_from_char(ch, SPELL_EYEBITE);
@@ -297,7 +299,7 @@ void hazard_tick(struct char_data *ch)
     case SECT_UNDERWATER:
       if (IS_NPC(ch) && (GET_MOB_VNUM(ch) == 1260 || IS_UNDEAD(ch)))
         break;
-      if (!IS_UNDEAD(ch) && !AFF_FLAGGED(ch, AFF_WATER_BREATH) &&
+      if (!IS_UNDEAD(ch) && !ORACLE_WAVES_FINAL(ch) && !AFF_FLAGGED(ch, AFF_WATER_BREATH) &&
           !ROOM_FLAGGED(IN_ROOM(ch), ROOM_AIRY))
         damage(ch, ch, rand_number(1, 65), TYPE_DROWNING, DAM_WATER, FALSE);
       break;
@@ -825,6 +827,9 @@ void regen_update(struct char_data *ch)
     GET_MOVE(ch) = GET_MAX_MOVE(ch);
   }
 
+  if (ORACLE_HAS_CURSE(ch, ORACLE_LAME) && CLASS_LEVEL(ch, CLASS_ORACLE) >= 5)
+    REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_FATIGUED);
+
   /* Inquisitor Hunter's Endurance: 5% chance per round to remove fatigue */
   if (!IS_NPC(ch) && AFF_FLAGGED(ch, AFF_FATIGUED) &&
       inquisitor_hunters_endurance_removes_fatigue(ch))
@@ -1105,6 +1110,10 @@ int hit_gain(struct char_data *ch)
   if (AFF_FLAGGED(ch, AFF_POISON) || AFF_FLAGGED(ch, AFF_ACID_COAT))
     gain /= 4;
 
+  if (!IS_NPC(ch) && ch->player_specials && (GET_POS(ch) == POS_SLEEPING || GET_POS(ch) == POS_RECLINING ||
+      GET_POS(ch) == POS_RESTING))
+    gain = oracle_curse_rest_recovery(ch->player_specials->saved.oracle_curse,
+                                     CLASS_LEVEL(ch, CLASS_ORACLE), gain);
   return (gain);
 }
 
@@ -1150,6 +1159,10 @@ int move_gain(struct char_data *ch)
 
   gain *= 10;
 
+  if (!IS_NPC(ch) && ch->player_specials && (GET_POS(ch) == POS_SLEEPING || GET_POS(ch) == POS_RECLINING ||
+      GET_POS(ch) == POS_RESTING))
+    gain = oracle_curse_rest_recovery(ch->player_specials->saved.oracle_curse,
+                                     CLASS_LEVEL(ch, CLASS_ORACLE), gain);
   return (gain);
 }
 

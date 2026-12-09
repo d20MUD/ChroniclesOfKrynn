@@ -52,6 +52,7 @@
 #include "conf.h"
 #include "sysdep.h"
 #include "structs.h"
+#include "oracle.h"
 #include "utils.h"
 #include "epic_feats.h"
 #include "epic_destiny_effects.h"
@@ -1019,7 +1020,7 @@ bool spell_prep_archmage_spent_slots(struct char_data *ch,int ch_class,int mask)
   if(!ch || IS_NPC(ch) || !ch->player_specials || ch_class<0 || ch_class>=NUM_CLASSES ||
       !(mask&7) || (mask&~7) || CLASS_LEVEL(ch,ch_class)<=0) return false;
   switch(ch_class) {
-    case CLASS_SORCERER:case CLASS_BARD:case CLASS_INQUISITOR:case CLASS_SUMMONER:
+    case CLASS_ORACLE:case CLASS_SORCERER:case CLASS_BARD:case CLASS_INQUISITOR:case CLASS_SUMMONER:
       spontaneous=true;break;
     case CLASS_WIZARD:case CLASS_CLERIC:case CLASS_DRUID:case CLASS_PALADIN:
     case CLASS_BLACKGUARD:case CLASS_RANGER:case CLASS_ALCHEMIST:
@@ -1064,7 +1065,7 @@ bool spell_prep_archmage_revoke_slots(struct char_data *ch,int ch_class,int mask
   switch(ch_class) {
     /* Spent slots remain spent: removing a recovery entry here would create a
      * free spontaneous cast. Native capacity already bounds future casts. */
-    case CLASS_SORCERER:case CLASS_BARD:case CLASS_INQUISITOR:case CLASS_SUMMONER:
+    case CLASS_ORACLE:case CLASS_SORCERER:case CLASS_BARD:case CLASS_INQUISITOR:case CLASS_SUMMONER:
       return true;
     case CLASS_WIZARD:case CLASS_CLERIC:case CLASS_DRUID:case CLASS_PALADIN:
     case CLASS_BLACKGUARD:case CLASS_RANGER:case CLASS_ALCHEMIST:break;
@@ -1175,6 +1176,39 @@ void collection_add(struct char_data *ch, int ch_class, int spellnum, int metama
  *
  * Returns: TRUE if spell was added, FALSE if at limit or invalid
  */
+/* Mystery spells come from the existing cleric list, one per circle. They are
+ * granted at Oracle levels 3, 5, ... 19 and never consume a known selection. */
+static const int oracle_mystery_spells[ORACLE_MYSTERY_COUNT][TOP_CIRCLE + 1] = {
+  {0},
+  {0, SPELL_DIVINE_FAVOR, SPELL_SPIRITUAL_WEAPON, SPELL_MAGIC_VESTMENT, SPELL_DIVINE_POWER, SPELL_GROUP_SHIELD_OF_FAITH, SPELL_PRAYER, SPELL_BATTLETIDE, SPELL_HOLY_AURA, SPELL_IMPLODE},
+  {0, SPELL_CURE_LIGHT, SPELL_CURE_MODERATE, SPELL_CURE_SERIOUS, SPELL_MASS_CURE_LIGHT, SPELL_MASS_CURE_MODERATE, SPELL_HEAL, SPELL_MASS_CURE_CRIT, SPELL_SPRING_OF_LIFE, SPELL_GROUP_HEAL},
+  {0, SPELL_NEGATIVE_ENERGY_RAY, SPELL_CAUSE_MODERATE_WOUNDS, SPELL_ANIMATE_DEAD, SPELL_CAUSE_CRITICAL_WOUNDS, SPELL_STRENGTHEN_BONE, SPELL_HARM, SPELL_SENSE_LIFE, SPELL_GREATER_ANIMATION, SPELL_ENERGY_DRAIN},
+  {0, SPELL_SUN_METAL, SPELL_RESIST_ENERGY, SPELL_SEARING_LIGHT, SPELL_DAYLIGHT, SPELL_FLAME_STRIKE, SPELL_PLANAR_SOUL, SPELL_BLADE_BARRIER, SPELL_DESTRUCTION, SPELL_SUNBURST},
+  {0, SPELL_BLESS, SPELL_AUGURY, SPELL_FAERIE_FOG, SPELL_DAYLIGHT, SPELL_GROUP_SHIELD_OF_FAITH, SPELL_MASS_WISDOM, SPELL_SENSE_LIFE, SPELL_TRUE_SEEING, SPELL_SUNBURST},
+  {0, SPELL_ENDURE_ELEMENTS, SPELL_CREATE_WATER, SPELL_PROTECTION_FROM_ENERGY, SPELL_AIR_WALK, SPELL_FREE_MOVEMENT, SPELL_HEAL, SPELL_CALL_LIGHTNING, SPELL_EARTHQUAKE, SPELL_STORM_OF_VENGEANCE},
+  {0, SPELL_SHIELD_OF_FAITH, SPELL_SHIELD_OF_FORTIFICATION, SPELL_MAGIC_VESTMENT, SPELL_COMMUNAL_PROTECTION_FROM_ENERGY, SPELL_CAUSTIC_BLOOD, SPELL_MASS_CUNNING, SPELL_SPELL_RESISTANCE, SPELL_EARTHQUAKE, SPELL_IMPLODE},
+  {0, SPELL_ENDURE_ELEMENTS, SPELL_CREATE_WATER, SPELL_COMMUNAL_RESIST_ENERGY, SPELL_AIR_WALK, SPELL_WATER_BREATHE, SPELL_LEVITATE, SPELL_CALL_LIGHTNING, SPELL_ANTI_MAGIC_FIELD, SPELL_STORM_OF_VENGEANCE}
+};
+
+int oracle_mystery_bonus_spell(int mystery, int circle)
+{
+  if (mystery <= ORACLE_MYSTERY_NONE || mystery >= ORACLE_MYSTERY_COUNT || circle < 1 || circle > TOP_CIRCLE)
+    return 0;
+  return oracle_mystery_spells[mystery][circle];
+}
+
+bool has_oracle_mystery_spell(struct char_data *ch, int spellnum)
+{
+  int circle, level, mystery;
+  if (!ch || IS_NPC(ch) || !ch->player_specials || CLASS_LEVEL(ch, CLASS_ORACLE) < 1) return FALSE;
+  mystery = ch->player_specials->saved.oracle_mystery;
+  level = CLASS_LEVEL(ch, CLASS_ORACLE);
+  for (circle = 1; circle <= TOP_CIRCLE; circle++)
+    if (level >= 2 * circle + 1 && oracle_mystery_bonus_spell(mystery, circle) == spellnum && spellnum > 0)
+      return TRUE;
+  return FALSE;
+}
+
 bool known_spells_add(struct char_data *ch, int ch_class, int spellnum, bool loading)
 {
   int circle = compute_spells_circle(ch, ch_class, spellnum, METAMAGIC_NONE, DOMAIN_UNDEFINED);
@@ -1242,6 +1276,13 @@ bool known_spells_add(struct char_data *ch, int ch_class, int spellnum, bool loa
       if (inquisitor_known[caster_level][circle] -
               count_known_spells_by_circle(ch, ch_class, circle) <=
           0)
+        return FALSE;
+      break;
+    case CLASS_ORACLE:
+      if (circle < 1 || circle > TOP_CIRCLE ||
+          get_class_highest_circle(ch, CLASS_ORACLE) < circle ||
+          sorcerer_known[MIN(20, caster_level)][circle] -
+              count_known_spells_by_circle(ch, ch_class, circle) <= 0)
         return FALSE;
       break;
     case CLASS_SORCERER:
@@ -1683,6 +1724,10 @@ int count_known_spells_by_circle(struct char_data *ch, int class, int circle)
           !has_sorc_bloodline_spell(ch, current->spell))
         counter++;
       break;
+    case CLASS_ORACLE:
+      if (!has_oracle_mystery_spell(ch, current->spell) &&
+          compute_spells_circle(ch, class, current->spell, 0, 0) == circle) counter++;
+      break;
     case CLASS_WARLOCK:
     case CLASS_BARD:
     case CLASS_INQUISITOR:
@@ -1884,6 +1929,7 @@ bool sustain_melody_recover_one_slot(struct char_data *ch, int ch_class)
   {
   case CLASS_BARD:
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_INQUISITOR:
   case CLASS_SUMMONER:
     break;
@@ -2073,6 +2119,9 @@ bool is_a_known_spell(struct char_data *ch, int class, int spellnum)
 
   switch (class)
   {
+  case CLASS_ORACLE:
+    if (has_oracle_mystery_spell(ch, spellnum)) return TRUE;
+    break;
   /* bloodline system for sorcerer */
   case CLASS_SORCERER:
     if (has_sorc_bloodline_spell(ch, spellnum))
@@ -2683,8 +2732,9 @@ int compute_spells_circle(struct char_data *ch, int char_class, int spellnum, in
     metamagic_mod =
         apply_automatic_metamagic_reduction(ch, metamagic, metamagic_mod, spell_circle, 4);
     return spell_circle + metamagic_mod;
+  case CLASS_ORACLE:
   case CLASS_SORCERER:
-    /* Sorcerers are full spontaneous arcane casters */
+    /* Full spontaneous casters use the same circle progression. */
     spell_circle = spell_info[spellnum].min_level[char_class] / 2;
     metamagic_mod =
         apply_automatic_metamagic_reduction(ch, metamagic, metamagic_mod, spell_circle, 3);
@@ -2884,6 +2934,7 @@ int get_class_highest_circle(struct char_data *ch, int class)
     else
       return 6;
 
+  case CLASS_ORACLE:
   case CLASS_SORCERER:
     return (MAX(1, (MIN(9, class_level / 2))));
   case CLASS_WIZARD:
@@ -3034,6 +3085,7 @@ void start_prep_event(struct char_data *ch, int class)
   switch (class)
   {
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_BARD:
   case CLASS_INQUISITOR:
   case CLASS_WARLOCK:
@@ -3055,7 +3107,7 @@ void start_prep_event(struct char_data *ch, int class)
   }
   switch (class)
   {
-  case CLASS_SORCERER: case CLASS_BARD: case CLASS_INQUISITOR:
+  case CLASS_ORACLE: case CLASS_SORCERER: case CLASS_BARD: case CLASS_INQUISITOR:
   case CLASS_SUMMONER:
     start_clan_recovery_cycle(ch, class);
     break;
@@ -3088,6 +3140,7 @@ void stop_prep_event(struct char_data *ch, int class)
   switch (class)
   {
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_BARD:
   case CLASS_INQUISITOR:
   case CLASS_WARLOCK:
@@ -3239,6 +3292,10 @@ int compute_slots_by_circle(struct char_data *ch, int class, int circle)
   case CLASS_WIZARD:
     spell_slots += spell_bonus[GET_INT(ch)][circle];
     spell_slots += wizard_slots[class_level][circle];
+    break;
+  case CLASS_ORACLE:
+    spell_slots += spell_bonus[GET_CHA(ch)][circle];
+    spell_slots += sorcerer_slots[class_level][circle];
     break;
   case CLASS_SORCERER:
     spell_slots += spell_bonus[GET_CHA(ch)][circle];
@@ -3508,6 +3565,20 @@ int spell_prep_gen_extract_by_class(struct char_data *ch, int ch_class, int spel
 
   if (!ch || ch_class < 0 || ch_class >= NUM_CLASSES)
     return CLASS_UNDEFINED;
+
+  /* Class-bound Oracle casts (including Combat Healer) consume a spontaneous
+   * Oracle slot, even if another class knows or prepared the same spell. */
+  if (ch_class == CLASS_ORACLE)
+  {
+    circle = compute_spells_circle(ch, ch_class, spellnum, metamagic, DOMAIN_UNDEFINED);
+    if (CLASS_LEVEL(ch, ch_class) <= 0 || circle < 0 || circle > TOP_CIRCLE ||
+        !is_a_known_spell(ch, ch_class, spellnum) ||
+        compute_slots_by_circle(ch, ch_class, circle) <= count_total_slots(ch, ch_class, circle))
+      return CLASS_UNDEFINED;
+    prep_time = compute_spells_prep_time(ch, ch_class, circle, DOMAIN_UNDEFINED);
+    innate_magic_add(ch, ch_class, circle, metamagic, prep_time, DOMAIN_UNDEFINED);
+    return ch_class;
+  }
 
   if (ch_class==CLASS_SUMMONER && ch->epic_shared_spell==spellnum)
   {
@@ -4342,6 +4413,7 @@ void print_prep_collection_data(struct char_data *ch, int class)
   switch (class)
   {
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_BARD:
   case CLASS_INQUISITOR:
   case CLASS_SUMMONER:
@@ -4486,6 +4558,7 @@ int compute_spells_prep_time(struct char_data *ch, int class, int circle, int do
     prep_time *= CLERIC_PREP_TIME_FACTOR;
     stat_bonus = GET_WIS_BONUS(ch);
     break;
+  case CLASS_ORACLE:
   case CLASS_SORCERER:
     prep_time *= SORC_PREP_TIME_FACTOR;
     stat_bonus = GET_CHA_BONUS(ch);
@@ -4653,6 +4726,7 @@ int compute_spells_prep_time(struct char_data *ch, int class, int circle, int do
   case CLASS_RANGER:
   case CLASS_BLACKGUARD:
   case CLASS_INQUISITOR:
+  case CLASS_ORACLE:
     /* Divine casters - affected by CONFIG_DIVINE_PREP_TIME */
     /* Validate CONFIG value to prevent overflow */
     if (CONFIG_DIVINE_PREP_TIME < 0 || CONFIG_DIVINE_PREP_TIME > 1000)
@@ -4734,6 +4808,7 @@ void reset_preparation_time(struct char_data *ch, int class)
   switch (class)
   {
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_BARD:
   case CLASS_INQUISITOR:
   case CLASS_SUMMONER:
@@ -4823,6 +4898,7 @@ int star_circlet_proc(struct char_data *ch, int num_times)
       {
       case CLASS_BARD:
       case CLASS_SORCERER:
+      case CLASS_ORACLE:
       case CLASS_INQUISITOR:
       case CLASS_SUMMONER:
         if (INNATE_MAGIC(ch, class))
@@ -4888,6 +4964,7 @@ int star_circlet_proc(struct char_data *ch, int num_times)
       {
       case CLASS_BARD:
       case CLASS_SORCERER:
+      case CLASS_ORACLE:
       case CLASS_INQUISITOR:
       case CLASS_SUMMONER:
         if (INNATE_MAGIC(ch, class))
@@ -5059,6 +5136,7 @@ static bool validate_preparation_queue(struct char_data *ch, int class)
   switch (class)
   {
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_BARD:
   case CLASS_INQUISITOR:
   case CLASS_SUMMONER:
@@ -5219,6 +5297,7 @@ static bool check_preparation_complete(struct char_data *ch, int class)
   {
   case CLASS_BARD:
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_INQUISITOR:
   case CLASS_SUMMONER:
     queue_empty = (INNATE_MAGIC(ch, class) == NULL);
@@ -5311,6 +5390,7 @@ EVENTFUNC(event_preparation)
   {
   case CLASS_BARD:
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_INQUISITOR:
   case CLASS_SUMMONER:
     /* Process spontaneous caster preparation */
@@ -5638,6 +5718,9 @@ ACMDU(do_gen_preparation)
   case SCMD_COMMUNE:
     class = CLASS_DRUID;
     break;
+  case SCMD_ORACLE_RECOVER:
+    class = CLASS_ORACLE;
+    break;
   case SCMD_MEDITATE:
     class = CLASS_SORCERER;
     break;
@@ -5679,6 +5762,7 @@ ACMDU(do_gen_preparation)
   switch (class)
   {
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_BARD:
   case CLASS_INQUISITOR:
   case CLASS_SUMMONER:
@@ -5946,6 +6030,8 @@ int class_to_spell_prep_scmd(int class_name)
     return SCMD_PRAY;
   case CLASS_DRUID:
     return SCMD_COMMUNE;
+  case CLASS_ORACLE:
+    return SCMD_ORACLE_RECOVER;
   case CLASS_SORCERER:
     return SCMD_MEDITATE;
   case CLASS_PALADIN:

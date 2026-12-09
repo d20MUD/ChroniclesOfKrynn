@@ -1,0 +1,29 @@
+ORACLEMYSTERIES ORACLEMYSTERY ORACLE-MYSTERIES ORACLE-MYSTERY
+
+An oracle's mystery is the theme through which their divine power manifests.
+Choose one in STUDY when you first become an oracle. The choice is saved when
+study is finalized. Each mystery offers seven revelations and a level-20
+final revelation. Some revelations have minimum levels or prerequisites.
+
+Choose one revelation at oracle levels 1, 3, 7, 11, 15 and 19. The final
+revelation is automatic at level 20. Mystery spells are granted separately at
+oracle levels 3, 5, 7, 9, 11, 13, 15, 17 and 19 and do not use your normal
+known-spell choices. See HELP ORACLESPELLS for the full spell lists.
+
+Mystery      Focus                           Help
+Battle       Weapons and battle magic        ORACLEBATTLE
+Life         Healing and protecting allies  ORACLELIFE
+Bones        Death, undead and survival      ORACLEBONES
+Flame        Fire and mobility               ORACLEFLAME
+Heavens      Stars and celestial power       ORACLEHEAVENS
+Nature       Animals and the wilderness      ORACLENATURE
+Stone        Earth and endurance             ORACLESTONE
+Waves        Water, cold and fluid movement  ORACLEWAVES
+
+Use HELP followed by the topic in the last column for that mystery's powers,
+requirements and commands. The premade oracle follows Life; choose a custom
+build if you want another mystery.
+
+See also: ORACLE, ORACLECURSES, ORACLESPELLS, STUDY
+#0
+$

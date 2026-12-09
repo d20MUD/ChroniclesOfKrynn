@@ -72,14 +72,14 @@
 struct class_table class_list[NUM_CLASSES];
 
 #define NUM_LOREMASTER_KNOWLEDGE_ABILITIES 4
-#define NUM_LOREMASTER_ENTRY_CASTERS 9
+#define NUM_LOREMASTER_ENTRY_CASTERS 10
 
 static const int loremaster_knowledge_abilities[NUM_LOREMASTER_KNOWLEDGE_ABILITIES] = {
     ABILITY_ARCANA, ABILITY_HISTORY, ABILITY_RELIGION, ABILITY_SURVIVAL};
 
 static const int loremaster_entry_casters[NUM_LOREMASTER_ENTRY_CASTERS] = {
     CLASS_WIZARD, CLASS_SORCERER, CLASS_BARD,    CLASS_SUMMONER,  CLASS_CLERIC,
-    CLASS_DRUID,  CLASS_RANGER,   CLASS_PALADIN, CLASS_INQUISITOR};
+    CLASS_DRUID,  CLASS_RANGER,   CLASS_PALADIN, CLASS_INQUISITOR, CLASS_ORACLE};
 
 /* SET OF UTILITY FUNCTIONS for the purpose of class prereqs */
 
@@ -429,6 +429,7 @@ static bool loremaster_spell_known_for_class(struct char_data *ch, int class, in
   case CLASS_WIZARD:
     return loremaster_wizard_has_spell(ch, spellnum);
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_BARD:
   case CLASS_SUMMONER:
   case CLASS_INQUISITOR:
@@ -1928,6 +1929,8 @@ int parse_class_long(const char *arg_in)
     return CLASS_WIZARD;
   if (is_abbrev(arg, "cleric"))
     return CLASS_CLERIC;
+  if (is_abbrev(arg, "oracle"))
+    return CLASS_ORACLE;
   if (is_abbrev(arg, "warrior"))
     return CLASS_WARRIOR;
   if (is_abbrev(arg, "fighter"))
@@ -3053,6 +3056,7 @@ void newbieEquipment(struct char_data *ch)
     newbie_equip_obj(ch, NOOB_GEAR_BLKG_SHIELD, WEAR_SHIELD, TRUE);  // shield
     break;
 
+  case CLASS_ORACLE:
   case CLASS_CLERIC:
     newbie_equip_obj(ch, NOOB_GEAR_CLER_ARMS, WEAR_ARMS, TRUE);      // arms armor
     newbie_equip_obj(ch, NOOB_GEAR_CLER_LEGS, WEAR_LEGS, TRUE);      // legs armor
@@ -4337,6 +4341,15 @@ void init_spell_levels(void)
     }
   }
 
+  /* Oracle uses cleric spell circles with the sorcerer's later acquisition.
+   * Build a separate list so Oracle and Cleric learned spells remain distinct. */
+  if (!class_list[CLASS_ORACLE].spellassign_list)
+    for (spell_assign = class_list[CLASS_CLERIC].spellassign_list; spell_assign;
+         spell_assign = spell_assign->next)
+      spell_assignment(CLASS_ORACLE, spell_assign->spell_num,
+                       spell_assign->level > 1 && spell_assign->level <= 17 ?
+                           spell_assign->level + 1 : spell_assign->level);
+
   for (class = CLASS_WIZARD; class < NUM_CLASSES; class++)
   {
     if (class_list[class].spellassign_list != NULL)
@@ -4536,6 +4549,39 @@ void load_class_list(void)
   int i = 0;
   for (i = 0; i < NUM_CLASSES; i++)
     init_class_list(i);
+
+  classo(CLASS_ORACLE, "oracle", "Ora", "\tCOra\tn", "oracle",
+         -1, N, N, M, 8, 0, 1, 4, Y, 0, 3, "none", "Charisma",
+         "Oracles wield divine power through a mystery and a supernatural curse.");
+  assign_class_saves(CLASS_ORACLE, B, B, G, B, B);
+  assign_class_abils(CLASS_ORACLE,
+                     CC, CC, CA, CA, CC, CA, CA,
+                     CC, CA, CC, CA, CC, CC, CC, CC,
+                     CA, CC, CC, CC, CA, CA,
+                     CA, CC, CC, CC);
+  assign_class_titles(CLASS_ORACLE, "the Awakened", "the Seer", "the Visionary",
+                      "the Oracle", "the Enlightened", "the Prophet", "the Exalted Oracle",
+                      "the Immortal Oracle", "the Divine Voice", "the Voice of Fate", "the Oracle");
+  feat_assignment(CLASS_ORACLE, FEAT_SIMPLE_WEAPON_PROFICIENCY, Y, 1, N);
+  feat_assignment(CLASS_ORACLE, FEAT_ARMOR_PROFICIENCY_LIGHT, Y, 1, N);
+  feat_assignment(CLASS_ORACLE, FEAT_ARMOR_PROFICIENCY_MEDIUM, Y, 1, N);
+  feat_assignment(CLASS_ORACLE, FEAT_ARMOR_PROFICIENCY_SHIELD, Y, 1, N);
+  feat_assignment(CLASS_ORACLE, FEAT_ORACLE_MYSTERY, Y, 1, N);
+  feat_assignment(CLASS_ORACLE, FEAT_ORACLE_CURSE, Y, 1, N);
+  feat_assignment(CLASS_ORACLE, FEAT_ORACLE_REVELATION, Y, 1, Y);
+  feat_assignment(CLASS_ORACLE, FEAT_ORACLE_REVELATION, Y, 3, Y);
+  feat_assignment(CLASS_ORACLE, FEAT_ORACLE_REVELATION, Y, 7, Y);
+  feat_assignment(CLASS_ORACLE, FEAT_ORACLE_REVELATION, Y, 11, Y);
+  feat_assignment(CLASS_ORACLE, FEAT_ORACLE_REVELATION, Y, 15, Y);
+  feat_assignment(CLASS_ORACLE, FEAT_ORACLE_REVELATION, Y, 19, Y);
+  /* Epic class feat options; normal epic prerequisites still apply. */
+  feat_assignment(CLASS_ORACLE, FEAT_GREAT_CHARISMA, Y, NOASSIGN_FEAT, N);
+  feat_assignment(CLASS_ORACLE, FEAT_GREAT_CONSTITUTION, Y, NOASSIGN_FEAT, N);
+  feat_assignment(CLASS_ORACLE, FEAT_AUTOMATIC_QUICKEN_SPELL, Y, NOASSIGN_FEAT, N);
+  feat_assignment(CLASS_ORACLE, FEAT_AUTOMATIC_SILENT_SPELL, Y, NOASSIGN_FEAT, N);
+  feat_assignment(CLASS_ORACLE, FEAT_AUTOMATIC_STILL_SPELL, Y, NOASSIGN_FEAT, N);
+  feat_assignment(CLASS_ORACLE, FEAT_MUMMY_DUST, Y, NOASSIGN_FEAT, N);
+  feat_assignment(CLASS_ORACLE, FEAT_SUMMON_SOLAR, Y, NOASSIGN_FEAT, N);
 
   /* here goes assignment, for sanity we arranged it the assignments accordingly:
    *  classo

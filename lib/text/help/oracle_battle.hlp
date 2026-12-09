@@ -1,0 +1,48 @@
+ORACLEBATTLE ORACLE-BATTLE BATTLE-MYSTERY
+
+Battle oracles select revelations in study. Weapon Mastery also asks for a
+weapon family; the choice is permanent.
+
+oraclebattle battlecry
+  Use a standard action to strengthen your group in the same room. The morale
+  bonus to attacks and saves lasts three rounds: +1, or +2 at oracle level 10.
+
+oraclebattle resiliency
+  Use a swift action to gain twice your oracle level in temporary hit points
+  for three rounds. Another use refreshes the pool rather than adding to it.
+
+oraclebattle heal <light|moderate|serious|critical> [group member]
+  Combat Healer casts a known cure spell as a swift action, using an oracle
+  spell slot. The target defaults to you. One use per day at level 7, two at
+  level 15. The target must be you or a group member in the same room.
+
+oraclebattle final
+  At oracle level 20, use Resiliency once per day without spending its normal
+  uses. You must have selected Resiliency. The final revelation also gives a
+  conscious oracle +2 morale to attacks and saves, without stacking with
+  Battlecry.
+
+Battlecry and Resiliency each have their own daily pool of 3 plus your
+positive Charisma modifier. These pools and the final and healing uses recover
+one game day after the first use in the current window and survive logout.
+
+These revelations are passive:
+
+Iron Skin grants +1 natural armor, increasing to +2 at level 7 and +3 at 15.
+  It follows normal natural-armor stacking rules.
+Skill at Arms grants martial weapon and heavy armor proficiency.
+Weapon Mastery (level 7) grants +1 attack and damage with your chosen weapon
+  family; damage increases to +2 at level 15.
+War Sight grants +2 initiative, increasing to +4 at level 11.
+
+Minimum oracle levels for revelations:
+  Battlecry (1); Iron Skin (1); Resiliency (3); Skill at Arms (1); Weapon
+  Mastery (7); War Sight (1); Combat Healer (7).
+
+Mystery bonus spells by circle (gained at levels 3, 5, ... 19):
+  1. divine favor; 2. spiritual weapon; 3. magic vestment; 4. divine power; 5.
+  group shield of faith; 6. prayer; 7. battletide; 8. holy aura; 9. implode.
+
+See also: ORACLEMYSTERIES, ORACLECURSES, STUDY, ORACLECURSE
+#0
+$

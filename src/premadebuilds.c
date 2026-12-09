@@ -28,6 +28,7 @@
 #include "oasis.h"
 #include "spell_prep.h"
 #include "premadebuilds.h"
+#include "oracle.h"
 #include "alchemy.h"
 #include "evolutions.h"
 
@@ -107,12 +108,15 @@ void increase_skills(struct char_data *ch, int chclass, bool verbose, int level)
     if (GET_REAL_RACE(ch) == RACE_HUMAN)
       give_premade_skill(ch, verbose, ABILITY_SENSE_MOTIVE, amount);
     break;
+  case CLASS_ORACLE:
   case CLASS_SORCERER:
+    if (chclass == CLASS_ORACLE)
+      give_premade_skill(ch, verbose, ABILITY_PERCEPTION, amount);
     give_premade_skill(ch, verbose, ABILITY_HEAL, amount);
     give_premade_skill(ch, verbose, ABILITY_LORE, amount);
     give_premade_skill(ch, verbose, ABILITY_SPELLCRAFT, amount);
     give_premade_skill(ch, verbose, ABILITY_CONCENTRATION, amount);
-    if (GET_REAL_RACE(ch) == RACE_HUMAN)
+    if ((chclass == CLASS_ORACLE && IS_HUMAN(ch)) || GET_REAL_RACE(ch) == RACE_HUMAN)
       give_premade_skill(ch, verbose, ABILITY_APPRAISE, amount);
     break;
   case CLASS_WARLOCK:
@@ -418,6 +422,7 @@ void set_premade_stats(struct char_data *ch, int chclass, int level)
       break;
     }
     break;
+  case CLASS_ORACLE:
   case CLASS_SORCERER:
     switch (level)
     {
@@ -672,6 +677,7 @@ void add_human_premade_stats(struct char_data *ch, int chclass)
     GET_REAL_STR(ch) += 2;
     break;
 
+  case CLASS_ORACLE:
   case CLASS_SORCERER:
   case CLASS_BARD:
   case CLASS_SUMMONER:
@@ -1666,6 +1672,89 @@ void levelup_wizard(struct char_data *ch, int level, bool verbose)
   increase_skills(ch, chclass, TRUE, level);
 }
 
+/* Life support build. Each row is ordered by preference; the known-spell
+ * table controls how many become available at each level. Cure Light is
+ * useful immediately; when it becomes a free mystery spell at level 3 the
+ * normal known-spell accounting opens its selection for another spell. */
+static const int oracle_premade_spells[TOP_CIRCLE + 1][7] = {
+  {0},
+  {SPELL_CURE_LIGHT, SPELL_BLESS, SPELL_SHIELD_OF_FAITH, SPELL_DIVINE_FAVOR, SPELL_ENDURE_ELEMENTS, SPELL_STRENGTH, 0},
+  {SPELL_SPIRITUAL_WEAPON, SPELL_RESIST_ENERGY, SPELL_LESSER_RESTORATION, SPELL_CHARISMA, SPELL_REMOVE_PARALYSIS, 0},
+  {SPELL_MAGIC_VESTMENT, SPELL_DISPEL_MAGIC, SPELL_PROTECTION_FROM_ENERGY, SPELL_SEARING_LIGHT, 0},
+  {SPELL_DIVINE_POWER, SPELL_AIR_WALK, SPELL_REMOVE_CURSE, SPELL_COMMUNAL_PROTECTION_FROM_ENERGY, 0},
+  {SPELL_FLAME_STRIKE, SPELL_FREE_MOVEMENT, SPELL_PANACEA, SPELL_RIGHTEOUS_MIGHT, 0},
+  {SPELL_MASS_CURE_SERIOUS, SPELL_MASS_CHARISMA, SPELL_HARM, 0},
+  {SPELL_BLADE_BARRIER, SPELL_SPELL_RESISTANCE, SPELL_RESTORATION, 0},
+  {SPELL_TRUE_SEEING, SPELL_HOLY_AURA, SPELL_RESURRECT, 0},
+  {SPELL_SUNBURST, SPELL_STORM_OF_VENGEANCE, SPELL_IMPLODE, 0}
+};
+
+static void advance_premade_oracle_choices(struct char_data *ch, int level, bool verbose)
+{
+  static const int revelations[] = {ORACLE_LIFE_CHANNEL, ORACLE_LIFE_ENHANCED_CURES,
+      ORACLE_LIFE_LIFE_LINK, ORACLE_LIFE_SPIRIT_BOOST, ORACLE_LIFE_CURE_AFFLICTION,
+      ORACLE_LIFE_HEALING_HANDS};
+  int circle, i, count = 0;
+  int *selected = ch->player_specials->saved.oracle_revelations;
+
+  if (level == 1)
+  {
+    /* Respec is an explicit new build; do not reset any daily-use timers. */
+    ch->player_specials->saved.oracle_mystery = ORACLE_LIFE;
+    ch->player_specials->saved.oracle_curse = ORACLE_HAUNTED;
+    ch->player_specials->saved.oracle_weapon_family = 0;
+    memset(selected, 0, sizeof(ch->player_specials->saved.oracle_revelations));
+    if (verbose)
+      send_to_char(ch, "Your premade Oracle follows the Life mystery and bears the Haunted curse.\r\n");
+  }
+  if (ch->player_specials->saved.oracle_mystery != ORACLE_LIFE)
+    return;
+  while (count < ORACLE_MAX_REVELATIONS && selected[count]) count++;
+  for (i = 0; i < (int)(sizeof(revelations) / sizeof(revelations[0])) &&
+              count < oracle_revelation_allowance(level); i++)
+  {
+    if (oracle_revelation_can_select(ORACLE_LIFE, level, selected, count, revelations[i], true))
+    {
+      const struct oracle_revelation *choice = oracle_revelation_by_id(ORACLE_LIFE, revelations[i]);
+      selected[count++] = revelations[i];
+      if (verbose) send_to_char(ch, "You gain the Oracle revelation %s.\r\n", choice->name);
+    }
+  }
+  for (circle = 1; circle <= TOP_CIRCLE; circle++)
+    for (i = 0; i < 7 && oracle_premade_spells[circle][i]; i++)
+    {
+      int spell = oracle_premade_spells[circle][i];
+      if (count_known_spells_by_circle(ch, CLASS_ORACLE, circle) >= sorcerer_known[MIN(level, 20)][circle])
+        break;
+      if (!is_a_known_spell(ch, CLASS_ORACLE, spell) &&
+          known_spells_add(ch, CLASS_ORACLE, spell, FALSE) && verbose)
+        send_to_char(ch, "You learn the Oracle spell %s.\r\n", spell_info[spell].name);
+    }
+}
+
+void levelup_oracle(struct char_data *ch, int level, bool verbose)
+{
+  if (level == 1)
+  {
+    set_premade_stats(ch, CLASS_ORACLE, level);
+    give_premade_feat(ch, verbose, FEAT_FASTER_MEMORIZATION, 0);
+    if (IS_HUMAN(ch)) give_premade_feat(ch, verbose, FEAT_TOUGHNESS, 0);
+  }
+  if (level == 4 || level == 8 || level == 12 || level == 16 || level == 20)
+    set_premade_stats(ch, CLASS_ORACLE, level);
+  switch (level)
+  {
+  case 3: give_premade_feat(ch, verbose, FEAT_COMBAT_CASTING, 0); break;
+  case 6: give_premade_feat(ch, verbose, FEAT_SPELL_PENETRATION, 0); break;
+  case 9: give_premade_feat(ch, verbose, FEAT_QUICK_CHANT, 0); break;
+  case 12: give_premade_feat(ch, verbose, FEAT_GREATER_SPELL_PENETRATION, 0); break;
+  case 15: give_premade_feat(ch, verbose, FEAT_ENHANCED_SPELL_DAMAGE, 0); break;
+  case 18: give_premade_feat(ch, verbose, FEAT_LUCK_OF_HEROES, 0); break;
+  }
+  increase_skills(ch, CLASS_ORACLE, verbose, level);
+  advance_premade_oracle_choices(ch, level, verbose);
+}
+
 void levelup_sorcerer(struct char_data *ch, int level, bool verbose)
 {
   int chclass = CLASS_SORCERER;
@@ -2287,6 +2376,9 @@ void advance_premade_build(struct char_data *ch)
     break;
   case CLASS_WIZARD:
     levelup_wizard(ch, level, TRUE);
+    break;
+  case CLASS_ORACLE:
+    levelup_oracle(ch, level, TRUE);
     break;
   case CLASS_SORCERER:
     levelup_sorcerer(ch, level, TRUE);

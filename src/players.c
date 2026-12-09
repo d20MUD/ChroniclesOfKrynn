@@ -745,6 +745,33 @@ int load_char(const char *name, struct char_data *ch)
     ch->affected = NULL;
     GET_PREFERRED_AMMO(ch) = 0;
     GET_HOOPAK_MODE(ch) = HOOPAK_MODE_HYBRID;
+    ch->player_specials->saved.oracle_mystery = 0;
+    ch->player_specials->saved.oracle_curse = 0;
+    ch->player_specials->saved.oracle_curse_ready = 0;
+    ch->player_specials->saved.oracle_weapon_family = 0;
+    ch->player_specials->saved.oracle_waves_day = 0;
+    memset(ch->player_specials->saved.oracle_waves_uses, 0, sizeof(ch->player_specials->saved.oracle_waves_uses));
+    ch->player_specials->saved.oracle_stone_day = 0;
+    memset(ch->player_specials->saved.oracle_stone_uses, 0, sizeof(ch->player_specials->saved.oracle_stone_uses));
+    ch->player_specials->saved.oracle_nature_day = 0;
+    memset(ch->player_specials->saved.oracle_nature_uses, 0, sizeof(ch->player_specials->saved.oracle_nature_uses));
+    ch->player_specials->saved.oracle_heavens_day = 0;
+    memset(ch->player_specials->saved.oracle_heavens_uses, 0,
+           sizeof(ch->player_specials->saved.oracle_heavens_uses));
+    ch->player_specials->saved.oracle_flame_day = 0;
+    memset(ch->player_specials->saved.oracle_flame_uses, 0,
+           sizeof(ch->player_specials->saved.oracle_flame_uses));
+    ch->player_specials->saved.oracle_bones_day = 0;
+    memset(ch->player_specials->saved.oracle_bones_uses, 0,
+           sizeof(ch->player_specials->saved.oracle_bones_uses));
+    ch->player_specials->saved.oracle_life_day = 0;
+    memset(ch->player_specials->saved.oracle_life_uses, 0,
+           sizeof(ch->player_specials->saved.oracle_life_uses));
+    ch->player_specials->saved.oracle_battle_day = 0;
+    memset(ch->player_specials->saved.oracle_battle_uses, 0,
+           sizeof(ch->player_specials->saved.oracle_battle_uses));
+    memset(ch->player_specials->saved.oracle_revelations, 0,
+           sizeof(ch->player_specials->saved.oracle_revelations));
     ch->player_specials->saved.ammo_enhancement_mote = 0;
     GET_CRAFT(ch).ammo_job_enhancement_mote = 0;
     GET_CRAFT(ch).ammo_job_remaining = 0;
@@ -2086,7 +2113,108 @@ int load_char(const char *name, struct char_data *ch)
         break;
 
       case 'O':
-        if (!strcmp(tag, "Olc "))
+        if (!strcmp(tag, "OraM"))
+          ch->player_specials->saved.oracle_mystery = atoi(line);
+        else if (!strcmp(tag, "OraC"))
+          ch->player_specials->saved.oracle_curse = atoi(line);
+        else if (!strcmp(tag, "OrWv"))
+        {
+          long long day = 0;
+          sscanf(line, "%lld %d %d %d %d", &day,
+                 &ch->player_specials->saved.oracle_waves_uses[0],
+                 &ch->player_specials->saved.oracle_waves_uses[1],
+                 &ch->player_specials->saved.oracle_waves_uses[2],
+                 &ch->player_specials->saved.oracle_waves_uses[3]);
+          ch->player_specials->saved.oracle_waves_day = (time_t)day;
+        }
+        else if (!strcmp(tag, "OrSt"))
+        {
+          long long day = 0;
+          sscanf(line, "%lld %d %d %d %d %d", &day,
+                 &ch->player_specials->saved.oracle_stone_uses[0],
+                 &ch->player_specials->saved.oracle_stone_uses[1],
+                 &ch->player_specials->saved.oracle_stone_uses[2],
+                 &ch->player_specials->saved.oracle_stone_uses[3],
+                 &ch->player_specials->saved.oracle_stone_uses[4]);
+          ch->player_specials->saved.oracle_stone_day = (time_t)day;
+        }
+        else if (!strcmp(tag, "OrNa"))
+        {
+          long long day = 0;
+          sscanf(line, "%lld %d %d", &day,
+                 &ch->player_specials->saved.oracle_nature_uses[0],
+                 &ch->player_specials->saved.oracle_nature_uses[1]);
+          ch->player_specials->saved.oracle_nature_day = (time_t)day;
+        }
+        else if (!strcmp(tag, "OrHv"))
+        {
+          long long day = 0;
+          sscanf(line, "%lld %d %d %d %d %d %d", &day,
+                 &ch->player_specials->saved.oracle_heavens_uses[0],
+                 &ch->player_specials->saved.oracle_heavens_uses[1],
+                 &ch->player_specials->saved.oracle_heavens_uses[2],
+                 &ch->player_specials->saved.oracle_heavens_uses[3],
+                 &ch->player_specials->saved.oracle_heavens_uses[4],
+                 &ch->player_specials->saved.oracle_heavens_uses[5]);
+          ch->player_specials->saved.oracle_heavens_day = (time_t)day;
+        }
+        else if (!strcmp(tag, "OrFl"))
+        {
+          long long day = 0;
+          sscanf(line, "%lld %d %d %d %d %d", &day,
+                 &ch->player_specials->saved.oracle_flame_uses[0],
+                 &ch->player_specials->saved.oracle_flame_uses[1],
+                 &ch->player_specials->saved.oracle_flame_uses[2],
+                 &ch->player_specials->saved.oracle_flame_uses[3],
+                 &ch->player_specials->saved.oracle_flame_uses[4]);
+          ch->player_specials->saved.oracle_flame_day = (time_t)day;
+        }
+        else if (!strcmp(tag, "OrBn"))
+        {
+          long long day = 0;
+          sscanf(line, "%lld %d %d %d %d %d %d", &day,
+                 &ch->player_specials->saved.oracle_bones_uses[0],
+                 &ch->player_specials->saved.oracle_bones_uses[1],
+                 &ch->player_specials->saved.oracle_bones_uses[2],
+                 &ch->player_specials->saved.oracle_bones_uses[3],
+                 &ch->player_specials->saved.oracle_bones_uses[4],
+                 &ch->player_specials->saved.oracle_bones_uses[5]);
+          ch->player_specials->saved.oracle_bones_day = (time_t)day;
+        }
+        else if (!strcmp(tag, "OrLu"))
+        {
+          long long day = 0;
+          sscanf(line, "%lld %d %d %d %d %d", &day,
+                 &ch->player_specials->saved.oracle_life_uses[0],
+                 &ch->player_specials->saved.oracle_life_uses[1],
+                 &ch->player_specials->saved.oracle_life_uses[2],
+                 &ch->player_specials->saved.oracle_life_uses[3],
+                 &ch->player_specials->saved.oracle_life_uses[4]);
+          ch->player_specials->saved.oracle_life_day = (time_t)day;
+        }
+        else if (!strcmp(tag, "OrBu"))
+        {
+          long long day = 0;
+          sscanf(line, "%lld %d %d %d %d", &day,
+                 &ch->player_specials->saved.oracle_battle_uses[0],
+                 &ch->player_specials->saved.oracle_battle_uses[1],
+                 &ch->player_specials->saved.oracle_battle_uses[2],
+                 &ch->player_specials->saved.oracle_battle_uses[3]);
+          ch->player_specials->saved.oracle_battle_day = (time_t)day;
+        }
+        else if (!strcmp(tag, "OrWf"))
+          ch->player_specials->saved.oracle_weapon_family = atoi(line);
+        else if (!strcmp(tag, "OrCd"))
+          ch->player_specials->saved.oracle_curse_ready = (time_t)atoll(line);
+        else if (!strcmp(tag, "OraR"))
+          sscanf(line, "%d %d %d %d %d %d",
+                 &ch->player_specials->saved.oracle_revelations[0],
+                 &ch->player_specials->saved.oracle_revelations[1],
+                 &ch->player_specials->saved.oracle_revelations[2],
+                 &ch->player_specials->saved.oracle_revelations[3],
+                 &ch->player_specials->saved.oracle_revelations[4],
+                 &ch->player_specials->saved.oracle_revelations[5]);
+        else if (!strcmp(tag, "Olc "))
           GET_OLC_ZONE(ch) = atoi(line);
         break;
 
@@ -3909,6 +4037,69 @@ bool save_char_checked(struct char_data *ch, int mode)
     ch->player_specials->saved.color_256 =
         ch->desc->pProtocol->pVariables[eMSDP_256_COLORS]->ValueInt;
     BUFFER_WRITE("UTF8: %d\n", ch->desc->pProtocol->pVariables[eMSDP_UTF_8]->ValueInt);
+  }
+  if (ch->player_specials->saved.oracle_mystery || ch->player_specials->saved.oracle_curse)
+  {
+    const int *r = ch->player_specials->saved.oracle_revelations;
+    BUFFER_WRITE("OrWv: %lld %d %d %d %d\n",
+                 (long long)ch->player_specials->saved.oracle_waves_day,
+                 ch->player_specials->saved.oracle_waves_uses[0],
+                 ch->player_specials->saved.oracle_waves_uses[1],
+                 ch->player_specials->saved.oracle_waves_uses[2],
+                 ch->player_specials->saved.oracle_waves_uses[3]);
+    BUFFER_WRITE("OrSt: %lld %d %d %d %d %d\n",
+                 (long long)ch->player_specials->saved.oracle_stone_day,
+                 ch->player_specials->saved.oracle_stone_uses[0],
+                 ch->player_specials->saved.oracle_stone_uses[1],
+                 ch->player_specials->saved.oracle_stone_uses[2],
+                 ch->player_specials->saved.oracle_stone_uses[3],
+                 ch->player_specials->saved.oracle_stone_uses[4]);
+    BUFFER_WRITE("OrNa: %lld %d %d\n",
+                 (long long)ch->player_specials->saved.oracle_nature_day,
+                 ch->player_specials->saved.oracle_nature_uses[0],
+                 ch->player_specials->saved.oracle_nature_uses[1]);
+    BUFFER_WRITE("OrHv: %lld %d %d %d %d %d %d\n",
+                 (long long)ch->player_specials->saved.oracle_heavens_day,
+                 ch->player_specials->saved.oracle_heavens_uses[0],
+                 ch->player_specials->saved.oracle_heavens_uses[1],
+                 ch->player_specials->saved.oracle_heavens_uses[2],
+                 ch->player_specials->saved.oracle_heavens_uses[3],
+                 ch->player_specials->saved.oracle_heavens_uses[4],
+                 ch->player_specials->saved.oracle_heavens_uses[5]);
+    BUFFER_WRITE("OrFl: %lld %d %d %d %d %d\n",
+                 (long long)ch->player_specials->saved.oracle_flame_day,
+                 ch->player_specials->saved.oracle_flame_uses[0],
+                 ch->player_specials->saved.oracle_flame_uses[1],
+                 ch->player_specials->saved.oracle_flame_uses[2],
+                 ch->player_specials->saved.oracle_flame_uses[3],
+                 ch->player_specials->saved.oracle_flame_uses[4]);
+    BUFFER_WRITE("OrBn: %lld %d %d %d %d %d %d\n",
+                 (long long)ch->player_specials->saved.oracle_bones_day,
+                 ch->player_specials->saved.oracle_bones_uses[0],
+                 ch->player_specials->saved.oracle_bones_uses[1],
+                 ch->player_specials->saved.oracle_bones_uses[2],
+                 ch->player_specials->saved.oracle_bones_uses[3],
+                 ch->player_specials->saved.oracle_bones_uses[4],
+                 ch->player_specials->saved.oracle_bones_uses[5]);
+    BUFFER_WRITE("OrLu: %lld %d %d %d %d %d\n",
+                 (long long)ch->player_specials->saved.oracle_life_day,
+                 ch->player_specials->saved.oracle_life_uses[0],
+                 ch->player_specials->saved.oracle_life_uses[1],
+                 ch->player_specials->saved.oracle_life_uses[2],
+                 ch->player_specials->saved.oracle_life_uses[3],
+                 ch->player_specials->saved.oracle_life_uses[4]);
+    BUFFER_WRITE("OrBu: %lld %d %d %d %d\n",
+                 (long long)ch->player_specials->saved.oracle_battle_day,
+                 ch->player_specials->saved.oracle_battle_uses[0],
+                 ch->player_specials->saved.oracle_battle_uses[1],
+                 ch->player_specials->saved.oracle_battle_uses[2],
+                 ch->player_specials->saved.oracle_battle_uses[3]);
+    BUFFER_WRITE("OrWf: %d\n", ch->player_specials->saved.oracle_weapon_family);
+    BUFFER_WRITE("OrCd: %lld\n", (long long)ch->player_specials->saved.oracle_curse_ready);
+    BUFFER_WRITE("OraM: %d\nOraC: %d\nOraR: %d %d %d %d %d %d\n",
+                 ch->player_specials->saved.oracle_mystery,
+                 ch->player_specials->saved.oracle_curse,
+                 r[0], r[1], r[2], r[3], r[4], r[5]);
   }
   BUFFER_WRITE("AmJn: %d\n", GET_CRAFT(ch).ammo_job_remaining);
   BUFFER_WRITE("AmPr: %d\n", GET_PREFERRED_AMMO(ch));

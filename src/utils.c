@@ -16,6 +16,7 @@
 #include "legendary_foundations.h"
 #include "legendary_techniques.h"
 #include "structs.h"
+#include "oracle.h"
 #include "religion.h"
 #include "utils.h"
 #include "epic_feats3.h"
@@ -283,6 +284,7 @@ bool is_loremaster_advancement_class(int class)
   case CLASS_RANGER:
   case CLASS_PALADIN:
   case CLASS_INQUISITOR:
+  case CLASS_ORACLE:
     return TRUE;
   default:
     return FALSE;
@@ -297,6 +299,7 @@ bool is_loremaster_spontaneous_class(int class)
   case CLASS_BARD:
   case CLASS_SUMMONER:
   case CLASS_INQUISITOR:
+  case CLASS_ORACLE:
     return TRUE;
   default:
     return FALSE;
@@ -326,6 +329,7 @@ static bool loremaster_is_divine_advancement_class(int class)
   case CLASS_RANGER:
   case CLASS_PALADIN:
   case CLASS_INQUISITOR:
+  case CLASS_ORACLE:
     return TRUE;
   default:
     return FALSE;
@@ -495,6 +499,13 @@ bool can_study_known_spells(struct char_data *ch)
       LEVELUP(ch)->class == CLASS_ELDRITCH_KNIGHT ||
       (LEVELUP(ch)->class == CLASS_NECROMANCER && NECROMANCER_CAST_TYPE(ch) == 1);
 
+  if (LEVELUP(ch)->class == CLASS_ORACLE ||
+      ((LEVELUP(ch)->class == CLASS_MYSTIC_THEURGE || LEVELUP(ch)->class == CLASS_SACRED_FIST ||
+        LEVELUP(ch)->class == CLASS_KNIGHT_OF_SOLAMNIA || LEVELUP(ch)->class == CLASS_KNIGHT_OF_THE_SKULL ||
+        (LEVELUP(ch)->class == CLASS_NECROMANCER && NECROMANCER_CAST_TYPE(ch) == 2)) &&
+       GET_PREFERRED_DIVINE(ch) == CLASS_ORACLE))
+    return TRUE;
+
   /* sorcerer*/
   if (LEVELUP(ch)->class == CLASS_SORCERER ||
       (is_arcane_progression_class && ((LEVELUP(ch)->class == CLASS_DRAGON_DISCIPLE &&
@@ -570,6 +581,7 @@ int compute_bonus_caster_level(struct char_data *ch, int class)
       bonus_levels += dragon_disciple_levels - (dragon_disciple_levels >= 1) -
                       (dragon_disciple_levels >= 5) - (dragon_disciple_levels >= 9);
     break;
+  case CLASS_ORACLE:
   case CLASS_CLERIC:
   case CLASS_DRUID:
   case CLASS_RANGER:
@@ -669,6 +681,7 @@ int compute_divine_level(struct char_data *ch)
   if (IS_NPC(ch)) /* npc is simple for now */
     return (GET_LEVEL(ch));
 
+  divine_level += CLASS_LEVEL(ch, CLASS_ORACLE);
   divine_level += CLASS_LEVEL(ch, CLASS_CLERIC);
   divine_level += CLASS_LEVEL(ch, CLASS_DRUID);
   divine_level += CLASS_LEVEL(ch, CLASS_INQUISITOR);
@@ -6726,6 +6739,8 @@ bool sleep_immunity(struct char_data *ch)
 {
   if (!ch)
     return FALSE;
+  if (ORACLE_HAS_CURSE(ch, ORACLE_RESTLESS) && CLASS_LEVEL(ch, CLASS_ORACLE) >= 15)
+    return TRUE;
   if (HAS_FEAT(ch, FEAT_DRACONIC_HERITAGE_POWER_OF_WYRMS))
     return TRUE;
   if (HAS_FEAT(ch, FEAT_SLEEP_ENCHANTMENT_IMMUNITY))
@@ -6765,6 +6780,7 @@ sbyte is_immune_death_magic(struct char_data *ch, struct char_data *victim, sbyt
 
 sbyte is_immune_fear(struct char_data *ch, struct char_data *victim, sbyte display)
 {
+  if (ORACLE_HEAVENS_FINAL(victim)) return TRUE;
   /* Beast Master: Alpha Bond companion immunity */
   if (IS_NPC(victim) && victim->master && !IS_NPC(victim->master) &&
       MOB_FLAGGED(victim, MOB_C_ANIMAL) && ranger_companion_immune_fear(victim->master))
@@ -7638,6 +7654,14 @@ void remove_fear_affects(struct char_data *ch, sbyte display)
   // aura of cowardice nullifies any fear immunity
   if (affected_by_aura_of_cowardice(ch))
     return;
+
+  if (ORACLE_HEAVENS_FINAL(ch) && (AFF_FLAGGED(ch, AFF_FEAR) || AFF_FLAGGED(ch, AFF_SHAKEN)))
+  {
+    REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_FEAR);
+    REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
+    if (display) send_to_char(ch, "Your connection to the heavens dispels your fear.\r\n");
+    return;
+  }
 
   /* fear -> skill-courage*/
   if ((AFF_FLAGGED(ch, AFF_FEAR) || AFF_FLAGGED(ch, AFF_SHAKEN)) &&
@@ -8566,6 +8590,8 @@ bool can_deafen(struct char_data *ch)
 // returns true if the target doesn't have immunity to disease
 bool can_disease(struct char_data *ch)
 {
+  if (ORACLE_HAS_CURSE(ch, ORACLE_WASTING) && CLASS_LEVEL(ch, CLASS_ORACLE) >= 10)
+    return false;
   if (affected_by_spell(ch, SPELL_PANACEA))
     return false;
   if (affected_by_spell(ch, PSIONIC_OAK_BODY))
@@ -9930,6 +9956,7 @@ bool is_caster_class(int class)
   case CLASS_INQUISITOR:
   case CLASS_BLACKGUARD:
   case CLASS_SORCERER:
+  case CLASS_ORACLE:
   case CLASS_SUMMONER:
     return true;
   }

@@ -18,6 +18,8 @@
 #include "legendary_foundations.h"
 #include "legendary_equipment.h"
 #include "structs.h"
+#include "oracle.h"
+#include "oracle.h"
 #include "religion.h"
 #include "class_improvements.h"
 #include "clan_access.h"
@@ -1275,6 +1277,8 @@ void affect_total(struct char_data *ch)
 
   /* this will re-add all affects, cap the char, and modify any dynamics */
   affect_total_plus(ch, at_armor);
+  if (ORACLE_HAS_CURSE(ch, ORACLE_LAME) && CLASS_LEVEL(ch, CLASS_ORACLE) >= 5)
+    REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_FATIGUED);
 
   legendary_loadout_invalidate(ch);
 
@@ -1296,6 +1300,12 @@ void affect_to_char(struct char_data *ch, struct affected_type *af)
   CREATE(affected_alloc, struct affected_type, 1);
 
   *affected_alloc = *af;
+  if (ORACLE_HAS_CURSE(ch, ORACLE_LAME) && CLASS_LEVEL(ch, CLASS_ORACLE) >= 5 &&
+      IS_SET_AR(affected_alloc->bitvector, AFF_FATIGUED))
+  {
+    REMOVE_BIT_AR(affected_alloc->bitvector, AFF_FATIGUED);
+    af = affected_alloc;
+  }
   if (HAS_FEAT(ch, FEAT_STORM_LORD))
   {
     REMOVE_BIT_AR(affected_alloc->bitvector, AFF_STUN);
@@ -3114,6 +3124,7 @@ void extract_char_final(struct char_data *ch)
  * really confused otherwise. */
 void extract_char(struct char_data *ch)
 {
+  if (!IS_NPC(ch)) oracle_bones_release_owned(ch);
   if (IS_NPC(ch) && !MOB_FLAGGED(ch, MOB_NOTDEADYET) && !return_eidolon_gear(ch))
     return;
   remember_eidolon_training(ch);

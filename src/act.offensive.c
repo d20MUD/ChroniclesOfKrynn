@@ -16,6 +16,7 @@
 #include "legendary_foundations.h"
 #include "legendary_techniques.h"
 #include "structs.h"
+#include "oracle.h"
 #include "spell_batch_final.h"
 #include "class_improvements.h"
 #include "utils.h"
@@ -1768,6 +1769,7 @@ bool perform_knockdown(struct char_data *ch, struct char_data *vict, int skill, 
     defense_check += legendary_technique_maneuver(vict,COMBAT_MANEUVER_TYPE_KNOCKDOWN,true);
     defense_check += legendary_foundation_value(vict, LEG_F13, 0);
     defense_check += bloodline_knockdown_bonus(vict);
+    defense_check += ORACLE_STONE_STABILITY_BONUS(vict);
     defense_check += epic_chassis_bonus(vict, COMBAT_MANEUVER_TYPE_KNOCKDOWN);
     defense_check += epic_destiny_maneuver(vict,COMBAT_MANEUVER_TYPE_KNOCKDOWN);
 
@@ -1899,6 +1901,7 @@ bool perform_knockdown(struct char_data *ch, struct char_data *vict, int skill, 
         defense_check = (d20(ch) + MAX(GET_STR_BONUS(ch), GET_DEX_BONUS(ch)));
         attack_check += legendary_technique_maneuver(vict,COMBAT_MANEUVER_TYPE_KNOCKDOWN,false);
         defense_check += legendary_technique_maneuver(ch,COMBAT_MANEUVER_TYPE_KNOCKDOWN,true);
+        defense_check += ORACLE_STONE_STABILITY_BONUS(ch);
         defense_check += epic_destiny_maneuver(ch,COMBAT_MANEUVER_TYPE_KNOCKDOWN);
 
         if (GET_RACE(ch) == RACE_DWARF || GET_RACE(ch) == RACE_DUERGAR ||
@@ -5187,7 +5190,7 @@ ACMD(do_backstab)
 /* set this up for lots of redundancy checking due to really annoying crashs issue */
 bool pet_order_check(struct char_data *ch, struct char_data *vict)
 {
-  if (ch && vict && IS_NPC(vict) && vict->master && vict->master == ch &&
+  if (ch && vict && IS_NPC(vict) && !vict->char_specials.oracle_bones_owner && vict->master && vict->master == ch &&
       AFF_FLAGGED(vict, AFF_CHARM) && GET_HIT(vict) >= -9 && GET_POS(vict) > POS_MORTALLYW &&
       IN_ROOM(ch) != NOWHERE && IN_ROOM(vict) != NOWHERE)
   {
@@ -5222,6 +5225,8 @@ ACMD(do_order)
     if (vict && ch)
     {
       char buf[MAX_STRING_LENGTH] = {'\0'};
+      if (vict->char_specials.oracle_bones_owner)
+      { send_to_char(ch, "Your temporary undead servant cannot be given orders.\r\n"); return; }
 
       snprintf(buf, sizeof(buf), "$N orders you to '%s'", message);
       act(buf, FALSE, vict, 0, ch, TO_CHAR);

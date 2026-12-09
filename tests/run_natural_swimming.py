@@ -10,14 +10,19 @@ source = (root / 'src/movement_validation.c').read_text()
 start = source.index('bool is_natural_swimmer(')
 end = source.index('/* Simple function to determine if char can fly.', start)
 code = source[start:end]
+scuba_start = source.index('int has_scuba(')
+scuba_end = source.index('/* Simple function to determine if char can climb', scuba_start)
+code += source[scuba_start:scuba_end]
 headers = '\n'.join('#include "' + h + '"' for h in
-                    ['conf.h', 'sysdep.h', 'structs.h', 'utils.h', 'spells.h', 'db.h', 'comm.h', 'class.h', 'bloodlines.h'])
+                    ['conf.h', 'sysdep.h', 'structs.h', 'oracle.h', 'utils.h', 'spells.h', 'db.h', 'comm.h', 'class.h', 'bloodlines.h', 'evolutions.h'])
 stubs = r'''
 #include <assert.h>
 struct room_data *world;
 room_rnum top_of_world;
 struct zone_data *zone_table;
 static int rolls, actions, skill, die = 1, water_heritage;
+bool epic_summon_doctrine(struct char_data *ch, int doctrine) { return false; }
+int char_has_evolution(struct char_data *ch, int evolution) { return 0; }
 bool bloodline_elemental_movement(struct char_data *ch, int element) { return water_heritage && element == BLOODLINE_ELEMENT_WATER; }
 #define ZONE_MINLVL(rnum) (zone_table[(rnum)].min_level)
 #define USE_MOVE_ACTION(ch) (actions++)
@@ -29,7 +34,7 @@ size_t send_to_char(struct char_data *ch, const char *fmt, ...) { return 0; }
 '''
 checks = r'''
 int main(void) {
-  struct char_data ch = {0}; struct room_data rooms[1] = {0};
+  struct char_data ch = {0}; struct player_special_data player = {0}; struct room_data rooms[1] = {0};
   struct zone_data zones[1] = {0};
   int races[] = {RACE_CROCODILE, RACE_GIANT_CROCODILE, RACE_DIRE_CROCODILE,
     RACE_POLAR_BEAR, RACE_SMALL_WATER_ELEMENTAL, RACE_MEDIUM_WATER_ELEMENTAL,
@@ -73,6 +78,17 @@ int main(void) {
   assert(is_natural_swimmer(&ch) && has_boat(&ch, 0));
   rooms[0].sector_type = SECT_WATER_NOSWIM; assert(!has_boat(&ch, 0));
   assert(rolls == 2);
+  /* Fluid Nature changes swim rolls only, and the final revelation permits
+   * underwater entry without giving the character a permanent scuba flag. */
+  water_heritage = 0; REMOVE_BIT_AR(AFF_FLAGS(&ch), AFF_SCUBA);
+  ch.player_specials = &player; player.saved.oracle_mystery = ORACLE_WAVES;
+  player.saved.class_level[CLASS_ORACLE] = 1;
+  player.saved.oracle_revelations[0] = ORACLE_WAVES_FLUID;
+  rooms[0].sector_type = SECT_WATER_SWIM; skill = 40; die = 1;
+  assert(has_boat(&ch, 0));
+  player.saved.oracle_revelations[0] = 0; assert(!has_boat(&ch, 0));
+  assert(!has_scuba(&ch, 0)); player.saved.class_level[CLASS_ORACLE] = 20;
+  assert(has_scuba(&ch, 0)); assert(!AFF_FLAGGED(&ch, AFF_SCUBA));
   return 0;
 }
 '''
@@ -81,6 +97,6 @@ with tempfile.TemporaryDirectory(prefix='natural-swimming-') as tmp:
     binary = Path(tmp) / 'check'
     subprocess.run([os.environ.get('CC', 'cc'), '-std=gnu99', '-Wall', '-Wextra',
                     '-Wno-unused-parameter', '-Wno-sign-compare', '-I' + str(root / 'src'),
-                    str(path), '-o', str(binary)], check=True)
+                    str(path), str(root / 'src/oracle.c'), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
 print('Natural swimming: companion races, wildshapes, aquatic subtypes, normal rolls, and boat restrictions passed.')

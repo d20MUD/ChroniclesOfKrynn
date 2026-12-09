@@ -1,0 +1,50 @@
+ORACLELIFE ORACLE-LIFE LIFE-MYSTERY
+
+Life oracles select revelations in study. Their active powers are:
+
+oraclelife channel
+  Use a standard action to channel positive energy, healing living group
+  members and harming eligible undead under the normal channeling rules.
+  Oracle channeling uses oracle level and has its own daily pool.
+
+oraclelife link <group member>
+  Bind a conscious living group member in the room to yourself for three
+  rounds. Each round, up to five of their missing hit points transfer to you.
+  The transfer cannot reduce you below one hit point. The link ends if you
+  separate, leave the group, or either of you becomes unconscious.
+
+oraclelife affliction <poison|disease>
+  At level 7, use a swift action once per day to purge the selected condition
+  from yourself. This does not restore damage already suffered.
+
+oraclelife hands [group member]
+  At level 7, use a standard action to heal yourself or a living group member
+  in the room for 1d6 per two oracle levels, up to 10d6.
+
+oraclelife final
+  At level 20, heal yourself and living group members in the room for 5d6
+  plus your oracle level. This takes a standard action and works once per day.
+
+Channel, Life Link and Healing Hands each have a separate daily pool of three
+plus your positive Charisma modifier. All Life power pools recover one game day
+after the first use in the current window and survive logout.
+
+Enhanced Cures, Safe Curing and Spirit Boost are passive. Enhanced Cures adds
+oracle level to cure healing up to the spell's caster-level cap. Spirit Boost
+turns excess Oracle cure healing into temporary hit points, up to oracle level,
+for three rounds. Ordinary spellcasting currently does not provoke attacks of
+opportunity in this game, so Safe Curing requires no extra action.
+
+
+Minimum oracle levels for revelations:
+  Channel (1); Enhanced Cures (1); Life Link (1); Safe Curing (3); Spirit
+  Boost (7); Cure Affliction (7); Healing Hands (7).
+
+Mystery bonus spells by circle (gained at levels 3, 5, ... 19):
+  1. cure light; 2. cure moderate; 3. cure serious; 4. mass cure light; 5.
+  mass cure moderate; 6. heal; 7. mass cure critic; 8. spring of life; 9.
+  group heal.
+
+See also: ORACLEMYSTERIES, ORACLECURSES, STUDY, ORACLEBATTLE, ORACLECURSE
+#0
+$

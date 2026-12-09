@@ -17,11 +17,13 @@
 #include "legendary_techniques.h"
 #include "legendary_transaction.h"
 #include "structs.h"
+#include "oracle.h"
 #include "mob_utils.h"
 #include "utils.h"
 #include "epic_feats.h"
 #include "comm.h"
 #include "interpreter.h"
+#include "missions.h"
 #include "handler.h"
 #include "db.h"
 #include "spells.h"
@@ -1532,6 +1534,738 @@ ACMD(do_applypoison)
   GET_OBJ_VAL(poison, 2) -= amount;
 }
 
+/* Each Battle power has its own persisted daily allowance. */
+ACMD(do_oraclebattle)
+{
+  char arg[MAX_INPUT_LENGTH], spell_arg[MAX_INPUT_LENGTH], target_arg[MAX_INPUT_LENGTH];
+  struct player_special_data_saved *saved;
+  struct char_data *ally;
+  time_t now = time(NULL), old_day;
+  const char *remaining;
+  int old_uses[4], which, maximum, level, i, spell = 0, circle;
+  bool final = FALSE;
+
+  if (IS_NPC(ch) || !ch->player_specials ||
+      ch->player_specials->saved.oracle_mystery != ORACLE_BATTLE ||
+      (level = CLASS_LEVEL(ch, CLASS_ORACLE)) < 1)
+  {
+    send_to_char(ch, "You have no Battle mystery powers.\r\n");
+    return;
+  }
+  remaining = one_argument(argument, arg, sizeof(arg));
+  if (is_abbrev(arg, "battlecry") && *arg) which = 0;
+  else if (is_abbrev(arg, "resiliency") && *arg) which = 1;
+  else if (is_abbrev(arg, "final") && *arg) { which = 1; final = TRUE; }
+  else if (is_abbrev(arg, "heal") && *arg) which = 2;
+  else
+  {
+    send_to_char(ch, "Usage: oraclebattle battlecry | resiliency | final | heal <light|moderate|serious|critical> [target]\r\n");
+    return;
+  }
+  if (!ORACLE_HAS_BATTLE_REVELATION(ch, which == 0 ? ORACLE_BATTLE_BATTLECRY :
+                                    which == 1 ? ORACLE_BATTLE_RESILIENCY : ORACLE_BATTLE_COMBAT_HEALER) ||
+      (final && level < 20))
+  {
+    send_to_char(ch, "You have not learned that Battle revelation.\r\n");
+    return;
+  }
+  if (which == 2)
+  {
+    remaining = one_argument(remaining, spell_arg, sizeof(spell_arg));
+    one_argument(remaining, target_arg, sizeof(target_arg));
+    if (is_abbrev(spell_arg, "light") && *spell_arg) spell = SPELL_CURE_LIGHT;
+    else if (is_abbrev(spell_arg, "moderate") && *spell_arg) spell = SPELL_CURE_MODERATE;
+    else if (is_abbrev(spell_arg, "serious") && *spell_arg) spell = SPELL_CURE_SERIOUS;
+    else if (is_abbrev(spell_arg, "critical") && *spell_arg) spell = SPELL_CURE_CRITIC;
+    if (!spell) { send_to_char(ch, "Choose light, moderate, serious or critical.\r\n"); return; }
+    ally = *target_arg ? get_char_room_vis(ch, target_arg, NULL) : ch;
+    if (!ally) { send_to_char(ch, "They are not here.\r\n"); return; }
+    if (ally != ch && (!GROUP(ch) || GROUP(ch) != GROUP(ally)))
+    { send_to_char(ch, "Combat Healer can only aid you or a group member.\r\n"); return; }
+    circle = compute_spells_circle(ch, CLASS_ORACLE, spell, 0, DOMAIN_UNDEFINED);
+    if (circle < 0 || circle > TOP_CIRCLE || !is_a_known_spell(ch, CLASS_ORACLE, spell) ||
+        compute_slots_by_circle(ch, CLASS_ORACLE, circle) <= count_total_slots(ch, CLASS_ORACLE, circle))
+    { send_to_char(ch, "You do not know that cure or lack an available Oracle spell slot.\r\n"); return; }
+  }
+  if (!is_action_available(ch, which == 0 ? atSTANDARD : atSWIFT, TRUE)) return;
+  saved = &ch->player_specials->saved;
+  old_day = saved->oracle_battle_day;
+  for (i = 0; i < 4; i++) old_uses[i] = saved->oracle_battle_uses[i];
+  if (saved->oracle_battle_day <= 0 || now < saved->oracle_battle_day ||
+      now - saved->oracle_battle_day >= SECS_PER_MUD_DAY)
+  {
+    saved->oracle_battle_day = now;
+    for (i = 0; i < 4; i++) saved->oracle_battle_uses[i] = 0;
+  }
+  if (final) which = 3;
+  maximum = final ? 1 : which == 2 ? (level >= 15 ? 2 : 1) : 3 + MAX(0, GET_CHA_BONUS(ch));
+  if (saved->oracle_battle_uses[which] >= maximum)
+  {
+    send_to_char(ch, "You have exhausted that Battle power for now.\r\n");
+    return;
+  }
+  saved->oracle_battle_uses[which]++;
+  if (!save_char_checked(ch, 0))
+  {
+    saved->oracle_battle_day = old_day;
+    for (i = 0; i < 4; i++) saved->oracle_battle_uses[i] = old_uses[i];
+    send_to_char(ch, "Your Battle power could not be saved; try again later.\r\n");
+    return;
+  }
+  if (which == 0)
+  {
+    USE_STANDARD_ACTION(ch);
+    for (ally = world[IN_ROOM(ch)].people; ally; ally = ally->next_in_room)
+      if (ally == ch || (GROUP(ch) && GROUP(ch) == GROUP(ally)))
+      {
+        int bonus = level >= 10 ? 2 : 1;
+        if (ally->char_specials.oracle_battlecry_until <= now ||
+            ally->char_specials.oracle_battlecry_bonus <= bonus)
+        {
+          ally->char_specials.oracle_battlecry_bonus = bonus;
+          ally->char_specials.oracle_battlecry_until = now + 3 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+        }
+        send_to_char(ally, "A battlecry steels your resolve!\r\n");
+      }
+  }
+  else if (which == 2)
+  {
+    if (!oracle_combat_heal_cast(ch, ally, spell))
+    {
+      saved->oracle_battle_uses[which]--;
+      save_char(ch, 0);
+    }
+  }
+  else
+  {
+    USE_SWIFT_ACTION(ch);
+    ch->char_specials.oracle_resiliency_hp = 2 * level;
+    ch->char_specials.oracle_resiliency_until = now + 3 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    send_to_char(ch, "You draw upon your resilience, gaining %d temporary hit points.\r\n", 2 * level);
+  }
+}
+
+/* Life uses are separate from Cleric channeling and from the Battle mystery. */
+ACMD(do_oraclelife)
+{
+  char arg[MAX_INPUT_LENGTH], choice[MAX_INPUT_LENGTH];
+  const char *remaining;
+  struct player_special_data_saved *saved;
+  struct char_data *target = NULL, *next;
+  struct affected_type *af, *next_af;
+  time_t now = time(NULL), old_day;
+  int level, which, revelation, maximum, old_uses[5], i, condition = 0;
+  bool present = FALSE;
+
+  if (IS_NPC(ch) || !ch->player_specials ||
+      ch->player_specials->saved.oracle_mystery != ORACLE_LIFE ||
+      (level = CLASS_LEVEL(ch, CLASS_ORACLE)) < 1)
+  { send_to_char(ch, "You have no Life mystery powers.\r\n"); return; }
+  remaining = one_argument(argument, arg, sizeof(arg));
+  one_argument(remaining, choice, sizeof(choice));
+  if (*arg && is_abbrev(arg, "channel")) { which = 0; revelation = ORACLE_LIFE_CHANNEL; }
+  else if (*arg && is_abbrev(arg, "link")) { which = 1; revelation = ORACLE_LIFE_LIFE_LINK; }
+  else if (*arg && is_abbrev(arg, "affliction")) { which = 2; revelation = ORACLE_LIFE_CURE_AFFLICTION; }
+  else if (*arg && is_abbrev(arg, "hands")) { which = 3; revelation = ORACLE_LIFE_HEALING_HANDS; }
+  else if (*arg && is_abbrev(arg, "final")) { which = 4; revelation = 0; }
+  else
+  { send_to_char(ch, "Usage: oraclelife channel | link <group member> | affliction <poison|disease> | hands [group member] | final\r\n"); return; }
+  if ((revelation && !ORACLE_HAS_LIFE_REVELATION(ch, revelation)) || (!revelation && level < 20))
+  { send_to_char(ch, "You have not learned that Life revelation.\r\n"); return; }
+  if (IN_ROOM(ch) == NOWHERE) return;
+  if (which == 1 || which == 3)
+  {
+    target = *choice ? get_char_room_vis(ch, choice, NULL) : (which == 3 ? ch : NULL);
+    if (!target || (target != ch && (!GROUP(ch) || GROUP(target) != GROUP(ch))) ||
+        (which == 1 && target == ch) || !IS_LIVING(target) || GET_HIT(target) < 1)
+    { send_to_char(ch, "Choose a living group member in the room.\r\n"); return; }
+    if (which == 1 && (!AWAKE(ch) || !AWAKE(target)))
+    { send_to_char(ch, "Both of you must be conscious to form a life link.\r\n"); return; }
+  }
+  if (which == 2)
+  {
+    if (*choice && is_abbrev(choice, "poison")) condition = AFF_POISON;
+    else if (*choice && is_abbrev(choice, "disease")) condition = AFF_DISEASE;
+    else { send_to_char(ch, "Choose poison or disease.\r\n"); return; }
+    present = AFF_FLAGGED(ch, condition);
+    for (af = ch->affected; af; af = af->next)
+      if (IS_SET_AR(af->bitvector, condition) ||
+          (condition == AFF_POISON && is_poison_spell(af->spell))) { present = TRUE; break; }
+    if (!present) { send_to_char(ch, "You have no removable %s.\r\n", condition == AFF_POISON ? "poison" : "disease"); return; }
+  }
+  if (!is_action_available(ch, which == 2 ? atSWIFT : atSTANDARD, TRUE)) return;
+  saved = &ch->player_specials->saved;
+  old_day = saved->oracle_life_day;
+  for (i = 0; i < 5; i++) old_uses[i] = saved->oracle_life_uses[i];
+  if (saved->oracle_life_day <= 0 || now < saved->oracle_life_day ||
+      now - saved->oracle_life_day >= SECS_PER_MUD_DAY)
+  {
+    saved->oracle_life_day = now;
+    for (i = 0; i < 5; i++) saved->oracle_life_uses[i] = 0;
+  }
+  maximum = which == 2 || which == 4 ? 1 : 3 + MAX(0, GET_CHA_BONUS(ch));
+  if (saved->oracle_life_uses[which] >= maximum)
+  { send_to_char(ch, "You have exhausted that Life power for now.\r\n"); return; }
+  saved->oracle_life_uses[which]++;
+  if (!save_char_checked(ch, 0))
+  {
+    saved->oracle_life_day = old_day;
+    for (i = 0; i < 5; i++) saved->oracle_life_uses[i] = old_uses[i];
+    send_to_char(ch, "Your Life power could not be saved; try again later.\r\n");
+    return;
+  }
+  if (which == 2) USE_SWIFT_ACTION(ch); else USE_STANDARD_ACTION(ch);
+  switch (which)
+  {
+  case 0:
+    send_to_char(ch, "You channel positive life energy.\r\n");
+    ch->char_specials.oracle_life_channel = TRUE;
+    call_magic(ch, NULL, NULL, ABILITY_CHANNEL_POSITIVE_ENERGY, 0, level, CAST_INNATE);
+    ch->char_specials.oracle_life_channel = FALSE;
+    break;
+  case 1:
+    ch->char_specials.oracle_life_link_target = GET_ID(target);
+    ch->char_specials.oracle_life_link_rounds = 3;
+    send_to_char(ch, "You bind your life to your ally for three rounds.\r\n");
+    send_to_char(target, "An oracle binds your life to theirs.\r\n");
+    break;
+  case 2:
+    for (af = ch->affected; af; af = next_af)
+    {
+      next_af = af->next;
+      if (IS_SET_AR(af->bitvector, condition) ||
+          (condition == AFF_POISON && is_poison_spell(af->spell)))
+        affect_remove(ch, af);
+    }
+    if (AFF_FLAGGED(ch, condition))
+      REMOVE_BIT_AR(AFF_FLAGS(ch), condition);
+    send_to_char(ch, "You purge the %s from your body.\r\n", condition == AFF_POISON ? "poison" : "disease");
+    break;
+  case 3:
+    process_healing(ch, target, 0, dice(MIN(10, level / 2), 6), 0, 0);
+    send_to_char(ch, "You channel healing through your hands.\r\n");
+    break;
+  case 4:
+    for (target = world[IN_ROOM(ch)].people; target; target = next)
+    {
+      next = target->next_in_room;
+      if ((target == ch || (GROUP(ch) && GROUP(ch) == GROUP(target))) &&
+          IS_LIVING(target) && GET_HIT(target) > 0)
+        process_healing(ch, target, 0, dice(5, 6) + level, 0, 0);
+    }
+    send_to_char(ch, "Your life mystery restores your companions.\r\n");
+    break;
+  }
+}
+
+/* Durable and independent Bones pools, shared by commands and the final rescue. */
+bool oracle_bones_spend(struct char_data *ch, int which, int maximum)
+{
+  struct player_special_data_saved *saved;
+  time_t now = time(NULL), old_day;
+  int old_uses[6], i;
+  if (!ch || IS_NPC(ch) || !ch->player_specials || which < 0 || which >= 6 || maximum <= 0)
+    return FALSE;
+  saved = &ch->player_specials->saved;
+  old_day = saved->oracle_bones_day;
+  for (i = 0; i < 6; i++) old_uses[i] = saved->oracle_bones_uses[i];
+  if (old_day <= 0 || now < old_day || now - old_day >= SECS_PER_MUD_DAY)
+  {
+    saved->oracle_bones_day = now;
+    for (i = 0; i < 6; i++) saved->oracle_bones_uses[i] = 0;
+  }
+  if (saved->oracle_bones_uses[which] >= maximum) return FALSE;
+  saved->oracle_bones_uses[which]++;
+  if (save_char_checked(ch, 0)) return TRUE;
+  saved->oracle_bones_day = old_day;
+  for (i = 0; i < 6; i++) saved->oracle_bones_uses[i] = old_uses[i];
+  return FALSE;
+}
+
+ACMD(do_oraclebones)
+{
+  char arg[MAX_INPUT_LENGTH], name[MAX_INPUT_LENGTH];
+  const char *remaining;
+  struct char_data *target = NULL, *other;
+  int level, which, revelation, i, amount, maximum, dc;
+  if (IS_NPC(ch) || !ch->player_specials ||
+      ch->player_specials->saved.oracle_mystery != ORACLE_BONES ||
+      (level = CLASS_LEVEL(ch, CLASS_ORACLE)) < 1)
+  { send_to_char(ch, "You have no Bones mystery powers.\r\n"); return; }
+  remaining = one_argument(argument, arg, sizeof(arg));
+  one_argument(remaining, name, sizeof(name));
+  if (*arg && is_abbrev(arg, "armor")) { which = 0; revelation = ORACLE_BONES_ARMOR; }
+  else if (*arg && is_abbrev(arg, "servitude")) { which = 1; revelation = ORACLE_BONES_SERVITUDE; }
+  else if (*arg && is_abbrev(arg, "siphon")) { which = 2; revelation = ORACLE_BONES_SIPHON; }
+  else if (*arg && is_abbrev(arg, "walk")) { which = 3; revelation = ORACLE_BONES_SPIRIT_WALK; }
+  else if (*arg && is_abbrev(arg, "raise")) { which = 4; revelation = ORACLE_BONES_RAISE_DEAD; }
+  else { send_to_char(ch, "Usage: oraclebones armor | servitude <undead> | siphon <enemy> | walk | raise\r\n"); return; }
+  if (!ORACLE_HAS_BONES_REVELATION(ch, revelation))
+  { send_to_char(ch, "You have not learned that Bones revelation.\r\n"); return; }
+  if (IN_ROOM(ch) == NOWHERE) return;
+  if (which == 1 || which == 2)
+  {
+    target = *name ? get_char_room_vis(ch, name, NULL) : NULL;
+    if (!target || target == ch || !aoeOK(ch, target, SPELL_NEGATIVE_ENERGY_RAY) ||
+        (IS_NPC(target) && (MOB_FLAGGED(target, MOB_NOKILL) || !is_mission_mob(ch, target) ||
+                            !ok_damage_shopkeeper(ch, target))))
+    { send_to_char(ch, "Choose a valid hostile target in the room.\r\n"); return; }
+  }
+  if (which == 1)
+  {
+    if (!IS_NPC(target) || !IS_MOB(target) || !IS_UNDEAD(target) || GET_LEVEL(target) > level ||
+        target->master || target->followers || AFF_FLAGGED(target, AFF_CHARM) ||
+        MOB_FLAGGED(target, MOB_NOCHARM) || MOB_FLAGGED(target, MOB_NOSUMMON) ||
+        MOB_FLAGGED(target, MOB_SPEC) || GET_MOB_SPEC(target) || MOB_FLAGGED(target, MOB_LEGENDARY_BOSS) ||
+        MOB_FLAGGED(target, MOB_SCAVENGER) || target->mob_specials.purchased_pet ||
+        companion_training_kind(target) || target->char_specials.oracle_bones_owner ||
+        AFF_FLAGGED(target, AFF_MIND_BLANK) || SCRIPT(target) || target->carrying || GET_GOLD(target) || AFF_FLAGGED(ch, AFF_CHARM) ||
+        !can_add_follower(ch, GET_MOB_VNUM(target)))
+    { send_to_char(ch, "That undead cannot be commanded by this revelation.\r\n"); return; }
+    for (i = 0; i < NUM_WEARS; i++) if (GET_EQ(target, i))
+    { send_to_char(ch, "That undead cannot be commanded while equipped.\r\n"); return; }
+    for (other = character_list; other; other = other->next)
+      if (other->char_specials.oracle_bones_owner == GET_ID(ch) && !other->char_specials.oracle_bones_summoned)
+      { send_to_char(ch, "You already control an undead through servitude.\r\n"); return; }
+  }
+  if (which == 4)
+  {
+    if (AFF_FLAGGED(ch, AFF_CHARM) || IS_HOLY(IN_ROOM(ch)) || !can_add_follower_by_flag(ch, MOB_ANIMATED_DEAD))
+    { send_to_char(ch, "You cannot raise an undead servant here or control another.\r\n"); return; }
+    for (other = character_list; other; other = other->next)
+      if (other->char_specials.oracle_bones_owner == GET_ID(ch) && other->char_specials.oracle_bones_summoned)
+      { send_to_char(ch, "You already have a raised servant.\r\n"); return; }
+    target = read_mobile(level >= 20 ? MOB_GIANT_SKELETON : level >= 10 ? MOB_GHOUL : MOB_ZOMBIE, VIRTUAL);
+    if (!target) { send_to_char(ch, "No suitable undead is available.\r\n"); return; }
+    if (!IS_MOB(target) || GET_MOB_SPEC(target) || MOB_FLAGGED(target, MOB_SPEC) || SCRIPT(target) || target->carrying)
+    {
+      extract_char(target);
+      send_to_char(ch, "That undead form cannot be raised safely.\r\n");
+      return;
+    }
+  }
+  if (!is_action_available(ch, which == 3 ? atSWIFT : atSTANDARD, TRUE))
+  { if (which == 4) extract_char(target); return; }
+  maximum = which >= 3 ? 1 : 3 + MAX(0, GET_CHA_BONUS(ch));
+  if (!oracle_bones_spend(ch, which, maximum))
+  { if (which == 4) extract_char(target); send_to_char(ch, "That Bones power is exhausted or could not be saved.\r\n"); return; }
+  if (which == 3) USE_SWIFT_ACTION(ch); else USE_STANDARD_ACTION(ch);
+  dc = 10 + level / 2 + GET_CHA_BONUS(ch);
+  switch (which)
+  {
+  case 0:
+    ch->char_specials.oracle_bone_armor_until = time(NULL) + 5 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    send_to_char(ch, "A protective shell of bone surrounds you.\r\n");
+    break;
+  case 1:
+    if (savingthrow_flatdc(ch, target, SAVING_WILL, 0, dc, CAST_INNATE, NECROMANCY, 0))
+    { send_to_char(ch, "The undead resists your command.\r\n"); break; }
+    if (FIGHTING(ch) == target) stop_fighting(ch);
+    if (FIGHTING(target)) stop_fighting(target);
+    target->char_specials.oracle_bones_owner = GET_ID(ch);
+    target->char_specials.oracle_bones_servant_until = time(NULL) + 3 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    target->char_specials.oracle_bones_summoned = FALSE;
+    add_follower(target, ch);
+    {
+      struct affected_type af;
+      new_affect(&af);
+      af.spell = SPELL_CHARM_MONSTER;
+      af.duration = 3;
+      SET_BIT_AR(af.bitvector, AFF_CHARM);
+      affect_to_char(target, &af);
+    }
+    if (!GROUP(target) && GROUP(ch) && GROUP_LEADER(GROUP(ch)) == ch) join_group(target, GROUP(ch));
+    send_to_char(ch, "The undead submits to your command briefly.\r\n");
+    break;
+  case 2:
+    amount = dice(MIN(10, MAX(1, level / 2)), 6);
+    if (savingthrow_flatdc(ch, target, SAVING_FORT, 0, dc, CAST_INNATE, NECROMANCY, SPELL_NEGATIVE_ENERGY_RAY)) amount /= 2;
+    damage(ch, target, amount, TYPE_UNDEFINED, DAM_NEGATIVE, FALSE);
+    break;
+  case 3:
+    ch->char_specials.oracle_spirit_walk_until = time(NULL) + 2 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    send_to_char(ch, "Your form shimmers like a spirit.\r\n");
+    break;
+  case 4:
+    GET_LEVEL(target) = level;
+    GET_REAL_MAX_HIT(target) = GET_MAX_HIT(target) = GET_HIT(target) = MAX(1, 12 * level);
+    GET_EXP(target) = 0;
+    GET_GOLD(target) = 0;
+    target->char_specials.oracle_bones_owner = GET_ID(ch);
+    target->char_specials.oracle_bones_summoned = TRUE;
+    target->char_specials.oracle_bones_servant_until = time(NULL) + 5 * level * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    if (ZONE_FLAGGED(GET_ROOM_ZONE(IN_ROOM(ch)), ZONE_WILDERNESS))
+    { X_LOC(target) = world[IN_ROOM(ch)].coords[0]; Y_LOC(target) = world[IN_ROOM(ch)].coords[1]; }
+    char_to_room(target, IN_ROOM(ch));
+    SET_BIT_AR(AFF_FLAGS(target), AFF_CHARM);
+    SET_BIT_AR(MOB_FLAGS(target), MOB_ANIMATED_DEAD);
+    REMOVE_BIT_AR(MOB_FLAGS(target), MOB_SCAVENGER);
+    add_follower(target, ch);
+    if (!GROUP(target) && GROUP(ch) && GROUP_LEADER(GROUP(ch)) == ch) join_group(target, GROUP(ch));
+    send_to_char(ch, "You raise an undead servant from the grave.\r\n");
+    break;
+  }
+}
+
+/* Direct fire spells; persistent hazard ticks are deliberately excluded. */
+bool oracle_flame_fire_spell(int spell)
+{
+  switch (spell)
+  {
+  case SPELL_FIRE_BOLT: case SPELL_BURNING_HANDS: case SPELL_FIREBALL:
+  case SPELL_FIREBRAND: case SPELL_PRODUCE_FLAME: case SPELL_SCORCHING_RAY:
+  case SPELL_FLAME_ARROW: case SPELL_FIRE_SEEDS: case SPELL_FIRE_STORM:
+  case SPELL_METEOR_SWARM: case SPELL_BURNING_DISARM: case SPELL_FLAME_STRIKE:
+    return TRUE;
+  default: return FALSE;
+  }
+}
+
+bool oracle_flame_spend(struct char_data *ch, int which, int maximum)
+{
+  struct player_special_data_saved *saved;
+  time_t now = time(NULL), old_day;
+  int old_uses[5], i;
+  if (!ch || IS_NPC(ch) || !ch->player_specials || which < 0 || which >= 5 || maximum <= 0) return FALSE;
+  saved = &ch->player_specials->saved;
+  old_day = saved->oracle_flame_day;
+  for (i = 0; i < 5; i++) old_uses[i] = saved->oracle_flame_uses[i];
+  if (old_day <= 0 || now < old_day || now - old_day >= SECS_PER_MUD_DAY)
+  {
+    saved->oracle_flame_day = now;
+    for (i = 0; i < 5; i++) saved->oracle_flame_uses[i] = 0;
+  }
+  if (saved->oracle_flame_uses[which] >= maximum) return FALSE;
+  saved->oracle_flame_uses[which]++;
+  if (save_char_checked(ch, 0)) return TRUE;
+  saved->oracle_flame_day = old_day;
+  for (i = 0; i < 5; i++) saved->oracle_flame_uses[i] = old_uses[i];
+  return FALSE;
+}
+
+ACMD(do_oracleflame)
+{
+  char arg[MAX_INPUT_LENGTH], name[MAX_INPUT_LENGTH];
+  const char *remaining;
+  struct char_data *vict, *next;
+  long source_id;
+  int level, which, revelation, maximum, dc, amount;
+  if (IS_NPC(ch) || !ch->player_specials ||
+      ch->player_specials->saved.oracle_mystery != ORACLE_FLAME ||
+      (level = CLASS_LEVEL(ch, CLASS_ORACLE)) < 1)
+  { send_to_char(ch, "You have no Flame mystery powers.\r\n"); return; }
+  remaining = one_argument(argument, arg, sizeof(arg));
+  one_argument(remaining, name, sizeof(name));
+  if (*arg && is_abbrev(arg, "burning"))
+  {
+    if (!ORACLE_HAS_FLAME_REVELATION(ch, ORACLE_FLAME_BURNING_MAGIC))
+    { send_to_char(ch, "You have not learned Burning Magic.\r\n"); return; }
+    ch->char_specials.oracle_flame_burning_disabled = !ch->char_specials.oracle_flame_burning_disabled;
+    send_to_char(ch, "Burning Magic is %s.\r\n", ch->char_specials.oracle_flame_burning_disabled ? "off" : "on");
+    return;
+  }
+  if (*arg && is_abbrev(arg, "empower"))
+  {
+    if (level < 20) { send_to_char(ch, "You have not reached your final revelation.\r\n"); return; }
+    ch->char_specials.oracle_flame_empower_armed = !ch->char_specials.oracle_flame_empower_armed;
+    send_to_char(ch, "Your free Empower Spell is %s.\r\n", ch->char_specials.oracle_flame_empower_armed ? "armed" : "cancelled");
+    return;
+  }
+  if (*arg && is_abbrev(arg, "breath")) { which = 0; revelation = ORACLE_FLAME_BREATH; }
+  else if (*arg && is_abbrev(arg, "touch")) { which = 1; revelation = ORACLE_FLAME_TOUCH; }
+  else if (*arg && is_abbrev(arg, "firestorm")) { which = 2; revelation = ORACLE_FLAME_FIRESTORM; }
+  else if (*arg && is_abbrev(arg, "wings")) { which = 3; revelation = ORACLE_FLAME_WINGS; }
+  else { send_to_char(ch, "Usage: oracleflame breath | touch <enemy> | firestorm | wings | burning | empower\r\n"); return; }
+  if (!ORACLE_HAS_FLAME_REVELATION(ch, revelation))
+  { send_to_char(ch, "You have not learned that Flame revelation.\r\n"); return; }
+  if (IN_ROOM(ch) == NOWHERE) return;
+  if (which != 3 && ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL))
+  { send_to_char(ch, "A peaceful force prevents that attack.\r\n"); return; }
+  if (which == 3 && (ROOM_FLAGGED(IN_ROOM(ch), ROOM_NOFLY) ||
+                     affected_by_spell(ch, SKILL_RUSH_OF_GALE_SPIRITS)))
+  { send_to_char(ch, "You cannot take flight here.\r\n"); return; }
+  vict = which == 1 && *name ? get_char_room_vis(ch, name, NULL) : NULL;
+  if (which == 1 && (!vict || !aoeOK(ch, vict, SPELL_FIRE_BOLT) ||
+      (IS_NPC(vict) && (MOB_FLAGGED(vict, MOB_NOKILL) || !is_mission_mob(ch, vict) || !ok_damage_shopkeeper(ch, vict))) ||
+      (FIGHTING(ch) && combat_distance(ch, vict) > 5)))
+  { send_to_char(ch, "Choose an eligible enemy within melee reach.\r\n"); return; }
+  if (!is_action_available(ch, which == 3 ? atSWIFT : atSTANDARD, TRUE)) return;
+  maximum = which >= 2 ? 1 : 3 + MAX(0, GET_CHA_BONUS(ch));
+  if (!oracle_flame_spend(ch, which, maximum))
+  { send_to_char(ch, "That Flame power is exhausted or could not be saved.\r\n"); return; }
+  if (which == 3) USE_SWIFT_ACTION(ch); else USE_STANDARD_ACTION(ch);
+  if (which == 3)
+  {
+    struct affected_type af;
+    affect_from_char(ch, AFFECT_ORACLE_FLAME_WINGS);
+    new_affect(&af); af.spell = AFFECT_ORACLE_FLAME_WINGS; af.duration = 5;
+    af.legendary_expiry = time(NULL) + 5 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    SET_BIT_AR(af.bitvector, AFF_FLYING); affect_to_char(ch, &af);
+    send_to_char(ch, "Wings of flame carry you aloft.\r\n");
+    return;
+  }
+  dc = 10 + level / 2 + GET_CHA_BONUS(ch);
+  if (which == 1)
+  {
+    if (attack_roll(ch, vict, ATTACK_TYPE_UNARMED, TRUE, 1) <= 0)
+    { send_to_char(ch, "Your flaming touch misses.\r\n"); return; }
+    amount = dice(1, 6) + level / 2;
+    if (savingthrow_flatdc(ch, vict, SAVING_REFL, 0, dc, CAST_INNATE, EVOCATION, SPELL_FIRE_BOLT)) amount /= 2;
+    damage(ch, vict, amount, TYPE_UNDEFINED, DAM_FIRE, FALSE);
+    return;
+  }
+  send_to_char(ch, which == 0 ? "You breathe a wave of flame!\r\n" : "You unleash a firestorm!\r\n");
+  source_id = GET_ID(ch);
+  for (vict = world[IN_ROOM(ch)].people; vict; vict = next)
+  {
+    next = vict->next_in_room;
+    if (!aoeOK(ch, vict, SPELL_FIREBALL) ||
+        (IS_NPC(vict) && (MOB_FLAGGED(vict, MOB_NOKILL) || !is_mission_mob(ch, vict) || !ok_damage_shopkeeper(ch, vict)))) continue;
+    amount = dice(which == 0 ? MIN(10, MAX(1, level / 2)) : MIN(15, level), 6);
+    if (savingthrow_flatdc(ch, vict, SAVING_REFL, 0, dc, CAST_INNATE, EVOCATION, SPELL_FIREBALL)) amount /= 2;
+    damage(ch, vict, amount, TYPE_UNDEFINED, DAM_FIRE, FALSE);
+    if (find_char(source_id) != ch || DEAD(ch) || PLR_FLAGGED(ch, PLR_NOTDEADYET)) return;
+  }
+}
+
+bool oracle_heavens_spend(struct char_data *ch, int which, int maximum)
+{
+  struct player_special_data_saved *saved;
+  time_t now = time(NULL), old_day;
+  int old_uses[6], i;
+  if (!ch || IS_NPC(ch) || !ch->player_specials || which < 0 || which >= 6 || maximum <= 0) return FALSE;
+  saved = &ch->player_specials->saved;
+  old_day = saved->oracle_heavens_day;
+  for (i = 0; i < 6; i++) old_uses[i] = saved->oracle_heavens_uses[i];
+  if (old_day <= 0 || now < old_day || now - old_day >= SECS_PER_MUD_DAY)
+  {
+    saved->oracle_heavens_day = now;
+    for (i = 0; i < 6; i++) saved->oracle_heavens_uses[i] = 0;
+  }
+  if (saved->oracle_heavens_uses[which] >= maximum) return FALSE;
+  saved->oracle_heavens_uses[which]++;
+  if (save_char_checked(ch, 0)) return TRUE;
+  saved->oracle_heavens_day = old_day;
+  for (i = 0; i < 6; i++) saved->oracle_heavens_uses[i] = old_uses[i];
+  return FALSE;
+}
+
+ACMD(do_oracleheavens)
+{
+  char arg[MAX_INPUT_LENGTH], name[MAX_INPUT_LENGTH];
+  const char *remaining;
+  struct char_data *vict = NULL, *next;
+  int level, which, revelation, maximum, dc, amount, saved;
+  long source_id;
+  time_t now = time(NULL);
+  if (IS_NPC(ch) || !ch->player_specials ||
+      ch->player_specials->saved.oracle_mystery != ORACLE_HEAVENS ||
+      (level = CLASS_LEVEL(ch, CLASS_ORACLE)) < 1)
+  { send_to_char(ch, "You have no Heavens mystery powers.\r\n"); return; }
+  remaining = one_argument(argument, arg, sizeof(arg));
+  one_argument(remaining, name, sizeof(name));
+  if (*arg && is_abbrev(arg, "coat")) { which = 0; revelation = ORACLE_HEAVENS_COAT; }
+  else if (*arg && is_abbrev(arg, "void")) { which = 1; revelation = ORACLE_HEAVENS_VOID; }
+  else if (*arg && is_abbrev(arg, "lure")) { which = 2; revelation = ORACLE_HEAVENS_LURE; }
+  else if (*arg && is_abbrev(arg, "spray")) { which = 3; revelation = ORACLE_HEAVENS_SPRAY; }
+  else if (*arg && is_abbrev(arg, "insight")) { which = 4; revelation = ORACLE_HEAVENS_INSIGHT; }
+  else if (*arg && is_abbrev(arg, "ward")) { which = 5; revelation = ORACLE_HEAVENS_WARD; }
+  else { send_to_char(ch, "Usage: oracleheavens coat | void <enemy> | lure | spray | insight | ward [group member]\r\n"); return; }
+  if (!ORACLE_HAS_HEAVENS_REVELATION(ch, revelation))
+  { send_to_char(ch, "You have not learned that Heavens revelation.\r\n"); return; }
+  if (IN_ROOM(ch) == NOWHERE) return;
+  if ((which == 1 || which == 3) && ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL))
+  { send_to_char(ch, "A peaceful force prevents that attack.\r\n"); return; }
+  if (which == 2 && (ROOM_FLAGGED(IN_ROOM(ch), ROOM_NOFLY) || affected_by_spell(ch, SKILL_RUSH_OF_GALE_SPIRITS)))
+  { send_to_char(ch, "You cannot take flight here.\r\n"); return; }
+  if (which == 1)
+  {
+    vict = *name ? get_char_room_vis(ch, name, NULL) : NULL;
+    if (!vict || !aoeOK(ch, vict, SPELL_CONE_OF_COLD) ||
+        (IS_NPC(vict) && (MOB_FLAGGED(vict, MOB_NOKILL) || !is_mission_mob(ch, vict) || !ok_damage_shopkeeper(ch, vict))))
+    { send_to_char(ch, "Choose an eligible hostile target in the room.\r\n"); return; }
+  }
+  if (which == 5)
+  {
+    vict = *name ? get_char_room_vis(ch, name, NULL) : ch;
+    if (!vict || GET_HIT(vict) <= 0 || (vict != ch && (!GROUP(ch) || GROUP(ch) != GROUP(vict))))
+    { send_to_char(ch, "Choose yourself or a group member in the room.\r\n"); return; }
+  }
+  if (!is_action_available(ch, which == 2 || which == 4 ? atSWIFT : atSTANDARD, TRUE)) return;
+  maximum = which == 2 || which == 5 ? 1 : 3 + MAX(0, GET_CHA_BONUS(ch));
+  if (!oracle_heavens_spend(ch, which, maximum))
+  { send_to_char(ch, "That Heavens power is exhausted or could not be saved.\r\n"); return; }
+  if (which == 2 || which == 4) USE_SWIFT_ACTION(ch); else USE_STANDARD_ACTION(ch);
+  if (which == 0)
+  {
+    ch->char_specials.oracle_heavens_coat_until = now + 5 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    send_to_char(ch, "A coat of many stars surrounds you.\r\n");
+    act("A coat of many stars surrounds $n.", TRUE, ch, 0, 0, TO_ROOM);
+    return;
+  }
+  if (which == 2)
+  {
+    struct affected_type af;
+    affect_from_char(ch, AFFECT_ORACLE_HEAVENS_FLIGHT);
+    new_affect(&af); af.spell = AFFECT_ORACLE_HEAVENS_FLIGHT; af.duration = 5;
+    af.legendary_expiry = now + 5 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    SET_BIT_AR(af.bitvector, AFF_FLYING); affect_to_char(ch, &af);
+    send_to_char(ch, "The heavens lift you into the air.\r\n");
+    return;
+  }
+  if (which == 4)
+  {
+    ch->char_specials.oracle_heavens_insight_until = now + 3 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    send_to_char(ch, "You glimpse a guiding pattern among the stars.\r\n");
+    return;
+  }
+  if (which == 5)
+  {
+    vict->char_specials.oracle_heavens_ward_until = now + 5 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    send_to_char(ch, "A moonlit ward protects your ally.\r\n");
+    if (vict != ch) send_to_char(vict, "A moonlit ward steadies your mind.\r\n");
+    return;
+  }
+  dc = 10 + level / 2 + GET_CHA_BONUS(ch);
+  if (which == 1)
+  {
+    amount = dice(MIN(10, MAX(1, level / 2)), 6);
+    saved = savingthrow_flatdc(ch, vict, SAVING_FORT, 0, dc, CAST_INNATE, EVOCATION, SPELL_CONE_OF_COLD);
+    if (saved) amount /= 2;
+    if (!saved && level >= 10 && !AFF_FLAGGED(vict, AFF_FATIGUED) && IS_LIVING(vict) &&
+        !(ORACLE_HAS_CURSE(vict, ORACLE_LAME) && CLASS_LEVEL(vict, CLASS_ORACLE) >= 5))
+    {
+      struct affected_type af;
+      new_affect(&af); af.spell = AFFECT_ORACLE_HEAVENS_FATIGUE; af.duration = 1;
+      af.legendary_expiry = now + (PULSE_VIOLENCE / PASSES_PER_SEC);
+      SET_BIT_AR(af.bitvector, AFF_FATIGUED); affect_to_char(vict, &af);
+      send_to_char(vict, "Interstellar cold leaves you fatigued.\r\n");
+    }
+    damage(ch, vict, amount, TYPE_UNDEFINED, DAM_COLD, FALSE);
+    return;
+  }
+  send_to_char(ch, "You release a spray of shooting stars!\r\n");
+  source_id = GET_ID(ch);
+  for (vict = world[IN_ROOM(ch)].people; vict; vict = next)
+  {
+    next = vict->next_in_room;
+    if (!aoeOK(ch, vict, SPELL_FIREBALL) ||
+        (IS_NPC(vict) && (MOB_FLAGGED(vict, MOB_NOKILL) || !is_mission_mob(ch, vict) || !ok_damage_shopkeeper(ch, vict)))) continue;
+    amount = dice(MIN(10, MAX(1, level / 2)), 4);
+    if (savingthrow_flatdc(ch, vict, SAVING_REFL, 0, dc, CAST_INNATE, EVOCATION, SPELL_FIREBALL)) amount /= 2;
+    damage(ch, vict, amount, TYPE_UNDEFINED, DAM_FIRE, FALSE);
+    if (find_char(source_id) != ch || DEAD(ch) || PLR_FLAGGED(ch, PLR_NOTDEADYET)) return;
+  }
+}
+
+bool oracle_nature_spend(struct char_data *ch, int which, int maximum)
+{
+  struct player_special_data_saved *saved;
+  time_t now = time(NULL), old_day;
+  int old_uses[2], i;
+  if (!ch || IS_NPC(ch) || !ch->player_specials || which < 0 || which >= 2 || maximum <= 0) return FALSE;
+  saved = &ch->player_specials->saved;
+  old_day = saved->oracle_nature_day;
+  for (i = 0; i < 2; i++) old_uses[i] = saved->oracle_nature_uses[i];
+  if (old_day <= 0 || now < old_day || now - old_day >= SECS_PER_MUD_DAY)
+  {
+    saved->oracle_nature_day = now;
+    for (i = 0; i < 2; i++) saved->oracle_nature_uses[i] = 0;
+  }
+  if (saved->oracle_nature_uses[which] >= maximum) return FALSE;
+  saved->oracle_nature_uses[which]++;
+  if (save_char_checked(ch, 0)) return TRUE;
+  saved->oracle_nature_day = old_day;
+  for (i = 0; i < 2; i++) saved->oracle_nature_uses[i] = old_uses[i];
+  return FALSE;
+}
+
+ACMD(do_oraclenature)
+{
+  char arg[MAX_INPUT_LENGTH], name[MAX_INPUT_LENGTH];
+  const char *remaining;
+  struct char_data *vict;
+  int level, which, amount, dc, dealt;
+  long source_id;
+  if (IS_NPC(ch) || !ch->player_specials || ch->player_specials->saved.oracle_mystery != ORACLE_NATURE ||
+      (level = CLASS_LEVEL(ch, CLASS_ORACLE)) < 1)
+  { send_to_char(ch, "You have no Nature mystery powers.\r\n"); return; }
+  remaining = one_argument(argument, arg, sizeof(arg));
+  one_argument(remaining, name, sizeof(name));
+  if (*arg && is_abbrev(arg, "leach")) which = 0;
+  else if (*arg && is_abbrev(arg, "ward")) which = 1;
+  else { send_to_char(ch, "Usage: oraclenature leach <enemy> | ward [companion]\r\n"); return; }
+  if (!ORACLE_HAS_NATURE_REVELATION(ch, which ? ORACLE_NATURE_WARD : ORACLE_NATURE_LEACH))
+  { send_to_char(ch, "You have not learned that Nature revelation.\r\n"); return; }
+  if (IN_ROOM(ch) == NOWHERE) return;
+  vict = *name ? get_char_room_vis(ch, name, NULL) : (which ? ch : NULL);
+  if (which == 0)
+  {
+    if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL) || !vict || !aoeOK(ch, vict, SPELL_HARM) ||
+        (IS_NPC(vict) && (MOB_FLAGGED(vict, MOB_NOKILL) || !is_mission_mob(ch, vict) || !ok_damage_shopkeeper(ch, vict))))
+    { send_to_char(ch, "Choose an eligible hostile target in a non-peaceful room.\r\n"); return; }
+  }
+  else if (!vict || GET_HIT(vict) <= 0 || (vict != ch && vict != get_animal_companion_mob(ch)))
+  { send_to_char(ch, "Choose yourself or your animal companion in the room.\r\n"); return; }
+  if (!is_action_available(ch, atSTANDARD, TRUE)) return;
+  if (!oracle_nature_spend(ch, which, 3 + MAX(0, GET_CHA_BONUS(ch))))
+  { send_to_char(ch, "That Nature power is exhausted or could not be saved.\r\n"); return; }
+  USE_STANDARD_ACTION(ch);
+  if (which)
+  {
+    vict->char_specials.oracle_nature_ward_until = time(NULL) + 5 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    vict->char_specials.oracle_nature_ward_bonus = level >= 15 ? 4 : 2;
+    send_to_char(ch, "Nature's ward protects %s from poison and disease.\r\n", vict == ch ? "you" : GET_NAME(vict));
+    return;
+  }
+  dc = 10 + level / 2 + GET_CHA_BONUS(ch);
+  amount = dice(MIN(10, MAX(1, level / 2)), 6);
+  if (savingthrow_flatdc(ch, vict, SAVING_FORT, 0, dc, CAST_INNATE, NECROMANCY, SPELL_HARM)) amount /= 2;
+  source_id = GET_ID(ch);
+  dealt = oracle_nature_deal_damage(ch, vict, amount);
+  if (find_char(source_id) == ch && !DEAD(ch) && !PLR_FLAGGED(ch, PLR_NOTDEADYET) && dealt > 0)
+    process_healing(ch, ch, 0, dealt / 4, 0, 0);
+}
+
+/* Curse-granted supernatural magic uses a saved cooldown, not spell slots. */
+ACMD(do_oraclecurse)
+{
+  int spell = 0, level;
+  time_t now, old_ready;
+  if (IS_NPC(ch) || !ch->player_specials || (level = CLASS_LEVEL(ch, CLASS_ORACLE)) < 1)
+  {
+    send_to_char(ch, "You have no oracle curse power.\r\n");
+    return;
+  }
+  if (ORACLE_HAS_CURSE(ch, ORACLE_HAUNTED) && level >= 5) spell = SPELL_LEVITATE;
+  else if (ORACLE_HAS_CURSE(ch, ORACLE_MARKED) && level >= 10) spell = SPELL_DETECT_INVIS;
+  else if (ORACLE_HAS_CURSE(ch, ORACLE_POWERLESS_PROPHECY) && level >= 11) spell = SPELL_SHIELD_OF_FAITH;
+  if (!spell)
+  {
+    send_to_char(ch, "Your curse has no active power available at your oracle level.\r\n");
+    return;
+  }
+  if (!is_action_available(ch, atSTANDARD, TRUE)) return;
+  now = time(NULL);
+  if (ch->player_specials->saved.oracle_curse_ready > now)
+  {
+    send_to_char(ch, "Your curse power is not ready yet.\r\n");
+    return;
+  }
+  old_ready = ch->player_specials->saved.oracle_curse_ready;
+  ch->player_specials->saved.oracle_curse_ready = now + 300;
+  if (!save_char_checked(ch, 0))
+  {
+    ch->player_specials->saved.oracle_curse_ready = old_ready;
+    send_to_char(ch, "Your curse power could not be saved; try again later.\r\n");
+    return;
+  }
+  USE_STANDARD_ACTION(ch);
+  call_magic(ch, ch, NULL, spell, 0, level, CAST_INNATE);
+  if (ORACLE_HAS_CURSE(ch, ORACLE_MARKED))
+    call_magic(ch, ch, NULL, SPELL_SENSE_LIFE, 0, level, CAST_INNATE);
+}
+
 ACMD(do_sorcerer_arcane_apotheosis)
 {
   char arg[MAX_INPUT_LENGTH] = {'\0'};
@@ -1694,6 +2428,190 @@ ACMDU(do_perform) {
   perform_perform(ch);
 }
  */
+
+bool oracle_stone_spend(struct char_data *ch, int which, int maximum)
+{
+  struct player_special_data_saved *saved;
+  time_t now = time(NULL), old_day;
+  int old_uses[5], i;
+  if (!ch || IS_NPC(ch) || !ch->player_specials || which < 0 || which >= 5 || maximum <= 0) return FALSE;
+  saved = &ch->player_specials->saved;
+  old_day = saved->oracle_stone_day;
+  for (i = 0; i < 5; i++) old_uses[i] = saved->oracle_stone_uses[i];
+  if (old_day <= 0 || now < old_day || now - old_day >= SECS_PER_MUD_DAY)
+  {
+    saved->oracle_stone_day = now;
+    for (i = 0; i < 5; i++) saved->oracle_stone_uses[i] = 0;
+  }
+  if (saved->oracle_stone_uses[which] >= maximum) return FALSE;
+  saved->oracle_stone_uses[which]++;
+  if (save_char_checked(ch, 0)) return TRUE;
+  saved->oracle_stone_day = old_day;
+  for (i = 0; i < 5; i++) saved->oracle_stone_uses[i] = old_uses[i];
+  return FALSE;
+}
+
+ACMD(do_oraclestone)
+{
+  char arg[MAX_INPUT_LENGTH], name[MAX_INPUT_LENGTH];
+  const char *remaining;
+  struct char_data *vict, *next;
+  long source_id;
+  int level, which, revelation, maximum, dc, amount, dam_type;
+  if (IS_NPC(ch) || !ch->player_specials || ch->player_specials->saved.oracle_mystery != ORACLE_STONE ||
+      (level = CLASS_LEVEL(ch, CLASS_ORACLE)) < 1)
+  { send_to_char(ch, "You have no Stone mystery powers.\r\n"); return; }
+  remaining = one_argument(argument, arg, sizeof(arg));
+  one_argument(remaining, name, sizeof(name));
+  if (*arg && is_abbrev(arg, "armor")) { which = 0; revelation = ORACLE_STONE_ARMOR; }
+  else if (*arg && is_abbrev(arg, "rock")) { which = 1; revelation = ORACLE_STONE_ROCK; }
+  else if (*arg && is_abbrev(arg, "iron")) { which = 2; revelation = ORACLE_STONE_IRON; }
+  else if (*arg && is_abbrev(arg, "shards")) { which = 3; revelation = ORACLE_STONE_SHARDS; }
+  else if (*arg && is_abbrev(arg, "final")) { which = 4; revelation = ORACLE_STONE_IRON; }
+  else { send_to_char(ch, "Usage: oraclestone armor | rock <enemy> | iron | shards | final\r\n"); return; }
+  if (!ORACLE_HAS_STONE_REVELATION(ch, revelation) || (which == 4 && !ORACLE_STONE_FINAL(ch)))
+  { send_to_char(ch, "You have not learned that Stone power.\r\n"); return; }
+  if (IN_ROOM(ch) == NOWHERE) return;
+  if ((which == 1 || which == 3) && ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL))
+  { send_to_char(ch, "A peaceful force prevents that attack.\r\n"); return; }
+  vict = which == 1 && *name ? get_char_room_vis(ch, name, NULL) : NULL;
+  if (which == 1 && (!vict || !aoeOK(ch, vict, SPELL_FIREBALL) ||
+      (IS_NPC(vict) && (MOB_FLAGGED(vict, MOB_NOKILL) || !is_mission_mob(ch, vict) || !ok_damage_shopkeeper(ch, vict)))))
+  { send_to_char(ch, "Choose an eligible hostile target in the room.\r\n"); return; }
+  if (!is_action_available(ch, atSTANDARD, TRUE)) return;
+  maximum = which < 2 ? 3 + MAX(0, GET_CHA_BONUS(ch)) : 1;
+  if (!oracle_stone_spend(ch, which, maximum))
+  { send_to_char(ch, "That Stone power is exhausted or could not be saved.\r\n"); return; }
+  USE_STANDARD_ACTION(ch);
+  if (which == 0)
+  {
+    ch->char_specials.oracle_stone_armor_until = time(NULL) + 5 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    send_to_char(ch, "Stone forms a protective layer over you.\r\n");
+    return;
+  }
+  if (which == 2 || which == 4)
+  {
+    ch->char_specials.oracle_stone_iron_until = time(NULL) + 3 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    ch->char_specials.oracle_stone_iron_remaining = MAX(60, MIN(150, level * 10));
+    send_to_char(ch, "Your skin hardens like iron.\r\n");
+    return;
+  }
+  dc = 10 + level / 2 + GET_CHA_BONUS(ch);
+  source_id = GET_ID(ch);
+  if (which == 1)
+  {
+    amount = dice(MIN(10, MAX(1, level / 2)), 6);
+    if (savingthrow_flatdc(ch, vict, SAVING_REFL, 0, dc, CAST_INNATE, EVOCATION, SPELL_FIREBALL)) amount /= 2;
+    damage(ch, vict, amount, TYPE_UNDEFINED, DAM_BLUDGEON, FALSE);
+    return;
+  }
+  send_to_char(ch, "You unleash a storm of jagged earth shards!\r\n");
+  dam_type = DAM_PUNCTURE;
+  for (vict = world[IN_ROOM(ch)].people; vict; vict = next)
+  {
+    next = vict->next_in_room;
+    if (!aoeOK(ch, vict, SPELL_FIREBALL) ||
+        (IS_NPC(vict) && (MOB_FLAGGED(vict, MOB_NOKILL) || !is_mission_mob(ch, vict) || !ok_damage_shopkeeper(ch, vict)))) continue;
+    amount = dice(MIN(15, level), 6);
+    if (savingthrow_flatdc(ch, vict, SAVING_REFL, 0, dc, CAST_INNATE, EVOCATION, SPELL_FIREBALL)) amount /= 2;
+    damage(ch, vict, amount, TYPE_UNDEFINED, dam_type, FALSE);
+    if (find_char(source_id) != ch || DEAD(ch) || PLR_FLAGGED(ch, PLR_NOTDEADYET)) return;
+  }
+}
+
+bool oracle_waves_spend(struct char_data *ch, int which, int maximum)
+{
+  struct player_special_data_saved *saved;
+  time_t now = time(NULL), old_day;
+  int old_uses[4], i;
+  if (!ch || IS_NPC(ch) || !ch->player_specials || which < 0 || which >= 4 || maximum <= 0) return FALSE;
+  saved = &ch->player_specials->saved;
+  old_day = saved->oracle_waves_day;
+  for (i = 0; i < 4; i++) old_uses[i] = saved->oracle_waves_uses[i];
+  if (old_day <= 0 || now < old_day || now - old_day >= SECS_PER_MUD_DAY)
+  {
+    saved->oracle_waves_day = now;
+    for (i = 0; i < 4; i++) saved->oracle_waves_uses[i] = 0;
+  }
+  if (saved->oracle_waves_uses[which] >= maximum) return FALSE;
+  saved->oracle_waves_uses[which]++;
+  if (save_char_checked(ch, 0)) return TRUE;
+  saved->oracle_waves_day = old_day;
+  for (i = 0; i < 4; i++) saved->oracle_waves_uses[i] = old_uses[i];
+  return FALSE;
+}
+
+ACMD(do_oraclewaves)
+{
+  char arg[MAX_INPUT_LENGTH], name[MAX_INPUT_LENGTH];
+  const char *remaining;
+  struct char_data *vict = NULL;
+  struct affected_type af;
+  int level, which, revelation, maximum, dc, amount, saved;
+  if (IS_NPC(ch) || !ch->player_specials || ch->player_specials->saved.oracle_mystery != ORACLE_WAVES ||
+      (level = CLASS_LEVEL(ch, CLASS_ORACLE)) < 1)
+  { send_to_char(ch, "You have no Waves mystery powers.\r\n"); return; }
+  remaining = one_argument(argument, arg, sizeof(arg));
+  one_argument(remaining, name, sizeof(name));
+  if (*arg && is_abbrev(arg, "surge")) { which = 0; revelation = ORACLE_WAVES_SURGE; }
+  else if (*arg && is_abbrev(arg, "touch")) { which = 1; revelation = ORACLE_WAVES_TOUCH; }
+  else if (*arg && is_abbrev(arg, "breath")) { which = 2; revelation = ORACLE_WAVES_BREATH; }
+  else if (*arg && is_abbrev(arg, "waveborne")) { which = 3; revelation = ORACLE_WAVES_WAVEBORNE; }
+  else { send_to_char(ch, "Usage: oraclewaves surge <enemy> | touch <enemy> | breath [group member] | waveborne\r\n"); return; }
+  if (!ORACLE_HAS_WAVES_REVELATION(ch, revelation))
+  { send_to_char(ch, "You have not learned that Waves revelation.\r\n"); return; }
+  if (IN_ROOM(ch) == NOWHERE) return;
+  if (which < 2)
+  {
+    if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL))
+    { send_to_char(ch, "A peaceful force prevents that attack.\r\n"); return; }
+    vict = *name ? get_char_room_vis(ch, name, NULL) : NULL;
+    if (!vict || !aoeOK(ch, vict, SPELL_FIREBALL) ||
+        (IS_NPC(vict) && (MOB_FLAGGED(vict, MOB_NOKILL) || !is_mission_mob(ch, vict) || !ok_damage_shopkeeper(ch, vict))) ||
+        (which == 1 && FIGHTING(ch) && combat_distance(ch, vict) > 5))
+    { send_to_char(ch, "Choose an eligible enemy%s.\r\n", which == 1 ? " within melee reach" : " in the room"); return; }
+  }
+  else if (which == 2)
+  {
+    vict = *name ? get_char_room_vis(ch, name, NULL) : ch;
+    if (!vict || GET_HIT(vict) <= 0 || (vict != ch && (!GROUP(ch) || GROUP(ch) != GROUP(vict))))
+    { send_to_char(ch, "Choose yourself or a consenting group member in the room.\r\n"); return; }
+    if (AFF_FLAGGED(vict, AFF_SCUBA) || ORACLE_WAVES_FINAL(vict))
+    { send_to_char(ch, "They can already breathe water.\r\n"); return; }
+  }
+  else if (AFF_FLAGGED(ch, AFF_WATERWALK))
+  { send_to_char(ch, "You can already walk on water.\r\n"); return; }
+  if (!is_action_available(ch, which == 3 ? atSWIFT : atSTANDARD, TRUE)) return;
+  maximum = which == 3 ? 1 : 3 + MAX(0, GET_CHA_BONUS(ch));
+  if (!oracle_waves_spend(ch, which, maximum))
+  { send_to_char(ch, "That Waves power is exhausted or could not be saved.\r\n"); return; }
+  if (which == 3) USE_SWIFT_ACTION(ch); else USE_STANDARD_ACTION(ch);
+  if (which >= 2)
+  {
+    int spell = which == 2 ? SPELL_WATER_BREATHE : SPELL_WATERWALK;
+    if (which == 3) vict = ch;
+    new_affect(&af); af.spell = spell; af.duration = 5;
+    af.legendary_expiry = time(NULL) + 5 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    SET_BIT_AR(af.bitvector, which == 2 ? AFF_SCUBA : AFF_WATERWALK);
+    affect_to_char(vict, &af);
+    send_to_char(ch, which == 2 ? "The waves grant water breathing.\r\n" : "The waves bear you across the water.\r\n");
+    if (vict != ch) send_to_char(vict, "The waves grant you the ability to breathe water.\r\n");
+    return;
+  }
+  if (which == 1 && attack_roll(ch, vict, ATTACK_TYPE_UNARMED, TRUE, 1) <= 0)
+  { send_to_char(ch, "Your wintry touch misses.\r\n"); return; }
+  dc = 10 + level / 2 + GET_CHA_BONUS(ch);
+  amount = which == 0 ? dice(MIN(10, MAX(1, level / 2)), 6) : dice(1, 6) + level / 2;
+  saved = savingthrow_flatdc(ch, vict, which == 0 ? SAVING_REFL : SAVING_FORT,
+                             0, dc, CAST_INNATE, EVOCATION, SPELL_CONE_OF_COLD);
+  if (saved) amount /= 2;
+  if (which == 0 && !saved && level >= 7)
+  {
+    vict->char_specials.oracle_waves_surge_until = time(NULL) + (PULSE_VIOLENCE / PASSES_PER_SEC);
+    send_to_char(vict, "The force of the wave throws off your attacks.\r\n");
+  }
+  damage(ch, vict, amount, TYPE_UNDEFINED, which == 0 ? DAM_BLUDGEON : DAM_COLD, FALSE);
+}
 
 void perform_call(struct char_data *ch, int call_type, int level)
 {
@@ -1956,6 +2874,14 @@ void perform_call(struct char_data *ch, int call_type, int level)
     Y_LOC(mob) = world[IN_ROOM(ch)].coords[1];
   }
 
+  /* Nature's black bear can serve as a mount without changing the prototype
+   * or granting mountability to other classes' animal companions. */
+  if (call_type == MOB_C_ANIMAL && mob_num == ORACLE_NATURE_BEAR_VNUM &&
+      ORACLE_HAS_NATURE_REVELATION(ch, ORACLE_NATURE_COMPANION))
+  {
+    SET_BIT_AR(MOB_FLAGS(mob), MOB_MOUNTABLE);
+    GET_REAL_SIZE(mob) = MAX(GET_REAL_SIZE(mob), SIZE_LARGE);
+  }
   char_to_room(mob, IN_ROOM(ch));
   IS_CARRYING_W(mob) = 0;
   IS_CARRYING_N(mob) = 0;
@@ -2240,7 +3166,9 @@ ACMD(do_call)
     if (CLASS_LEVEL(ch, CLASS_RANGER) >= 4)
       level += CLASS_LEVEL(ch, CLASS_RANGER) - 3;
 
-    if (!HAS_FEAT(ch, FEAT_ANIMAL_COMPANION))
+    if (ORACLE_HAS_NATURE_REVELATION(ch, ORACLE_NATURE_COMPANION))
+      level += MAX(1, CLASS_LEVEL(ch, CLASS_ORACLE) - 3);
+    if (!HAS_FEAT(ch, FEAT_ANIMAL_COMPANION) && !ORACLE_HAS_NATURE_REVELATION(ch, ORACLE_NATURE_COMPANION))
     {
       send_to_char(ch, "You do not have an animal companion.\r\n");
       return;

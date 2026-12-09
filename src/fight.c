@@ -20,6 +20,7 @@
 #include "legendary_equipment.h"
 #include "legendary_earnings.h"
 #include "structs.h"
+#include "oracle.h"
 #include "spell_batch_final.h"
 #include "religion.h"
 #include "class_improvements.h"
@@ -1426,6 +1427,14 @@ int get_initiative_modifier(struct char_data *ch)
   int initiative = 0;
 
   initiative += GET_DEX_BONUS(ch) + 4 * HAS_FEAT(ch, FEAT_IMPROVED_INITIATIVE);
+  if (!IS_NPC(ch) && ch->player_specials)
+    initiative += oracle_curse_initiative_modifier(ch->player_specials->saved.oracle_curse,
+                                                  CLASS_LEVEL(ch, CLASS_ORACLE));
+  if (!IS_NPC(ch) && ch->player_specials)
+    initiative += oracle_war_sight_bonus(ch->player_specials->saved.oracle_mystery,
+                                       CLASS_LEVEL(ch, CLASS_ORACLE),
+                                       ch->player_specials->saved.oracle_revelations,
+                                       ORACLE_MAX_REVELATIONS);
   if (epic_feat_rank(ch, FEAT_SUPERIOR_INITIATIVE)) initiative += 4;
   initiative += 2 * HAS_FEAT(ch, FEAT_IMPROVED_REACTION);
   initiative += GET_WIS_BONUS(ch) * HAS_FEAT(ch, FEAT_CUNNING_INITIATIVE);
@@ -1864,7 +1873,18 @@ static int compute_armor_class_with_decoy(struct char_data *attacker, struct cha
   if (has_dex_bonus_to_ac(attacker, ch))
   {
     /* this will include a dex-cap bonus on equipment as well */
-    bonuses[BONUS_TYPE_DODGE] += GET_DEX_BONUS(ch);
+    if (ORACLE_HAS_NATURE_REVELATION(ch, ORACLE_NATURE_WHISPERS) &&
+        compute_gear_armor_type(ch) <= ARMOR_TYPE_LIGHT)
+    {
+      int modifier = GET_CHA_BONUS(ch);
+      /* Keep the same situational penalties that apply to the Dexterity
+       * component, even though the underlying ability is substituted. */
+      if (AFF_FLAGGED(ch, AFF_GRAPPLED) || AFF_FLAGGED(ch, AFF_ENTANGLED)) modifier -= 2;
+      if (AFF_FLAGGED(ch, AFF_PINNED)) modifier = -5;
+      bonuses[BONUS_TYPE_DODGE] += MIN(compute_gear_max_dex(ch), modifier);
+    }
+    else
+      bonuses[BONUS_TYPE_DODGE] += GET_DEX_BONUS(ch);
     if (decoy)
       bonuses[BONUS_TYPE_DODGE] += legendary_signature_dodge(ch, false);
 
@@ -2290,8 +2310,28 @@ static int compute_armor_class_with_decoy(struct char_data *attacker, struct cha
   if (final_batch_fervor(ch, FERVOR_DEFENSE) && has_dex_bonus_to_ac(attacker, ch))
     bonuses[BONUS_TYPE_DODGE] += 2;
 
+  if (ORACLE_HAS_BATTLE_REVELATION(ch, ORACLE_BATTLE_IRON_SKIN))
+  {
+    int level = CLASS_LEVEL(ch, CLASS_ORACLE);
+    bonuses[BONUS_TYPE_NATURALARMOR] = MAX(bonuses[BONUS_TYPE_NATURALARMOR],
+                                           level >= 15 ? 3 : level >= 7 ? 2 : 1);
+  }
   for(i=0;i<NUM_BONUS_TYPES;++i)
     bonuses[i]=epic_destiny_merge_ac(ch,i,bonuses[i],has_dex_bonus_to_ac(attacker,ch));
+
+  /* Coat of Many Stars is an ordinary, nonstacking armor bonus. */
+  if (!is_touch && ch->char_specials.oracle_heavens_coat_until > time(NULL) &&
+      ORACLE_HAS_HEAVENS_REVELATION(ch, ORACLE_HEAVENS_COAT))
+    bonuses[BONUS_TYPE_ARMOR] = MAX(bonuses[BONUS_TYPE_ARMOR], CLASS_LEVEL(ch, CLASS_ORACLE) >= 11 ? 4 : 2);
+
+  if (!is_touch && ch->char_specials.oracle_stone_armor_until > time(NULL) &&
+      ORACLE_HAS_STONE_REVELATION(ch, ORACLE_STONE_ARMOR))
+    bonuses[BONUS_TYPE_ARMOR] = MAX(bonuses[BONUS_TYPE_ARMOR], CLASS_LEVEL(ch, CLASS_ORACLE) >= 11 ? 4 : 2);
+
+  /* Bone Armor is explicitly additive to worn and magical armor. */
+  if (!is_touch && ch->char_specials.oracle_bone_armor_until > time(NULL) &&
+      ORACLE_HAS_BONES_REVELATION(ch, ORACLE_BONES_ARMOR))
+    bonuses[BONUS_TYPE_ARMOR] += CLASS_LEVEL(ch, CLASS_ORACLE) >= 11 ? 4 : 2;
 
   /* Add up all the bonuses */
   if (is_touch)
@@ -2571,6 +2611,11 @@ bool set_fighting(struct char_data *ch, struct char_data *vict)
                  get_walkto_landmark_name(walkto_vnum_to_list_row(GET_WALKTO_LOC(vict))));
     GET_WALKTO_LOC(vict) = 0;
   }
+
+  if (ORACLE_HAS_CURSE(ch, ORACLE_POWERLESS_PROPHECY))
+    ch->player_specials->oracle_prophecy_until = time(NULL) + 6;
+  if (ORACLE_HAS_CURSE(ch, ORACLE_RESTLESS) && CLASS_LEVEL(ch, CLASS_ORACLE) >= 10)
+    send_to_char(ch, "Your restless visions warn you that danger is near.\r\n");
 
   GET_INITIATIVE(ch) = roll_initiative(ch);
 
@@ -3533,6 +3578,7 @@ void die(struct char_data *ch, struct char_data *killer)
   legendary_effects_cancel(ch);
   epic_destiny_effects_cancel(ch);
   ch->legendary_knockdown = false;
+  if (!IS_NPC(ch)) oracle_bones_release_owned(ch);
   if (!killer)
     return;
 
@@ -4770,6 +4816,37 @@ int compute_energy_absorb(struct char_data *ch, int dam_type)
   dam_reduction = MAX(dam_reduction, epic_eidolon_resistance(ch, dam_type));
   dam_reduction = MAX(dam_reduction,epic_destiny_undead_resistance(ch,dam_type));
   dam_reduction = MAX(dam_reduction,epic_destiny_energy_resistance(ch,dam_type));
+  if (dam_type == DAM_FIRE && !IS_NPC(ch) && ch->player_specials &&
+      ch->player_specials->saved.oracle_mystery == ORACLE_FLAME)
+  {
+    int level = CLASS_LEVEL(ch, CLASS_ORACLE), resistance = 0;
+    if (ORACLE_HAS_FLAME_REVELATION(ch, ORACLE_FLAME_MOLTEN_SKIN))
+      resistance = level >= 15 ? 20 : level >= 7 ? 10 : 5;
+    if (level >= 20) resistance = MAX(resistance, 30);
+    dam_reduction = MAX(dam_reduction, resistance);
+  }
+  if (dam_type == DAM_COLD && !IS_NPC(ch) && ch->player_specials &&
+      ch->player_specials->saved.oracle_mystery == ORACLE_WAVES)
+  {
+    int level = CLASS_LEVEL(ch, CLASS_ORACLE), resistance = 0;
+    if (ORACLE_HAS_WAVES_REVELATION(ch, ORACLE_WAVES_ICY_SKIN))
+      resistance = level >= 15 ? 20 : level >= 7 ? 10 : 5;
+    if (level >= 20) resistance = MAX(resistance, 30);
+    dam_reduction = MAX(dam_reduction, resistance);
+  }
+  if (dam_type == DAM_ACID && !IS_NPC(ch) && ch->player_specials &&
+      ch->player_specials->saved.oracle_mystery == ORACLE_STONE)
+  {
+    int level = CLASS_LEVEL(ch, CLASS_ORACLE), resistance = 0;
+    if (ORACLE_HAS_STONE_REVELATION(ch, ORACLE_STONE_ACID))
+      resistance = level >= 15 ? 20 : level >= 7 ? 10 : 5;
+    if (level >= 20) resistance = MAX(resistance, 30);
+    dam_reduction = MAX(dam_reduction, resistance);
+  }
+  if (dam_type == DAM_NEGATIVE && !IS_NPC(ch) && ch->player_specials)
+    dam_reduction = MAX(dam_reduction, oracle_bones_negative_resistance(
+      ch->player_specials->saved.oracle_mystery, CLASS_LEVEL(ch, CLASS_ORACLE),
+      ch->player_specials->saved.oracle_revelations, ORACLE_MAX_REVELATIONS));
   return (MIN(MAX_ENERGY_ABSORB, dam_reduction));
 }
 
@@ -5980,7 +6057,9 @@ int compute_concealment(struct char_data *ch, struct char_data *attacker)
     concealment += 20;
   else if (affected_by_spell(ch, WARLOCK_ENTROPIC_WARDING))
     concealment += 20;
-  else if (AFF_FLAGGED(ch, AFF_BLUR))
+  else if (AFF_FLAGGED(ch, AFF_BLUR) ||
+           (ch->char_specials.oracle_spirit_walk_until > time(NULL) &&
+            ORACLE_HAS_BONES_REVELATION(ch, ORACLE_BONES_SPIRIT_WALK)))
     concealment += 20;
 
   if (!bloodline_sees_weather(attacker))
@@ -6354,7 +6433,7 @@ static int damage_handling_epic(struct char_data *ch, struct char_data *victim, 
       /* once Damage Reduction is ready to launch, this should be removed */
       dam = handle_warding(ch, victim, dam);
       /* Apply Damage Reduction */
-      dam = apply_damage_reduction(ch, victim, NULL, dam, FALSE, attack_type);
+      dam = apply_damage_reduction_typed(ch, victim, dam, attack_type, dam_type);
     }
 
     if (dam <= 0 && (ch != victim))
@@ -6654,6 +6733,15 @@ int dam_killed_vict(struct char_data *ch, struct char_data *victim)
   struct char_data *tmp_char = NULL, *tch = NULL;
   struct obj_data *corpse_obj;
   bool stored_pet_death = is_revivable_pet(victim);
+
+  if (IS_NPC(victim) && victim->char_specials.oracle_bones_owner)
+  {
+    if (FIGHTING(ch) == victim) stop_fighting(ch);
+    if (FIGHTING(victim)) stop_fighting(victim);
+    GET_POS(victim) = POS_DEAD;
+    extract_char(victim);
+    return -1;
+  }
 
   if (!ok_damage_shopkeeper(ch, victim) || MOB_FLAGGED(victim, MOB_NOKILL) ||
       !is_mission_mob(ch, victim))
@@ -6956,6 +7044,100 @@ int damage(struct char_data *ch, struct char_data *victim, int dam, int w_type, 
   return damage_with_origin(ch, victim, dam, w_type, dam_type, offhand, LEG_ORIGIN_NORMAL);
 }
 
+int oracle_battle_morale(struct char_data *ch)
+{
+  int bonus = 0;
+  if (!ch) return 0;
+  if (ch->char_specials.oracle_battlecry_until > time(NULL))
+    bonus = ch->char_specials.oracle_battlecry_bonus;
+  if (!IS_NPC(ch) && ch->player_specials && AWAKE(ch) &&
+      ch->player_specials->saved.oracle_mystery == ORACLE_BATTLE &&
+      CLASS_LEVEL(ch, CLASS_ORACLE) >= 20)
+    bonus = MAX(bonus, 2);
+  return bonus;
+}
+
+int oracle_resiliency_remaining(struct char_data *ch)
+{
+  if (!ch || ch->char_specials.oracle_resiliency_until <= time(NULL)) return 0;
+  return MAX(0, ch->char_specials.oracle_resiliency_hp);
+}
+
+struct oracle_flame_burn {
+  long source_id, target_id;
+  time_t expires;
+  int dc, dice_count;
+  struct oracle_flame_burn *next;
+};
+static struct oracle_flame_burn *oracle_flame_burns;
+
+void oracle_flame_burning_purge(void)
+{
+  struct oracle_flame_burn **p = &oracle_flame_burns, *burn;
+  while ((burn = *p))
+  {
+    if (burn->expires <= time(NULL) || !find_char(burn->source_id) || !find_char(burn->target_id))
+    { *p = burn->next; free(burn); }
+    else p = &burn->next;
+  }
+}
+
+void oracle_flame_burning_hit(struct char_data *source, struct char_data *target, int damage_done)
+{
+  struct oracle_flame_burn *burn;
+  time_t now = time(NULL);
+  int count = 0;
+  if (!source || !target || source == target || damage_done <= 0 || GET_HIT(target) <= 0 ||
+      !ORACLE_HAS_FLAME_REVELATION(source, ORACLE_FLAME_BURNING_MAGIC) ||
+      source->char_specials.oracle_flame_burning_disabled ||
+      source->char_specials.oracle_flame_burning_ready > now ||
+      source->epic_spell_depth != 1 || source->epic_cast_context != CAST_SPELL ||
+      GET_CASTING_CLASS(source) != CLASS_ORACLE || !oracle_flame_fire_spell(source->epic_spell_context)) return;
+  oracle_flame_burning_purge();
+  for (burn = oracle_flame_burns; burn; burn = burn->next)
+  {
+    count++;
+    if (burn->source_id == GET_ID(source) && burn->target_id == GET_ID(target)) break;
+  }
+  if (!burn)
+  {
+    if (count >= 256) return;
+    CREATE(burn, struct oracle_flame_burn, 1);
+    burn->source_id = GET_ID(source); burn->target_id = GET_ID(target);
+    burn->next = oracle_flame_burns; oracle_flame_burns = burn;
+  }
+  burn->dc = 10 + CLASS_LEVEL(source, CLASS_ORACLE) / 2 + GET_CHA_BONUS(source);
+  burn->dice_count = CLASS_LEVEL(source, CLASS_ORACLE) >= 11 ? 2 : 1;
+  burn->expires = now + 30;
+  source->char_specials.oracle_flame_burning_ready = now + (PULSE_VIOLENCE / PASSES_PER_SEC);
+}
+
+void oracle_flame_burning_turn(struct char_data *target)
+{
+  struct oracle_flame_burn **p = &oracle_flame_burns, *burn;
+  long target_id = GET_ID(target);
+  oracle_flame_burning_purge();
+  while ((burn = *p))
+  {
+    struct char_data *source;
+    int dc, dice_count;
+    if (burn->target_id != target_id) { p = &burn->next; continue; }
+    source = find_char(burn->source_id); dc = burn->dc; dice_count = burn->dice_count;
+    *p = burn->next; free(burn); /* Remove before damage can re-enter combat. */
+    if (!source || !target || IN_ROOM(source) == NOWHERE || IN_ROOM(source) != IN_ROOM(target) ||
+        GET_HIT(source) <= 0 || GET_HIT(target) <= 0 || ROOM_FLAGGED(IN_ROOM(source), ROOM_PEACEFUL) ||
+        !ORACLE_HAS_FLAME_REVELATION(source, ORACLE_FLAME_BURNING_MAGIC) ||
+        !aoeOK(source, target, SPELL_FIRE_BOLT)) continue;
+    if (!savingthrow_flatdc(source, target, SAVING_REFL, 0, dc, CAST_INNATE, EVOCATION, SPELL_FIRE_BOLT))
+    {
+      damage(source, target, dice(dice_count, 6), TYPE_UNDEFINED, DAM_FIRE, FALSE);
+      if (find_char(target_id) != target || DEAD(target) ||
+          (IS_NPC(target) && MOB_FLAGGED(target, MOB_NOTDEADYET)) ||
+          (!IS_NPC(target) && PLR_FLAGGED(target, PLR_NOTDEADYET))) return;
+    }
+  }
+}
+
 int legendary_combat_packet(struct char_data *ch, struct char_data *victim, int dam, int w_type,
                             int dam_type, unsigned int origin, struct legendary_attack *technique,
                             int *extra)
@@ -6974,7 +7156,22 @@ int legendary_combat_packet(struct char_data *ch, struct char_data *victim, int 
   dam += legendary_bonus;
   if (!origin)
     legendary_record_action(ch, victim, LEG_ACTION_DAMAGE, NULL, MIN(dam, MAX(0, GET_HIT(victim))));
-  if (epic_temporary_remaining(victim)>legendary_temporary_remaining(victim))
+  if (victim->char_specials.oracle_spirit_until > time(NULL) &&
+      victim->char_specials.oracle_spirit_hp > MAX(oracle_resiliency_remaining(victim),
+      MAX(epic_temporary_remaining(victim), legendary_temporary_remaining(victim))))
+  {
+    int absorbed = MIN(dam, victim->char_specials.oracle_spirit_hp);
+    victim->char_specials.oracle_spirit_hp -= absorbed;
+    dam -= absorbed;
+  }
+  else if (oracle_resiliency_remaining(victim) >
+      MAX(epic_temporary_remaining(victim), legendary_temporary_remaining(victim)))
+  {
+    int absorbed = MIN(dam, oracle_resiliency_remaining(victim));
+    victim->char_specials.oracle_resiliency_hp -= absorbed;
+    dam -= absorbed;
+  }
+  else if (epic_temporary_remaining(victim)>legendary_temporary_remaining(victim))
     dam=epic_temporary_absorb(victim,dam);
   else
     dam = legendary_temporary_absorb(victim, dam);
@@ -7215,6 +7412,38 @@ static int resolve_damage(struct char_data *, struct char_data *, int, int, int,
                           struct legendary_attack *, int);
 static int resolve_damage_measured(struct char_data *, struct char_data *, int, int, int, int,
                                    unsigned int, struct legendary_attack *, int, int *, bool *);
+/* Called only on the final direct damage packet, after normal mitigation. */
+int oracle_waves_freeze_damage(struct char_data *ch, struct char_data *victim,
+                               int dam, int w_type, int dam_type, unsigned int origin)
+{
+  if (!origin && dam > 0 && dam_type == DAM_COLD && ch && victim && ch != victim &&
+      ch->char_specials.oracle_waves_freezing_pending &&
+      ch->char_specials.oracle_waves_freezing_target == GET_ID(victim) &&
+      ch->epic_spell_depth == 1 && ch->epic_cast_context == CAST_SPELL &&
+      ch->epic_spell_context == w_type &&
+      ch->char_specials.oracle_waves_freezing_ready <= time(NULL))
+  {
+    int bonus = CLASS_LEVEL(ch, CLASS_ORACLE) / 4;
+    /* Flat resistance was already paid by the base hit; percentage cold
+     * resistance or vulnerability must also scale the added cold damage. */
+    if (bonus > 0)
+      bonus = MAX(0, bonus - (int)((float)bonus * compute_damtype_reduction(victim, DAM_COLD, ch, w_type) / 100.0f));
+    if (bonus > 0)
+    {
+      dam += bonus;
+      ch->char_specials.oracle_waves_freezing_ready = time(NULL) + (PULSE_VIOLENCE / PASSES_PER_SEC);
+    }
+    ch->char_specials.oracle_waves_freezing_pending = FALSE;
+  }
+  return dam;
+}
+int oracle_nature_deal_damage(struct char_data *ch, struct char_data *victim, int amount)
+{
+  int dealt = 0;
+  resolve_damage_measured(ch, victim, amount, TYPE_UNDEFINED, DAM_NEGATIVE, FALSE,
+                          LEG_ORIGIN_NORMAL, NULL, -1, &dealt, NULL);
+  return dealt;
+}
 int damage_with_origin(struct char_data *ch, struct char_data *victim, int dam, int w_type,
                        int dam_type, int offhand, unsigned int origin)
 {
@@ -7604,8 +7833,22 @@ static int resolve_damage_measured(struct char_data *ch, struct char_data *victi
     if(survived) *survived=true;
     return 0;
   }
+  dam = oracle_waves_freeze_damage(ch, victim, dam, w_type, dam_type, origin);
+  /* Existing death-prevention abilities take precedence; spend durably first. */
+  if (dam > 0 && GET_HIT(victim) > 0 && dam >= GET_HIT(victim) &&
+      !IS_NPC(victim) && victim->player_specials &&
+      victim->player_specials->saved.oracle_mystery == ORACLE_BONES &&
+      CLASS_LEVEL(victim, CLASS_ORACLE) >= 20 && oracle_bones_spend(victim, 5, 1))
+  {
+    dam = GET_HIT(victim) - 1;
+    if (survived) *survived = true;
+    send_to_char(victim, "Your mystery defies death, leaving you at one hit point!\r\n");
+  }
   if(dealt) *dealt=MIN(MAX(0,dam),MAX(0,GET_HIT(victim)));
   GET_HIT(victim) -= dam;
+  if (!origin && dam > 0 && dam_type == DAM_FIRE && ch &&
+      ch->epic_spell_context == w_type)
+    oracle_flame_burning_hit(ch, victim, dam);
   if (!origin && ch && IS_EPIC_SPELL(w_type))
   {
     send_to_char(ch, "%s deals %d damage to %s.\r\n", spell_info[w_type].name, dam,
@@ -8175,6 +8418,12 @@ int compute_damage_bonus(struct char_data *ch, struct char_data *vict, struct ob
   {
     sprintf(strength, "Strength");
   }
+
+  if (wielded && GET_WEAPON_TYPE(wielded) >= 0 && GET_WEAPON_TYPE(wielded) < NUM_WEAPON_TYPES &&
+      ORACLE_HAS_BATTLE_REVELATION(ch, ORACLE_BATTLE_WEAPON_MASTERY) &&
+      ch->player_specials->saved.oracle_weapon_family ==
+        weapon_list[GET_WEAPON_TYPE(wielded)].weaponFamily + 1)
+    dambonus += CLASS_LEVEL(ch, CLASS_ORACLE) >= 15 ? 2 : 1;
 
   /* damroll (should be mostly just gear, spell affections) */
   dambonus += GET_DAMROLL(ch);
@@ -11380,17 +11629,23 @@ bool weapon_bypasses_dr(struct obj_data *weapon, struct damage_reduction_type *d
   return value for non display is the modified damage reduction */
 static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *victim,
                                       struct obj_data *wielded, int dam, bool display,
-                                      int attack_type, int *epic_credit);
+                                      int attack_type, int *epic_credit, bool stone_allowed);
 int apply_damage_reduction(struct char_data *ch, struct char_data *victim, struct obj_data *wielded,
                            int dam, bool display, int attack_type)
 {
-  return apply_damage_reduction_epic(ch, victim, wielded, dam, display, attack_type, NULL);
+  return apply_damage_reduction_epic(ch, victim, wielded, dam, display, attack_type, NULL, true);
+}
+int apply_damage_reduction_typed(struct char_data *ch, struct char_data *victim, int dam,
+                                 int attack_type, int dam_type)
+{
+  bool physical = dam_type == DAM_BLUDGEON || dam_type == DAM_PUNCTURE || dam_type == DAM_SLICE;
+  return apply_damage_reduction_epic(ch, victim, NULL, dam, FALSE, attack_type, NULL, physical);
 }
 static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *victim,
                                       struct obj_data *wielded, int dam, bool display,
-                                      int attack_type, int *epic_credit)
+                                      int attack_type, int *epic_credit, bool stone_allowed)
 {
-  struct damage_reduction_type *dr = NULL, *cur = NULL, church = {0}, destiny = {0};
+  struct damage_reduction_type *dr = NULL, *cur = NULL, church = {0}, destiny = {0}, stone = {0};
   int reduction = 0, church_amount = religion_blessing_value(victim, CHURCH_DR);
 
   if (church_amount) {
@@ -11410,6 +11665,19 @@ static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *v
     destiny.max_damage=-1;
     if(destiny.amount && (!dr || destiny.amount>dr->amount)) dr=&destiny;
   }
+  /* Compete with native DR; keep the three-round pool transient so an expired
+   * or logged-out ward cannot leave an orphaned persistent DR entry. */
+  if (stone_allowed && victim->char_specials.oracle_stone_iron_until > time(NULL) &&
+      victim->char_specials.oracle_stone_iron_remaining > 0)
+  {
+    stone.amount = MIN(10, victim->char_specials.oracle_stone_iron_remaining);
+    stone.max_damage = victim->char_specials.oracle_stone_iron_remaining;
+    stone.bypass_cat[0] = DR_BYPASS_CAT_MATERIAL;
+    stone.bypass_val[0] = MATERIAL_ADAMANTINE;
+    stone.bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+    stone.bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+    if (!weapon_bypasses_dr(wielded, &stone, ch, attack_type) && (!dr || dr->amount < stone.amount)) dr = &stone;
+  }
   for (cur = GET_DR(victim); cur; cur = cur->next)
     if ((cur->spell != SPELL_DEFENDING_BONE || !final_batch_other_dr(victim)) &&
         !weapon_bypasses_dr(wielded, cur, ch, attack_type) && (!dr || dr->amount < cur->amount))
@@ -11425,7 +11693,7 @@ static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *v
   {
     int effective_dr = dr->amount;
     int previous_dr = effective_dr;
-    if (dr->spell == SPELL_DEFENDING_BONE) effective_dr = MIN(effective_dr, dr->max_damage);
+    if (dr == &stone || dr->spell == SPELL_DEFENDING_BONE) effective_dr = MIN(effective_dr, dr->max_damage);
     if (affected_by_spell(victim, AFFECT_EPIC_RUIN))
       effective_dr = MAX(0, effective_dr - 10);
 
@@ -11473,7 +11741,12 @@ static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *v
   {
     /* Damage the DR...*/
     dr->max_damage -= reduction;
-    if (dr->max_damage <= 0)
+    if (dr == &stone)
+    {
+      victim->char_specials.oracle_stone_iron_remaining = dr->max_damage;
+      if (dr->max_damage <= 0) victim->char_specials.oracle_stone_iron_until = 0;
+    }
+    if (dr != &stone && dr->max_damage <= 0)
     {
       /* The DR was destroyed!*/
       if (affected_by_spell(victim, dr->spell))
@@ -11978,6 +12251,7 @@ int compute_attack_bonus_full(struct char_data *ch,     /* Attacker */
   int i = 0, formation_penalty = 0;
   int bonuses[NUM_BONUS_TYPES];
   int calc_bab = BAB(ch); /* Start with base attack bonus. */
+  if (ch->char_specials.oracle_waves_surge_until > time(NULL)) calc_bab -= 2;
   struct obj_data *wielded = NULL;
   struct char_data *k = NULL;
 
@@ -12004,6 +12278,11 @@ int compute_attack_bonus_full(struct char_data *ch,     /* Attacker */
       !is_evolution_attack(attack_type) && !ch->char_specials.ranged_touch_roll)
     calc_bab+=epic_destiny_bonus(ch,ED_ATTACK,0);
   calc_bab += final_batch_bonus(ch, APPLY_HITROLL);
+  if (wielded && GET_WEAPON_TYPE(wielded) >= 0 && GET_WEAPON_TYPE(wielded) < NUM_WEAPON_TYPES &&
+      ORACLE_HAS_BATTLE_REVELATION(ch, ORACLE_BATTLE_WEAPON_MASTERY) &&
+      ch->player_specials->saved.oracle_weapon_family ==
+        weapon_list[GET_WEAPON_TYPE(wielded)].weaponFamily + 1)
+    calc_bab += 1;
 
   if (display)
   {
@@ -13321,6 +13600,11 @@ int compute_attack_bonus_full(struct char_data *ch,     /* Attacker */
                     MAX(0,destiny_insight-MAX(0,bonuses[BONUS_TYPE_INSIGHT])));
   }
 
+  {
+    int morale = oracle_battle_morale(ch);
+    int improvement = epic_typed_increment(ch, APPLY_HITROLL, 0, BONUS_TYPE_MORALE, morale);
+    bonuses[BONUS_TYPE_MORALE] = MAX(bonuses[BONUS_TYPE_MORALE], improvement);
+  }
   /* Add up all the bonuses */
   for (i = 0; i < NUM_BONUS_TYPES; i++)
     calc_bab += bonuses[i];
@@ -13352,6 +13636,9 @@ int compute_attack_bonus_full(struct char_data *ch,     /* Attacker */
     }
   }
 
+  if (ORACLE_HAS_CURSE(ch, ORACLE_POWERLESS_PROPHECY) && FIGHTING(ch) &&
+      time(NULL) < ch->player_specials->oracle_prophecy_until)
+    formation_penalty -= 2;
   return MIN(maximum_bab, calc_bab) + formation_penalty;
 }
 
@@ -13409,6 +13696,7 @@ int compute_cmb(struct char_data *ch,     /* Attacker */
                  escape artist instead of their cmb */
     if (compute_ability(ch, ABILITY_ESCAPE_ARTIST) > cm_bonus)
       cm_bonus = compute_ability(ch, ABILITY_ESCAPE_ARTIST);
+    cm_bonus += ORACLE_WAVES_FLUID_BONUS(ch);
 
     if (HAS_FEAT(ch, FEAT_IMPROVED_GRAPPLE))
       cm_bonus += 2;
@@ -13426,6 +13714,8 @@ int compute_cmb(struct char_data *ch,     /* Attacker */
       (AFF_FLAGGED(ch, AFF_GRAPPLED) || AFF_FLAGGED(ch, AFF_ENTANGLED)))
     cm_bonus -= 2;
 
+  if (combat_maneuver_type == COMBAT_MANEUVER_TYPE_REVERSAL &&
+      ORACLE_HAS_FLAME_REVELATION(ch, ORACLE_FLAME_CINDER_DANCE)) cm_bonus += 2;
   // send_to_char(ch, "<CMB:%d> ", cm_bonus);
 
   return cm_bonus;
@@ -13513,6 +13803,19 @@ int compute_cmd(struct char_data *vict,   /* Defender */
    * deflection, dodge, insight, luck, morale, profane, and sacred bonuses to
    * AC to its CMD. Any penalties to a creature's AC also apply to its CMD. */
 
+  if ((combat_maneuver_type == COMBAT_MANEUVER_TYPE_GRAPPLE ||
+       combat_maneuver_type == COMBAT_MANEUVER_TYPE_INIT_GRAPPLE ||
+       combat_maneuver_type == COMBAT_MANEUVER_TYPE_PIN ||
+       combat_maneuver_type == COMBAT_MANEUVER_TYPE_KNOCKDOWN ||
+       combat_maneuver_type == COMBAT_MANEUVER_TYPE_FORCED_MOVEMENT) &&
+      ORACLE_HAS_FLAME_REVELATION(vict, ORACLE_FLAME_CINDER_DANCE)) cm_defense += 2;
+  if (combat_maneuver_type == COMBAT_MANEUVER_TYPE_GRAPPLE ||
+      combat_maneuver_type == COMBAT_MANEUVER_TYPE_INIT_GRAPPLE ||
+      combat_maneuver_type == COMBAT_MANEUVER_TYPE_PIN)
+    cm_defense += ORACLE_WAVES_FLUID_BONUS(vict);
+  if (combat_maneuver_type == COMBAT_MANEUVER_TYPE_KNOCKDOWN ||
+      combat_maneuver_type == COMBAT_MANEUVER_TYPE_FORCED_MOVEMENT)
+    cm_defense += ORACLE_STONE_STABILITY_BONUS(vict);
   // send_to_char(vict, "<CMD:%d>", cm_defense);
 
   return cm_defense;
@@ -15584,7 +15887,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
 
     if (dr_bypass >= 5) epic_rage_credit = -1;
     if ((dam = apply_damage_reduction_epic(ch, victim, wielded, dam - dr_bypass, FALSE, attack_type,
-                                           epic_rage_credit >= 0 ? &epic_rage_credit : NULL)) ==
+                                           epic_rage_credit >= 0 ? &epic_rage_credit : NULL, true)) ==
         -1)
       return (HIT_MISS); /* This should be changed to something more reasonable */
 
@@ -18866,7 +19169,13 @@ EVENTFUNC(event_combat_round)
   if (find_char(combatant_id) != ch)
     return 0;
   if (phase == 3)
+  {
     ch->char_specials.throw_opening_round = FALSE;
+    oracle_flame_burning_turn(ch);
+    if (find_char(combatant_id) != ch || DEAD(ch) ||
+        (IS_NPC(ch) && MOB_FLAGGED(ch, MOB_NOTDEADYET)) ||
+        (!IS_NPC(ch) && PLR_FLAGGED(ch, PLR_NOTDEADYET))) return 0;
+  }
 
   /* Alchemist: Unstable Mutagen backlash (10% chance per round while mutagen active)
    * Perfect Mutagen capstone grants immunity to this backlash. */

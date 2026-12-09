@@ -324,6 +324,11 @@ lib/text/oldnews
 
 # Help files (legacy - now stored in MySQL via hedit)
 lib/text/help/*
+!lib/text/help/oracle_battle.hlp
+!lib/text/help/oracle_life.hlp
+!lib/text/help/oracle_bones.hlp
+!lib/text/help/oracle_flame.hlp
+!lib/text/help/oracle_heavens.hlp
 !lib/text/help/disguise.hlp
 !lib/text/help/quest_sharing.hlp
 !lib/text/help/shifter_guise.hlp
@@ -446,3 +451,20 @@ unittests/CuTest/vessel_stress_test
 !lib/text/help/opening.hlp
 !lib/text/help/intercept.hlp
 !lib/text/help/perform.hlp
+
+!lib/text/help/oracle_nature.hlp
+
+!lib/text/help/oracle_stone.hlp
+
+!lib/text/help/oracle_waves.hlp
+
+!lib/text/help/oracle.hlp
+
+!lib/text/help/oracle_mysteries.hlp
+!lib/text/help/oracle_curses.hlp
+!lib/text/help/oracle_curse_haunted.hlp
+!lib/text/help/oracle_curse_lame.hlp
+!lib/text/help/oracle_curse_wasting.hlp
+!lib/text/help/oracle_curse_restless.hlp
+!lib/text/help/oracle_curse_marked.hlp
+!lib/text/help/oracle_curse_prophecy.hlp

@@ -1,0 +1,460 @@
+ORACLE CLASS IMPLEMENTATION PLAN
+Draft for Krynn / LuminariMUD
+
+Implementation status (2026-12-07): the eight mysteries and six curses have
+implemented powers, persistent choice data and focused mechanics tests. Oracle
+spell selection, recovery, cleric-list assignment, class features and player
+help are implemented. The class is enabled. An end-to-end builder-port playtest remains recommended,
+including creation, level-up, reconnect, multiclass spell selection and each
+mystery/curse. Oracle help files are loaded even when an installation's local
+help index does not list them. Do not treat
+this design document's proposed mechanics as authoritative player help; consult
+the Oracle help files and implementation for the current behavior.
+
+PURPOSE AND SCOPE
+Add Oracle as a playable Pathfinder 1e-inspired spontaneous divine base class.
+A character chooses one mystery and one curse on first taking Oracle; the
+mystery supplies themed bonus spells and selectable revelations. The curse has
+a persistent drawback and compensating powers that improve with level.
+Adapt tabletop effects to the MUD rather than silently assuming tabletop timing,
+range, or movement maps directly to the game. All numbers below are proposals
+until reviewed against existing classes and live combat.
+
+INITIAL CONTENT
+Mysteries: Battle, Life, Bones, Flame, Heavens, Nature, Stone, Waves.
+Wind and Lore are possible later additions, not launch requirements.
+
+Curses: Haunted, Lame, Wasting, Restless, Marked, Powerless Prophecy.
+Restless, Marked and Powerless Prophecy are the suggested replacements for
+Deaf, Clouded Vision and Tongues. Frail, Doomed and Elemental Burden were also
+brainstormed, but are optional future choices. The new curses and their effects
+are MUD adaptations, not claims about official Pathfinder rules.
+
+KEY DESIGN DECISIONS TO CONFIRM BEFORE BALANCING
+- Standard Oracle: Charisma spontaneous divine caster, d8 hit die, medium BAB,
+  good Will, poor Fortitude and Reflex, light/medium armor and shields (except
+  tower shields), simple weapons, and 4 + Intelligence skill ranks. Use the
+  existing game's corresponding saves, spell points/slots, skills, and armor
+  rules. Audit the actual code's conventions; do not assume tabletop mechanics
+  exist unchanged.
+- Use the game's established progression beyond level 20, including epic class
+  features and compatibility with epic destinies. Define an explicit table
+  rather than extrapolating bonuses without a cap.
+- Select mystery and curse at first Oracle level, whether during character
+  creation or multiclass study. Require both choices to finish; show a preview,
+  allow cancel before commit, and preserve selections through reconnects.
+- Lock selections after confirmation unless a separate, explicitly designed
+  respec feature is approved. Gaining or losing levels must never silently
+  reroll choices or permanently erase earned choices.
+- Start with one revelation at Oracle level 1 and additional selections at
+  levels 3, 7, 11, 15 and 19, subject to compatibility with the existing study
+  flow. Define behavior above 20 separately. Record stable revelation IDs,
+  eligibility, minimum level, and duplicate restrictions.
+- Curse progression: determine whether to follow Pathfinder's Oracle levels
+  plus half other class levels, or use Oracle levels only. Until chosen, do not
+  implement scaling or promise exact milestone benefits. Ensure character level
+  loss, multiclassing, and releveling neither duplicate nor lose benefits.
+- Choose whether Oracle automatically learns cure or inflict spells, and how
+  that choice interacts with alignment, existing divine spell lists, spells
+  known, and changes in alignment. Never silently replace an existing choice.
+
+MYSTERY DESIGN (illustrative; finalize powers and values before coding)
+Battle: weapon/armor options, combat buffs and group battle cry. Keep a distinct
+  identity from Paladin, Inquisitor, and the existing martial prestige classes.
+Life: channel-like healing, condition relief, and ally protection. Specify
+  resource sharing and stacking with Cleric channel and healing bonuses.
+Bones: negative energy, death protection, fear, and carefully controlled undead
+  interaction. Respect existing undead, alignment, and companion rules; do not
+  require or grant the Lich epic destiny.
+Flame: fire resistance, targeted flame, and offensive casting enhancements.
+  Integrate with existing energy resistance and spell-damage rules.
+Heavens: starlight, protective radiance, and celestial/constellation flavor.
+  Sky- or time-dependent effects must remain useful indoors and at night/day.
+Nature: terrain movement, animal abilities, and group survival. If offering a
+  companion, specify its lifecycle, level scaling, call/revival, and persistence
+  using existing companion infrastructure before enabling it.
+Stone: defensive armor, earth/acid attacks, and protective stances. Define
+  nonstacking rules against armor and existing damage reduction.
+Waves: cold and water magic, breathing, control, and defensive support. Ensure
+  choices remain useful outside aquatic zones.
+For every mystery provide a spell-by-circle table, at least a viable set of
+revelations across levels, action type, target, range, saving throw, duration,
+cooldown/uses, stacking, prerequisites, and a capstone. Mark unsupported spells
+or mechanics explicitly; do not advertise unimplemented powers.
+
+CONCRETE REVELATION PROPOSALS
+These are proposed Krynn rules inspired by the linked Pathfinder revelations,
+not verbatim tabletop mechanics. Numbers, action costs, durations and daily
+limits are initial balance targets, not existing behavior. Each mystery has
+seven selectable revelations for the six pre-epic picks. The level-20 final
+revelation is automatic and does not use a selection. No revelation is required
+unless stated; each may be selected once. Optional future selections and epic
+progression need their own design. Existing feats, spells and powers retain
+their own progression and restrictions.
+
+Shared rules for these proposals
+- L = current Oracle class levels, excluding prestige or other class levels;
+  CHA = max(0, Charisma modifier). DC = 10 + floor(L/2) + CHA, with normal
+  spell/ability DC modifiers only where the engine already supports them.
+- 'Standard' and 'swift' refer to the game's action system. Active abilities
+  require the relevant action, a valid target, and normal visibility, range,
+  line-of-effect, protection, and consent checks. A room effect means the
+  current room, not adjacent rooms. Unless stated otherwise durations are
+  combat rounds as defined by the existing engine, not wall-clock seconds.
+- A short rest is NOT a reset. Daily uses recover at the game's normal daily
+  reset and must survive reconnect/copyover; deaths do not refresh them.
+  Start with 3 + CHA uses/day for a revelation that says 'daily pool'. Each
+  revelation has its own pool; multiple copies of the same effect never stack.
+- Untyped numerical bonuses below are intended as named morale, resistance,
+  natural armor or enhancement bonuses where specified; use the existing
+  stacking rules. Resistance values are the game's damage resistance units,
+  to be verified against engine semantics, not percentages. Respect stronger
+  existing effects and do not erase effects from another source.
+- Unless explicitly noted, damage has normal resistance, immunity and saving
+  throws, is not a weapon attack, cannot critically hit, and scales with L
+  only. Test enemy/player targeting and ally exclusions before enabling.
+- Heal and channel features use existing healing and undead interaction
+  rules; they must not bypass consent or create unlimited out-of-combat heals.
+- Costs below are candidates for balance review against present characters.
+  Reuse a native effect only after checking that its caster level, resource
+  pool, action cost, target eligibility, and duration match the chosen design.
+
+BATTLE
+  Battlecry (L1): standard; daily pool. Grant same-room consenting group allies
+    +1 morale to attacks and saves for 3 rounds, rising to +2 at L10.
+  Iron Skin (L1): passive +1 natural armor at L1, +2 at L7, +3 at L15;
+    apply the normal natural-armor stacking rules.
+  Resiliency (L3): swift, daily pool; gain 2 x L temporary HP for 3 rounds.
+    Temporary HP never stacks with another use and expires cleanly.
+  Skill at Arms (L1): grant martial weapon proficiency and heavy armor
+    proficiency. These proficiencies do not advance attacks or spellcasting.
+  Weapon Mastery (L7): choose one weapon group when selecting; +1 attack and
+    +1 damage with it, increasing damage to +2 at L15. Apply weapon-related
+    stacking rules and preserve this subchoice in the character save.
+  War Sight (L1): passive +2 initiative; +4 at L11. Do not grant extra turns.
+  Combat Healer (L7): swift; 1/day at L7 and 2/day at L15. Cast an eligible
+    single-target cure spell using its normal spell slot and healing rules;
+    cannot combine with another swift cast or metamagic that changes its action.
+  Final revelation (L20): while conscious gain +2 morale to attacks and saves
+    and once/day activate Resiliency without spending its pool; no extra use if
+    Resiliency was not chosen. The morale bonus does not stack with Battlecry.
+
+LIFE
+  Channel (L1): standard, daily pool; use an Oracle-only positive channel with
+    L as effective channel level: 1d6 at L1, +1d6 per two Oracle levels after
+    that. Route through existing channel targeting, undead and PvP checks;
+    never add Cleric levels or draw from a Cleric's separate uses.
+  Enhanced Cures (L1): add L to HP restored by an Oracle cure spell, capped at
+    the spell's normal maximum effective caster level. No extra damage to undead.
+  Life Link (L1): standard, select one consenting same-room group member;
+    lasts 3 rounds, daily pool. At round end, transfer up to 5 actual HP of
+    damage from ally to Oracle, only while both remain conscious and present;
+    stop before this transfer could reduce Oracle below 1 HP. Not healing.
+  Safe Curing (L3): passive; Oracle cure spells do not provoke an attack of
+    opportunity if the existing combat engine supports that distinction.
+  Spirit Boost (L7): excess healing from an Oracle cure spell grants up to L
+    temporary HP for 3 rounds, never stacking or exceeding actual overheal.
+  Cure Affliction (L7): swift, 1/day; cure one poison or disease affecting the
+    Oracle using the existing poison/disease removal rules. The player chooses
+    the condition if both are present. A successful use removes the chosen
+    condition outright; it does not restore damage already dealt or remove an
+    Oracle curse. Consume the use only when an eligible condition is cured.
+  Healing Hands (L7): standard, daily pool; heal one consenting same-room
+    living target for 1d6 HP per 2 Oracle levels (maximum 10d6). This is a
+    supernatural ability, not a spell; use normal healing restrictions and
+    bonuses applicable to supernatural healing. It does not damage undead,
+    restore a dead target, or benefit from Enhanced Cures or Spirit Boost.
+  Final revelation (L20): once/day standard action, heal consenting same-room
+    group members for 5d6 + L each; exclude hostile targets and undead for whom
+    positive energy would harm. Use existing healing modifiers and caps.
+
+BONES
+  Bone Armor (L1): standard, daily pool; +2 armor bonus for 5 rounds, +4 at L11.
+    This bonus stacks with worn armor and other armor bonuses. Reusing Bone
+    Armor refreshes its duration rather than stacking additional copies; apply
+    and remove its own bonus without altering armor from other sources.
+  Undead Servitude (L1): standard, daily pool; attempt to command one visible
+    undead NPC in the same room for 3 rounds. The target must be no higher than
+    the Oracle's level and receives a Will save to resist (shared Oracle DC).
+    On failure, use the existing charm/follower mechanics and limits; the Oracle
+    may control only one creature through this revelation at a time. Never
+    affect players, pets, companions, bosses, shopkeepers, or other protected
+    NPCs, or take a creature from another controller. Control ends on expiry,
+    death, logout, or normal charm-breaking conditions. The servant remains an
+    existing NPC, cannot be saved, sold, trained or given equipment, and grants
+    no special loot or XP. A failed or resisted attempt consumes a use; invalid
+    targets do not. Verify the existing charm system can enforce these rules
+    before implementing; otherwise design explicit ownership and cleanup first.
+  Soul Siphon (L1): standard, daily pool; one hostile target takes 1d6 negative
+    damage per 2 Oracle levels, minimum 1d6 and maximum 10d6; Fortitude halves.
+  Resist Life (L3): passive +2 resistance bonus against death effects, negative
+    energy effects and disease; +4 at L11. Do not grant blanket immunity.
+  Near Death (L7): passive +4 resistance bonus on stabilization checks and
+    resistance 5 to negative energy; +10 resistance at L15. Saves do not stack
+    with Resist Life; confirm the game supports this resistance category.
+  Spirit Walk (L11): swift, 1/day for 2 rounds; grant a defensive incorporeal-
+    themed effect using an existing safe defense if available. No wall passing,
+    room traversal bypass, or immunity to all physical attacks.
+  Raise the Dead (L7): standard, 1/day; summon one level-scaled temporary undead
+    servant using existing summon and follower limits, lasting 5 rounds per level. The
+    servant grants no loot or XP and cannot be saved, trained or sold as a pet.
+  Final revelation (L20): passive resistance 10 to negative energy and +4
+    resistance on saves against death effects; once/day prevent a lethal hit
+    and remain at 1 HP. Does not stack with similar death-prevention effects;
+    define precedence and persist the use before applying the rescue.
+
+FLAME
+  Fire Breath (L1): standard, daily pool; hostile room targets take 1d6 fire per
+    2 L (minimum 1d6, maximum 10d6), Reflex half; apply group/PvP area filters.
+  Molten Skin (L1): passive fire resistance 5, 10 at L7, 20 at L15. Use the
+    existing resistance stacking rule; do not grant immunity by default.
+  Touch of Flame (L1): standard, daily pool; melee touch against one enemy,
+    1d6 + floor(L/2) fire damage, Reflex half; no bonus weapon attacks.
+  Cinder Dance (L3): passive +2 on checks against movement impairment and
+    terrain movement cost reduced 10%, bounded by the engine's normal minimum.
+  Firestorm (L11): standard, 1/day; hostile room targets take 1d6 fire per L,
+    max 15d6, Reflex half. Does not create persistent room hazards.
+  Wings of Fire (L7): swift, 1/day; existing flight effect for 5 rounds, obeying
+    no-fly areas, transport and wilderness rules; falling follows normal rules.
+  Burning Magic (L3): once per round, when an Oracle fire spell deals damage
+    to a hostile target, the Oracle may inflict 1d6 additional fire damage on
+    that target at the end of its next turn; Reflex negates the extra damage.
+    At L11 the extra damage becomes 2d6. An individual target can have only
+    one Burning Magic effect from this Oracle at a time; a new application
+    refreshes it without stacking. No effect on misses, resisted-to-zero damage,
+    reflected damage, damage-over-time ticks, or non-Oracle spells. Use normal
+    fire resistance, immunity and PvP/target checks. For area spells, apply to
+    only one eligible target, chosen by a documented deterministic rule.
+  Final revelation (L20): fire resistance 30 using normal nonstacking rules;
+    once/day apply one existing approved metamagic effect to a fire spell
+    without its increased cost, respecting engine metamagic safety checks.
+
+HEAVENS
+  Coat of Many Stars (L1): standard, daily pool; +2 armor bonus for 5 rounds,
+    +4 at L11; normal armor stacking, visible only to appropriate observers.
+  Guiding Star (L1): passive +2 Survival/navigation outdoors and +4 at L11;
+    no compass, map, hidden-room or player-location information bypass.
+  Interstellar Void (L1): standard, daily pool; one enemy takes 1d6 cold per
+    2 L (minimum 1d6, max 10d6), Fortitude half. At L10 a failed save also
+    causes normal fatigue for 1 round; no repeated stacking of fatigue.
+  Lure of the Heavens (L7): swift, 1/day, existing flight for 5 rounds; normal
+    no-fly restrictions and falling apply.
+  Spray of Shooting Stars (L3): standard, daily pool; hostile room targets take
+    1d4 fire per 2 L (minimum 1d4, max 10d4), Reflex half; consent filters.
+  Starry Insight (L3): swift, daily pool; self gains +2 insight to next saving
+    throw within 3 rounds; one charge consumed when used, no stacking.
+  Moonlit Ward (L7): standard, 1/day; consenting target gains +2 resistance to
+    fear and mind-affecting saves for 5 rounds; does not reveal hidden players.
+  Final revelation (L20): passive fear immunity and automatic stabilization
+    only where supported by existing combat rules; +2 resistance to other saves,
+    with normal stacking. No resurrection or permanent critical confirmation.
+
+NATURE
+  Animal Companion (L1): grant one existing companion at Oracle effective level
+    L-3 (minimum 1). Only if the lifecycle and shared companion cap are agreed;
+    cannot coexist with an additional class companion unless current rules allow.
+  Nature's Whispers (L1): use CHA instead of DEX for the dodge component of AC
+    when unarmored or in light armor; apply existing bonus caps and avoid double
+    substitution or stacking with abilities that replace the same modifier.
+  Friend to Animals (L1): passive +2 to animal handling and saves vs animal
+    fear; +4 at L11. Does not grant unrestricted control over mobs or player pets.
+  Life Leach (L3): standard, daily pool; one hostile target takes 1d6 damage
+    per 2 L (max 10d6), Fortitude half; restore Oracle HP equal to one quarter
+    of actual damage, subject to normal healing restrictions, never temporary HP.
+  Bonded Mount (L7): only available if Animal Companion is chosen and the
+    companion supports mounts; +2 to ride/handling while using that companion.
+    No new pet, equipment duplication, or bypass of terrain restrictions.
+  Wilderness Stride (L3): passive, reduce wilderness terrain movement cost by
+    10%, 20% at L11, bounded by existing minimums; never bypass blocked exits.
+  Nature's Ward (L7): standard, daily pool; self or consenting companion gains
+    +2 resistance against poison and disease for 5 rounds; +4 at L15.
+  Final revelation (L20): passive +4 resistance against poison/disease and
+    20% wilderness movement-cost reduction; these do not stack with the above.
+    Companion remains governed by established ownership and persistence rules.
+
+STONE
+  Armor of Stone (L1): standard, daily pool; +2 armor bonus for 5 rounds,
+    +4 at L11. Does not stack with armor bonuses from gear or other effects.
+  Acid Skin (L1): passive acid resistance 5, 10 at L7, 20 at L15, nonstacking.
+  Stone Stability (L1): passive +2 to checks/saves against knockdown and forced
+    movement; +4 at L11, only where existing mechanics can identify them.
+  Rock Throwing (L3): standard, daily pool; one enemy takes 1d6 bludgeoning
+    per 2 L (max 10d6), Reflex half. No physical object is created or consumed.
+  Crystal Sight (L7): passive +2 perception in natural underground rooms;
+    never see through walls, reveal hidden staff, or bypass room visibility.
+  Iron Skin (L7): standard, 1/day; existing stoneskin-like physical mitigation
+    for 3 rounds, with existing per-hit reduction and damage-absorption caps.
+  Earth Shards (L11): standard, 1/day; hostile room targets take 1d6 piercing
+    per L (max 15d6), Reflex half; apply existing area and PvP filters.
+  Final revelation (L20): passive acid resistance 30 and +4 against knockdown,
+    nonstacking; once/day activate Iron Skin without spending its use if chosen.
+
+WAVES
+  Fluid Nature (L1): passive +2 escape/swim checks and +2 against grapple;
+    +4 at L11. Does not let the Oracle bypass exits or vehicle restrictions.
+  Tidal Surge (L1): standard, daily pool; strike one hostile same-room target
+    with a surge of water for 1d6 bludgeoning damage per 2 Oracle levels
+    (minimum 1d6, maximum 10d6). A Reflex save halves the damage. At L7, a
+    target that fails its save also suffers a -2 penalty to attacks for 1 round;
+    repeated uses refresh the penalty without stacking. Apply normal damage
+    reduction, targeting, and PvP rules. The ability works in any terrain and
+    creates no persistent water or room hazards.
+  Icy Skin (L1): passive cold resistance 5, 10 at L7, 20 at L15, nonstacking.
+  Freezing Spells (L3): once per round, Oracle cold spell damage adds floor(L/4)
+    cold damage to one target; do not apply per damage tick, to area subhits,
+    reflected damage, or spells that do no damage.
+  Wintry Touch (L1): standard, daily pool; melee touch against one enemy,
+    1d6 + floor(L/2) cold damage, Fortitude half.
+  Water Breathing (L3): standard, daily pool; apply the existing water-breathing
+    effect to a consenting target for 5 rounds, using normal dispel rules.
+  Waveborne (L7): swift, 1/day; self gains normal water-walking or swim movement
+    support for 5 rounds; normal area, vessel, falling and exit restrictions apply.
+  Final revelation (L20): passive cold resistance 30 and water breathing; these
+    do not stack with stronger existing defenses or bypass no-entry rooms.
+
+DESIGN REVIEW REQUIRED BEFORE IMPLEMENTATION
+Ensure every mystery has enough selectable, distinct revelations at each
+selection level: at L1 Nature currently has only three available choices, so
+later picks must remain possible even if the companion is unavailable. Decide
+whether to replace or remove Bonded Mount if companion support is deferred;
+do not ship a placeholder revelation. Check the cost/benefit and overlap of
+armor, resistance, healing, death prevention, flight, and channel effects
+against existing classes. Tune group/area damage to actual combat cadence.
+The capstones and all numerical changes are proposals requiring playtesting.
+
+CURSE IMPLEMENTATION STATUS (initial MUD adaptation)
+Each curse applies only while the character has at least one Oracle level.
+- Haunted: container retrieval incurs at least one second of wait; Perception
+  +2 (+4 at Oracle 10). From Oracle 5, oraclecurse grants levitate.
+- Lame: +2 movement cost when walking; from Oracle 5, the fatigued condition
+  is suppressed, including during affect recalculation. Other effects of a
+  spell that also causes fatigue remain in effect.
+- Wasting: -2 Diplomacy and Bluff, +4 saves against contagion, and disease
+  immunity from Oracle 10 via the standard disease eligibility check.
+- Restless: resting HP and movement recovery reduced by 25%; +2 initiative
+  (+4 at Oracle 11), a warning when combat begins at 10, and sleep immunity
+  from Oracle 15 through the standard sleep immunity check.
+- Marked: -2 Stealth, +2 divination saves from Oracle 5; +2 Perception and
+  oraclecurse granting detect invisibility and sense life from Oracle 10.
+  Standard detection and visibility restrictions still apply.
+- Powerless Prophecy: -2 initiative and -2 attacks for the first six seconds
+  after combat begins; +2 initiative at Oracle 5 and another +2 at 11. From
+  Oracle 11, oraclecurse grants a shield-of-faith defensive effect.
+- oraclecurse uses a standard action, no spell slot, and a five-minute saved
+  cooldown. A failed save of the cooldown prevents activation. Normal magic,
+  visibility, dispelling and action restrictions apply.
+Oracle is disabled; the curses have focused tests but need full live-engine
+save/load and gameplay testing as part of class integration.
+
+CURSE DESIGN (proposed tradeoffs; finalize before implementation)
+Haunted: equipment retrieval penalty; spirit senses and ghost-themed magic.
+  Implement only on actions where a meaningful penalty can be displayed; never
+  randomly move or destroy player items or interfere with recovery.
+Lame: modest movement or movement-cost penalty; later fatigue resistance.
+  Cap the penalty and do not trap a character in a room or block travel.
+Wasting: selected social-skill penalties; disease resistance and later
+  immunity. Specify affected checks and prevent immunity from removing the
+  actual curse or altering the character's race.
+Restless: slower recovery while resting; later initiative and sleep resistance.
+  Define a reasonable lower bound and avoid penalizing offline recovery unless
+  the behavior is intentionally designed and documented.
+Marked: stealth penalty; later detection and defensive benefits. Define effects
+  on invisibility separately; do not reveal a player to unauthorized observers.
+Powerless Prophecy: a modest first-combat-round penalty; later initiative or
+  defensive reactions. Define combat start, re-entry, PvP, pets, cooldowns,
+  and short fights carefully. Never prevent a player from issuing commands.
+For each curse specify level thresholds, exact numbers, interactions with
+immunities and stacking, persistence through death and dispels, and UI text.
+Do not apply blindness, deafness, forced language, or changes to chat access.
+Curse mechanics must be tied to Oracle state, not a removable spell effect.
+
+INTEGRATION WORK
+1. Inventory class-sensitive code, tests, and persisted formats. Append a stable
+   Oracle ID after existing IDs; do not renumber existing classes. Check both
+   NUM_CLASSES and MAX_CLASSES, persisted arrays, SQL fields and all loops,
+   client protocols, creation menus, display abbreviations, and bounds.
+2. Register class data in src/class.c and src/structs.h: class table, naming,
+   availability, BAB, hit die, saves, skill list, armor/weapon proficiency,
+   levels, titles, and epic rules. Update src/interpreter.c creation and
+   multiclass paths. Ensure classes command sorts Oracle with base classes.
+3. Integrate spontaneous divine spellcasting throughout the engine: spell list,
+   spell circles and level thresholds, spell selection/known spells, spell
+   slots and recovery, casting stat and DC, armor rules, prerequisites,
+   preferred divine class, multiclass/prestige progression, scrolls, staves,
+   spell help, and spell damage scaling. Audit hard-coded class lists rather
+   than assuming one registration makes Oracle a valid divine caster everywhere.
+4. Implement mystery, curse, and revelation data with stable IDs and versioned
+   character save fields. Extend the save/load code in src/players.c and saved
+   data in src/structs.h; initialize old characters to an explicit unset state.
+   Validate IDs on load; preserve unknown future data or fail safely, and do not
+   assign powers based on corrupt state. Use existing checked save mechanisms.
+5. Add study/creation selection and previews in src/study.c and the character
+   creation flow. Keep pending choices separate from saved state until commit;
+   cancel, reconnect, validation failure, and save failure must not partially
+   grant powers. Ensure bonus spells do not consume normal spell-known choices.
+6. Implement a single source of truth for Oracle level, curse effective level,
+   selected revelations, earned uses, and scaling. Route active effects through
+   existing combat, action, affect, cooldown, saving throw, party/PvP consent,
+   and target checks. Use idempotent reconciliation on login, level changes,
+   equipment changes, dispel, death and resurrection; avoid stacking or
+   regranting effects on repeated updates.
+7. Build mystery and curse content in stages, reusing established mechanics
+   where appropriate. Apply normal resource/cooldown persistence and prevent
+   multiclass duplication, infinite use after reconnect, and unexpected
+   interactions with existing feats, perks, domains, and epic destinies.
+8. Add player-facing help: Oracle overview, mystery and curse choices, each
+   revelation, spells, character creation, study syntax, and examples. Clearly
+   describe permanent drawbacks and respec policy before confirmation. Update
+   staff diagnostics and class/spell listings. Provide SQL help migrations only
+   where the existing help workflow requires them.
+9. Add files to CMakeLists.txt and Makefile.am if new source files are created.
+   Verify both supported builds. Avoid requiring a DB migration unless needed;
+   if one is needed, provide versioned, reversible deployment and backups.
+
+TEST AND ACCEPTANCE PLAN
+- Class metadata and all creation/multiclass routes; verify old class IDs and
+  existing characters remain intact and Oracle is sorted as a base class.
+- Oracle-only and multiclass spell eligibility, spontaneous learning, bonus
+  spell accounting, casting DC, armor, spell slots, and prestige prerequisites.
+- Mystery/curse selection at creation and first multiclass level, preview,
+  cancellation, invalid inputs, disconnect, failed save, and login restoration.
+- Each revelation: acquisition level, targeting, saving throws, costs, uses,
+  cooldowns, stacking, group/PvP restrictions, and no duplicate grants.
+- Each curse: drawback and benefit at every milestone, recovery after reconnect,
+  death, dispel, level changes, multiclassing, and relevant immunity conflicts.
+- Save round trips, existing pfiles without Oracle fields, invalid/future IDs,
+  crash/retry and copyover. No choices or currency may be silently lost.
+- Test milestone scaling at levels 1, 3, 7, 11, 15, 19, 20 and epic levels,
+  plus curse thresholds once decided. Verify NPC and non-Oracle behavior.
+- Exercise wilderness, indoors, group play, PvP and solo play; prevent
+  information leaks and hostile area effects hitting nonconsenting players.
+- Run focused automated tests using production mechanics, existing class,
+  spell and study tests, and full relevant builds. Use disposable test data;
+  do not test by creating or modifying real player accounts.
+- Perform a builder-port playtest for every mystery and curse, including a
+  first-level Oracle and a mid-level multiclass. Record balance and usability
+  issues before enabling on live.
+
+DELIVERY PHASES
+A. Finalize progression, curse scaling, selection rules, and numeric design.
+B. Add disabled-by-default class registration, storage and casting foundation.
+C. Add selection flow and basic class progression; verify persistence.
+D. Implement and test all eight mysteries and all six curses incrementally.
+E. Complete help, regression tests, and builder-port playtesting.
+F. Review migration/backup needs, deploy build first, then live after validation.
+
+OPEN DECISIONS
+- Confirm the proposed eight mysteries and six curses for initial release.
+- Set exact spell lists, revelation lists, cooldowns, durations, and capstones.
+- Decide curse scaling, cure/inflict selection, and post-20 progression.
+- Decide whether Nature includes a companion and how it coexists with other pets.
+- Decide any deity/alignment restrictions, and whether choice respec is allowed.
+- Decide numerical balance and initial unlock/availability policy.
+
+REFERENCES
+User-provided Oracle class overview and revelation links:
+https://www.d20pfsrd.com/classes/base-classes/Oracle/#TOC-Revelation
+Pathfinder 1e oracle rules (inspiration and source for tabletop mechanics):
+https://legacy.aonprd.com/advancedPlayersGuide/baseClasses/oracle.html
+Existing class/casting implementations: src/class.c, src/interpreter.c,
+src/study.c, src/players.c, src/structs.h, and existing spell/bloodline tests.

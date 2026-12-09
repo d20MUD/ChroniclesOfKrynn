@@ -46,6 +46,8 @@ struct attack_hit_type
 /* Functions available in fight.c */
 void init_condensed_combat_data(struct char_data *ch);
 int valid_fight_cond(struct char_data *ch, bool strict);
+int apply_damage_reduction_typed(struct char_data *ch, struct char_data *victim, int dam,
+                                 int attack_type, int dam_type);
 int apply_damage_reduction(struct char_data *ch, struct char_data *victim, struct obj_data *wielded,
                            int dam, bool display, int attack_type);
 bool is_flanked(struct char_data *attacker, struct char_data *ch);
@@ -72,6 +74,7 @@ int compute_damage_bonus(struct char_data *ch, struct char_data *victim, struct 
 int compute_cmb(struct char_data *ch, int combat_maneuver_type);
 int compute_cmd(struct char_data *vict, int combat_maneuver_type);
 int damage_with_origin(struct char_data *, struct char_data *, int, int, int, int, unsigned int);
+int oracle_nature_deal_damage(struct char_data *ch, struct char_data *victim, int amount);
 int damage(struct char_data *ch, struct char_data *victim, int dam, int attacktype, int dam_type,
            int dualwield);
 int natural_attack_damage_roll(struct char_data *ch, int attack_type);

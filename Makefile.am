@@ -93,6 +93,7 @@ circle_SOURCES = \
 	src/clan_edit.c \
 	src/clan_transactions.c \
 	src/class.c \
+	src/oracle.c \
 	src/combat_modes.c \
 	src/comm.c \
 	src/config.c \
@@ -590,3 +591,5 @@ EXTRA_DIST += docs/EPIC_DESTINY_PHASE_7A.md sql/20261128_epic_destiny_phase7a_he
 	sql/20261130_epic_destiny_death_knight_help.sql sql/20261130_epic_destiny_paths_help.sql sql/20261130_epic_destiny_archmage_help.sql docs/EPIC_DESTINY_DEATH_KNIGHT.md docs/EPIC_DESTINY_ARCHMAGE.md \
  tests/epic_destiny_phase7a_checks.h tests/epic_destiny_phase7a_native.c \
  tests/run_epic_destiny_phase7a_native.py
+
+EXTRA_DIST += src/oracle.h tests/oracle_catalog.c tests/run_oracle_curse.py

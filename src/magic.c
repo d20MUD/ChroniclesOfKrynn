@@ -15,6 +15,7 @@
 #include "legendary_techniques.h"
 #include "legendary_earnings.h"
 #include "structs.h"
+#include "oracle.h"
 #include "spell_batch_final.h"
 #include "religion.h"
 #include <limits.h>
@@ -481,6 +482,19 @@ int compute_mag_saves(struct char_data *vict, int type, int modifier)
   saves += MAX(bloodline_fated_bonus(vict), bloodline_affect_bonus(vict, AFFECT_DESTINED_ARCANA));
   saves += bloodline_affect_bonus(vict, AFFECT_TOUCH_OF_DESTINY);
   saves += class_rally_save(vict, type);
+  if (ORACLE_HEAVENS_FINAL(vict))
+  {
+    int location = type == SAVING_FORT ? APPLY_SAVING_FORT : type == SAVING_REFL ? APPLY_SAVING_REFL :
+                   type == SAVING_WILL ? APPLY_SAVING_WILL : type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
+    saves += epic_typed_increment(vict, location, 0, BONUS_TYPE_RESISTANCE, 2);
+  }
+  {
+    int location = type == SAVING_FORT ? APPLY_SAVING_FORT :
+                   type == SAVING_REFL ? APPLY_SAVING_REFL :
+                   type == SAVING_WILL ? APPLY_SAVING_WILL :
+                   type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
+    saves += epic_typed_increment(vict, location, 0, BONUS_TYPE_MORALE, oracle_battle_morale(vict));
+  }
   if (type == SAVING_REFL) saves += final_batch_bonus(vict, APPLY_SAVING_REFL);
   /* No originating attack is known here: include only unconditional bonuses. */
   saves += epic_destiny_save_bonus(vict,type,0,-1);
@@ -528,6 +542,25 @@ const char *save_names[NUM_SAVINGS] = {"Fort", "Refl", "Will", "Poison", "Death"
 /* TRUE = resisted
    FALSE = Failed to resist
      modifier applies to victim, higher the better (for the victim) */
+/* Resolve contextual Heavens bonuses as typed increments over existing gear/effects. */
+static int oracle_heavens_save_location(int type)
+{
+  return type == SAVING_FORT ? APPLY_SAVING_FORT : type == SAVING_REFL ? APPLY_SAVING_REFL :
+         type == SAVING_WILL ? APPLY_SAVING_WILL : type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
+}
+static int oracle_heavens_insight_consume(struct char_data *vict, int type)
+{
+  if (vict->char_specials.oracle_heavens_insight_until <= time(NULL)) return 0;
+  vict->char_specials.oracle_heavens_insight_until = 0;
+  send_to_char(vict, "Your starry insight guides your saving throw.\r\n");
+  return epic_typed_increment(vict, oracle_heavens_save_location(type), 0, BONUS_TYPE_INSIGHT, 2);
+}
+static int oracle_heavens_ward_increment(struct char_data *vict, int type, int effect, int school)
+{
+  if (vict->char_specials.oracle_heavens_ward_until <= time(NULL) || ORACLE_HEAVENS_FINAL(vict) ||
+      !(is_spell_mind_affecting(effect) || is_fear_spell(effect) || school == ENCHANTMENT)) return 0;
+  return epic_typed_increment(vict, oracle_heavens_save_location(type), 0, BONUS_TYPE_RESISTANCE, 2);
+}
 static int savingthrow_resolve(struct char_data *,struct char_data *,int,int,int,int,int,int,int);
 int savingthrow_full(struct char_data *ch,struct char_data *vict,int type,int modifier,
     int casttype,int level,int school,int spellnum)
@@ -540,7 +573,11 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
   int challenge = 10, // 10 is base DC
       diceroll = bloodline_conviction_roll(vict, d20(vict), BLOODLINE_ROLL_SAVE), stat_bonus = 0, savethrow = 0;
   int retry_insight = bloodline_affect_bonus(vict, AFFECT_TOUCH_OF_DESTINY);
+  int heavens_insight_added = 0, heavens_resistance_added = 0;
   struct affected_type *af = NULL;
+
+  /* A charge is spent on the next save, including automatic success/failure. */
+  heavens_insight_added = oracle_heavens_insight_consume(vict, type);
 
   /* Most power effects use savingthrow(), which has no spell number argument.
    * Preserve the active power so its circle and discipline bonuses are applied. */
@@ -613,7 +650,69 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
   if (has_teamwork_feat(vict, FEAT_DUCK_AND_COVER) && type == SAVING_REFL)
     diceroll = MAX(diceroll, d20(vict));
 
-  savethrow = compute_mag_saves(vict, type, modifier) + diceroll;
+  savethrow = compute_mag_saves(vict, type, modifier) + diceroll + heavens_insight_added;
+  {
+    int effect = spellnum ? spellnum : (ch && ch->epic_spell_depth ? ch->epic_spell_context : 0);
+    heavens_resistance_added = oracle_heavens_ward_increment(vict, type, effect, school);
+    savethrow += heavens_resistance_added;
+  }
+  {
+    int effect = spellnum ? spellnum : (ch && ch->epic_spell_depth ? ch->epic_spell_context : 0);
+    bool poison_disease = type == SAVING_POISON || casttype == CAST_WEAPON_POISON ||
+                          is_poison_spell(effect) || effect == SPELL_CONTAGION || effect == SPELL_EYEBITE;
+    int bonus = 0;
+    if (poison_disease)
+    {
+      if (vict->char_specials.oracle_nature_ward_until > time(NULL))
+        bonus = vict->char_specials.oracle_nature_ward_bonus;
+      if (ORACLE_NATURE_FINAL(vict)) bonus = MAX(bonus, 4);
+      if (bonus)
+      {
+        int location = type == SAVING_FORT ? APPLY_SAVING_FORT : type == SAVING_REFL ? APPLY_SAVING_REFL :
+                       type == SAVING_WILL ? APPLY_SAVING_WILL : type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
+        savethrow += MAX(0, epic_typed_increment(vict, location, 0, BONUS_TYPE_RESISTANCE, bonus) - heavens_resistance_added);
+      }
+    }
+    if (ch && IS_ANIMAL(ch) &&
+        (is_fear_spell(effect) || effect == SPELL_FEAR || effect == SPELL_SCARE ||
+         effect == PSIONIC_DEADLY_FEAR || effect == SKILL_SONG_OF_FEAR) &&
+        ORACLE_HAS_NATURE_REVELATION(vict, ORACLE_NATURE_FRIEND))
+      savethrow += CLASS_LEVEL(vict, CLASS_ORACLE) >= 11 ? 4 : 2;
+  }
+  if (ORACLE_HAS_FLAME_REVELATION(vict, ORACLE_FLAME_CINDER_DANCE))
+  {
+    int effect = spellnum ? spellnum : (ch && ch->epic_spell_depth ? ch->epic_spell_context : 0);
+    if (effect == SPELL_ENTANGLE || effect == SPELL_WEB || effect == SPELL_GREASE ||
+        effect == SPELL_HOLD_PERSON || effect == SPELL_HOLD_MONSTER ||
+        effect == SPELL_HOLD_ANIMAL || effect == SPELL_SLOW || effect == SPELL_ROOT)
+      savethrow += 2;
+  }
+  if (!IS_NPC(vict) && vict->player_specials &&
+      vict->player_specials->saved.oracle_mystery == ORACLE_BONES)
+  {
+    int bonus = 0, ol = CLASS_LEVEL(vict, CLASS_ORACLE);
+    int effect_spell = spellnum ? spellnum : (ch && ch->epic_spell_depth ? ch->epic_spell_context : 0);
+    bool death = type == SAVING_DEATH || effect_spell == SPELL_FINGER_OF_DEATH ||
+                 effect_spell == SPELL_WAIL_OF_THE_BANSHEE || effect_spell == SPELL_CIRCLE_OF_DEATH ||
+                 effect_spell == SPELL_UNDEATH_TO_DEATH || effect_spell == PSIONIC_RECALL_DEATH ||
+                 effect_spell == PSIONIC_DEATH_URGE || effect_spell == PSIONIC_DEADLY_FEAR;
+    bool negative = effect_spell == SPELL_NEGATIVE_ENERGY_RAY || effect_spell == SPELL_ENERGY_DRAIN ||
+                    effect_spell == SPELL_HARM;
+    if ((death || negative || effect_spell == SPELL_CONTAGION || effect_spell == SPELL_EYEBITE) &&
+        ORACLE_HAS_BONES_REVELATION(vict, ORACLE_BONES_RESIST_LIFE)) bonus = ol >= 11 ? 4 : 2;
+    if (death && ol >= 20) bonus = MAX(bonus, 4);
+    if (bonus)
+    {
+      int location = type == SAVING_FORT ? APPLY_SAVING_FORT : type == SAVING_REFL ? APPLY_SAVING_REFL :
+                     type == SAVING_WILL ? APPLY_SAVING_WILL : type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
+      savethrow += MAX(0, epic_typed_increment(vict, location, 0, BONUS_TYPE_RESISTANCE, bonus) - heavens_resistance_added);
+    }
+  }
+  if (ORACLE_HAS_CURSE(vict, ORACLE_MARKED) && CLASS_LEVEL(vict, CLASS_ORACLE) >= 5 && school == DIVINATION)
+    savethrow += 2;
+  if (ORACLE_HAS_CURSE(vict, ORACLE_WASTING) &&
+      (spellnum == SPELL_CONTAGION || (!spellnum && ch && CASTING_SPELLNUM(ch) == SPELL_CONTAGION)))
+    savethrow += 4;
   savethrow += legendary_signature_save(vict,type,spellnum?spellnum:ch?CASTING_SPELLNUM(ch):0);
 
   /* Inquisitor Legendary Resilience: +3 vs ability-penalty effects */
@@ -1141,7 +1240,7 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
     if (!survival_only || survival_save)
     {
       retry_insight = MAX(retry_insight, insight_bonus);
-      savethrow += insight_bonus;
+      savethrow += MAX(0, insight_bonus - heavens_insight_added);
       vict->player_specials->saved.flash_insight_bonus = 0;
       vict->player_specials->saved.flash_insight_expires = 0;
       vict->player_specials->saved.flash_insight_survival_only = FALSE;
@@ -1441,6 +1540,59 @@ void rem_room_aff(struct raff_node *raff)
 }
 
 /* affect_update: called from comm.c (causes spells to wear off) */
+/* Servants retain no owner pointer: release safely when ownership or time ends. */
+static void oracle_bones_release_servant(struct char_data *mob)
+{
+  bool summoned = mob->char_specials.oracle_bones_summoned;
+  mob->char_specials.oracle_bones_owner = 0;
+  mob->char_specials.oracle_bones_summoned = FALSE;
+  mob->char_specials.oracle_bones_servant_until = 0;
+  if (mob->master) stop_follower(mob);
+  else REMOVE_BIT_AR(AFF_FLAGS(mob), AFF_CHARM);
+  if (summoned && !MOB_FLAGGED(mob, MOB_NOTDEADYET)) extract_char(mob);
+}
+void oracle_bones_release_owned(struct char_data *owner)
+{
+  struct char_data *mob, *next;
+  if (!owner) return;
+  for (mob = character_list; mob; mob = next)
+  {
+    next = mob->next;
+    if (IS_NPC(mob) && mob->char_specials.oracle_bones_owner == GET_ID(owner))
+      oracle_bones_release_servant(mob);
+  }
+}
+/* Link IDs identify a live character without retaining dangling pointers. */
+void oracle_life_link_tick(struct char_data *ch)
+{
+  if (!IS_NPC(ch) && ch->char_specials.oracle_life_link_rounds > 0)
+    {
+      struct char_data *linked = NULL;
+      int transfer;
+      if (IN_ROOM(ch) != NOWHERE)
+        for (linked = world[IN_ROOM(ch)].people; linked; linked = linked->next_in_room)
+          if (GET_ID(linked) == ch->char_specials.oracle_life_link_target) break;
+      if (!linked || linked == ch || !GROUP(ch) || GROUP(ch) != GROUP(linked) ||
+          !AWAKE(ch) || !AWAKE(linked) || GET_HIT(ch) < 2 || GET_HIT(linked) < 1 ||
+          !ORACLE_HAS_LIFE_REVELATION(ch, ORACLE_LIFE_LIFE_LINK))
+        ch->char_specials.oracle_life_link_rounds = 0;
+      else
+      {
+        transfer = MIN(5, MIN(GET_HIT(ch) - 1, MAX(0, GET_MAX_HIT(linked) - GET_HIT(linked))));
+        if (transfer > 0)
+        {
+          GET_HIT(linked) += transfer;
+          GET_HIT(ch) -= transfer;
+          update_pos(linked);
+          update_pos(ch);
+          send_to_char(ch, "Your life link transfers %d damage to you.\r\n", transfer);
+          send_to_char(linked, "A life link transfers %d of your wounds.\r\n", transfer);
+        }
+        ch->char_specials.oracle_life_link_rounds--;
+      }
+    }
+}
+
 void affect_update(void)
 {
   struct affected_type *af, *next;
@@ -1452,6 +1604,7 @@ void affect_update(void)
 
   update_count++;
   legendary_affect_round();
+  oracle_flame_burning_purge();
   corrosive_aura_update();
   final_batch_round();
 
@@ -1459,6 +1612,12 @@ void affect_update(void)
   {                      /* go through everything */
     next_char = i->next; /* Cache next pointer in case character is extracted */
     religion_blessing_tick(i);
+    if (IS_NPC(i) && i->char_specials.oracle_bones_owner &&
+        (i->char_specials.oracle_bones_servant_until <= time(NULL) || !i->master ||
+         GET_ID(i->master) != i->char_specials.oracle_bones_owner ||
+         !AFF_FLAGGED(i, AFF_CHARM) || DEAD(i->master)))
+      oracle_bones_release_servant(i);
+    oracle_life_link_tick(i);
     char_count++;
     if (IS_NPC(i))
       npc_count++;
@@ -2807,8 +2966,14 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
     {
       bonus = (compute_channel_energy_level(ch) + 1) / 2;
     }
+    if (ch->char_specials.oracle_life_channel)
+    {
+      num_dice = (CLASS_LEVEL(ch, CLASS_ORACLE) + 1) / 2;
+      size_dice = 6;
+      bonus = 0;
+    }
     /* Battle Cleric perks increase channel energy level */
-    if (!IS_NPC(ch))
+    if (!IS_NPC(ch) && !ch->char_specials.oracle_life_channel)
     {
       /* Channel Energy: Harm increases level by 2 */
       if (has_channel_energy_harm(ch))
@@ -4250,7 +4415,23 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
       ch->char_specials.performance_vars[4] = 0;                            /* Reset after use */
     }
 
+    /* Only a single-target, directly cast Oracle cold spell can nominate its
+     * initial damage packet. Immunity or a zero-damage save cannot spend it. */
+    bool waves_packet = !IS_NPC(ch) && dam > 0 && element == DAM_COLD && casttype == CAST_SPELL &&
+        GET_CASTING_CLASS(ch) == CLASS_ORACLE && ch->epic_spell_depth == 1 &&
+        ch->epic_cast_context == CAST_SPELL && ch->epic_spell_context == spellnum &&
+        ORACLE_HAS_WAVES_REVELATION(ch, ORACLE_WAVES_FREEZING) &&
+        IS_SET(spell_info[spellnum].routines, MAG_DAMAGE) &&
+        !IS_SET(spell_info[spellnum].routines, MAG_AREAS | MAG_MASSES | MAG_GROUPS | MAG_LOOPS);
+    long waves_caster_id = GET_ID(ch);
+    if (waves_packet)
+    {
+      ch->char_specials.oracle_waves_freezing_pending = TRUE;
+      ch->char_specials.oracle_waves_freezing_target = GET_ID(victim);
+    }
     int result = damage(ch, victim, dam, spellnum, element, FALSE);
+    if (waves_packet && find_char(waves_caster_id) == ch)
+      ch->char_specials.oracle_waves_freezing_pending = FALSE;
 
     /* Apply Crescendo sonic damage as additional damage */
     if (crescendo_sonic_dam > 0)
@@ -8626,7 +8807,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
     if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE) ||
         HAS_EVOLUTION(victim, EVOLUTION_CELESTIAL_APPEARANCE))
       misc_bonus = get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_FORT, misc_bonus, casttype, level, NECROMANCY))
+    if (savingthrow_full(ch, victim, SAVING_FORT, misc_bonus, casttype, level, NECROMANCY, spellnum))
     {
       send_to_char(ch, "%s", CONFIG_NOEFFECT);
       return;
@@ -11410,8 +11591,9 @@ static void perform_mag_groups(int level, struct char_data *ch, struct char_data
     mag_affects(level, ch, tch, obj, SPELL_DAZE_MONSTER, savetype, casttype, 0);
     break;
   case ABILITY_CHANNEL_POSITIVE_ENERGY:
-    if (!IS_UNDEAD(tch) && !is_player_grouped(ch, tch))
-      mag_points(compute_channel_energy_level(ch), ch, tch, obj, ABILITY_CHANNEL_POSITIVE_ENERGY,
+    if (!IS_UNDEAD(tch) && (ch->char_specials.oracle_life_channel || !is_player_grouped(ch, tch)))
+      mag_points(ch->char_specials.oracle_life_channel ? CLASS_LEVEL(ch, CLASS_ORACLE) :
+                 compute_channel_energy_level(ch), ch, tch, obj, ABILITY_CHANNEL_POSITIVE_ENERGY,
                  savetype, casttype);
     break;
   case ABILITY_CHANNEL_NEGATIVE_ENERGY:
@@ -14094,6 +14276,19 @@ static bool process_healing_internal(struct char_data *ch,struct char_data *vict
     move = move * (10 + vampire_last_feeding_adjustment(ch)) / 10;
   }
 
+  if (ch->char_specials.oracle_life_cure && healing > 0 &&
+      ORACLE_HAS_LIFE_REVELATION(ch, ORACLE_LIFE_SPIRIT_BOOST))
+  {
+    int excess = MAX(0, healing - MAX(0, GET_MAX_HIT(victim) - GET_HIT(victim)));
+    int grant = MIN(CLASS_LEVEL(ch, CLASS_ORACLE), excess);
+    if (grant > 0 && (victim->char_specials.oracle_spirit_until <= time(NULL) ||
+                       grant >= victim->char_specials.oracle_spirit_hp))
+    {
+      victim->char_specials.oracle_spirit_hp = grant;
+      victim->char_specials.oracle_spirit_until = time(NULL) + 3 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+    }
+  }
+
   /* message to ch / victim */
   if (healing)
   {
@@ -14183,7 +14378,9 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
   /* Golems can be healed by magical/psionic healing at 1/2 efficiency */
   /* The efficiency reduction is handled in process_healing() */
 
-  if (casttype == CAST_WEAPON_POISON || casttype == CAST_WEAPON_SPELL ||
+  if (casttype == CAST_SPELL && !IS_NPC(ch) && GET_CASTING_CLASS(ch) == CLASS_ORACLE)
+    level = CLASS_LEVEL(ch, CLASS_ORACLE);
+  else if (casttype == CAST_WEAPON_POISON || casttype == CAST_WEAPON_SPELL ||
       spellnum == PSIONIC_RECONSTRUCTION)
     ;
   else
@@ -14395,15 +14592,16 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
     break;
 
   case ABILITY_CHANNEL_POSITIVE_ENERGY:
-    /* Use perk-based channel energy dice (handles Divine Healer perks) */
-    healing = dice(get_channel_energy_dice(ch), 6);
+    /* Oracle channel has a separate caster level and never inherits Cleric dice. */
+    healing = dice(ch->char_specials.oracle_life_channel ?
+                   (CLASS_LEVEL(ch, CLASS_ORACLE) + 1) / 2 : get_channel_energy_dice(ch), 6);
 
-    /* Holy Champion/Warrior feats still apply */
-    if (HAS_FEAT(ch, FEAT_HOLY_CHAMPION))
+    /* Cleric channel feats do not alter the Oracle pool. */
+    if (!ch->char_specials.oracle_life_channel && HAS_FEAT(ch, FEAT_HOLY_CHAMPION))
     {
       healing = get_channel_energy_dice(ch) * 7;
     }
-    else if (HAS_FEAT(ch, FEAT_HOLY_WARRIOR))
+    else if (!ch->char_specials.oracle_life_channel && HAS_FEAT(ch, FEAT_HOLY_WARRIOR))
     {
       healing += get_channel_energy_dice(ch);
     }
@@ -14507,6 +14705,15 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
     to_char = "You \twbestow psionic power\tn to $N.";
     to_vict = "$n \twbestows psionic power\tn to you.";
     return;
+  }
+
+  if (casttype == CAST_SPELL && !IS_NPC(ch) && GET_CASTING_CLASS(ch) == CLASS_ORACLE &&
+      !IS_UNDEAD(victim) && healing > 0 &&
+      ORACLE_HAS_LIFE_REVELATION(ch, ORACLE_LIFE_ENHANCED_CURES))
+  {
+    int cap = spellnum == SPELL_CURE_LIGHT ? 10 : spellnum == SPELL_CURE_MODERATE ? 15 :
+              spellnum == SPELL_CURE_SERIOUS ? 20 : spellnum == SPELL_CURE_CRITIC ? 25 : 0;
+    if (cap) healing += MIN(CLASS_LEVEL(ch, CLASS_ORACLE), cap);
   }
 
   if (affected_by_spell(victim, BOMB_AFFECT_BONESHARD))
@@ -14661,7 +14868,14 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
   if (spellnum == PSIONIC_RECONSTRUCTION)
     process_construct_repair(ch, victim, healing);
   else
+  {
+    bool cure = casttype == CAST_SPELL && !IS_NPC(ch) && GET_CASTING_CLASS(ch) == CLASS_ORACLE &&
+                !IS_UNDEAD(victim) && (spellnum == SPELL_CURE_LIGHT || spellnum == SPELL_CURE_MODERATE ||
+                spellnum == SPELL_CURE_SERIOUS || spellnum == SPELL_CURE_CRITIC);
+    ch->char_specials.oracle_life_cure = cure;
     process_healing(ch, victim, spellnum, healing, move, psp);
+    ch->char_specials.oracle_life_cure = FALSE;
+  }
 }
 
 void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, struct obj_data *obj,

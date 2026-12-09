@@ -551,7 +551,7 @@ const char *class_names[] = {"Wizard", // 0
                              "Knight of the Pale Throne",      // (Skull)
                              "Knight of the Howling Moon",     // 33 (Lily)
 #endif
-                             "Dragon Rider", "Artificer", "Dragon Disciple", "Loremaster",
+                             "Dragon Rider", "Artificer", "Dragon Disciple", "Loremaster", "Oracle",
                              //  "unfinished",
                              //  "unfinished",
                              //  "unfinished",
@@ -4236,6 +4236,7 @@ const char *spell_prep_dict[][4] = {
     {"", "", "", ""},                                        // artificer 35
     {"", "", "", ""},                                        // dragon disciple 36
     {"", "", "", ""},                                        // loremaster 37
+    {"contemplate", "contemplating", "contemplated", "contemplations"}, // oracle 38
     //  {"",         "",           "",          ""            }, /* psion */
     //  {"",         "",           "",          ""            }, /* psy warr */
     //  {"",         "",           "",          ""            }, /* soul knife */
@@ -4285,6 +4286,7 @@ const char *spell_consign_dict[][4] = {
     {"", "", "", ""},                                            // artificer 35
     {"", "", "", ""},                                            // dragon disciple 36
     {"", "", "", ""},                                            // loremaster 37
+    {"", "", "", ""},                                            // oracle 38
     //  {"",          "",            "",           ""            }, /* psion 18 */
     //  {"",          "",            "",           ""            }, /* psy warr 19 */
     //  {"",          "",            "",           ""            }, /* soul knife 20 */
@@ -4532,6 +4534,7 @@ const char *class_short_descriptions[] = {
     "them into a more powerful dragon-like being.", // dragon disciple
     "A scholar of ancient secrets who advances existing spellcasting "
     "through deep study and lore.", // loremaster
+    "A spontaneous divine caster guided by a mystery and burdened by a curse.", // oracle
     ""};
 CHECK_TABLE_SIZE(class_short_descriptions, NUM_CLASSES + 1);
 

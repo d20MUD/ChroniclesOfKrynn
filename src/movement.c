@@ -12,6 +12,7 @@
 #include "sysdep.h"
 #include "legendary_foundations.h"
 #include "structs.h"
+#include "oracle.h"
 #include "clan_access.h"
 #include "utils.h"
 #include "religion.h"
@@ -897,6 +898,18 @@ int do_simple_move(struct char_data *ch, int dir, int need_specials_check)
       need_movement *= 2;
     }
   }
+  /* Discount terrain cost before stance and perception multipliers. */
+  need_movement *= 10;
+  if (!riding && !RIDDEN_BY(ch) && ORACLE_HAS_FLAME_REVELATION(ch, ORACLE_FLAME_CINDER_DANCE))
+    need_movement -= need_movement / 10;
+
+  if (!riding && !RIDDEN_BY(ch) && ZONE_FLAGGED(GET_ROOM_ZONE(going_to), ZONE_WILDERNESS) &&
+      (ORACLE_HAS_NATURE_REVELATION(ch, ORACLE_NATURE_STRIDE) || ORACLE_NATURE_FINAL(ch)))
+  {
+    int percent = ORACLE_NATURE_FINAL(ch) || CLASS_LEVEL(ch, CLASS_ORACLE) >= 11 ? 20 : 10;
+    need_movement -= need_movement * percent / 100;
+  }
+
   /* if in "spot-mode" double cost of movement */
   if (AFF_FLAGGED(ch, AFF_SPOT))
     need_movement *= 2;
@@ -906,9 +919,6 @@ int do_simple_move(struct char_data *ch, int dir, int need_specials_check)
   /* if reclined quadruple movement cost */
   if (GET_POS(ch) <= POS_RECLINING)
     need_movement *= 4;
-
-  // new movement system requires we multiply this
-  need_movement *= 10;
 
   // Now let's reduce based on skills, since this can
   // be a fraction of 10.
@@ -942,6 +952,10 @@ int do_simple_move(struct char_data *ch, int dir, int need_specials_check)
       need_movement = MIN(need_movement, MAX(affected_by_spell(ch, SPELL_SHADOW_WALK) ? 1 : 5,
                                           original_cost - 10));
   }
+
+  if (!IS_NPC(ch) && ch->player_specials && !riding && !RIDDEN_BY(ch))
+    need_movement += oracle_curse_movement_surcharge(ch->player_specials->saved.oracle_curse,
+                                                     CLASS_LEVEL(ch, CLASS_ORACLE));
 
   /* Move Point Requirement Check */
   if (riding)

@@ -13,6 +13,7 @@
 #include "legendary_equipment.h"
 #include "legendary_transaction.h"
 #include "structs.h"
+#include "oracle.h"
 #include "clan_access.h"
 #include "religion.h"
 #include "clan_enchant.h"
@@ -3812,6 +3813,8 @@ static void perform_get_from_container(struct char_data *ch, struct obj_data *ob
       }
       obj_from_obj(obj);
       obj_to_char(obj, ch);
+      if (ORACLE_HAS_CURSE(ch, ORACLE_HAUNTED))
+        WAIT_STATE(ch, MAX(GET_WAIT_STATE(ch), PASSES_PER_SEC));
 
       // 15 is DC
       if (FIGHTING(ch))
@@ -4430,6 +4433,8 @@ ACMD(do_drop)
 
 bool perform_give(struct char_data *ch, struct char_data *vict, struct obj_data *obj)
 {
+  if (vict->char_specials.oracle_bones_owner || ch->char_specials.oracle_bones_owner)
+  { send_to_char(ch, "Temporary undead servants cannot exchange equipment.\r\n"); return FALSE; }
   if (!legendary_tree_check(ch, obj, LEG_ROUTE_TRANSFER)) return FALSE;
   if (legendary_transaction_locked(ch) || legendary_transaction_locked(vict))
     return FALSE;
@@ -4494,6 +4499,8 @@ static struct char_data *give_find_vict(struct char_data *ch, char *arg)
 
 static void perform_give_gold(struct char_data *ch, struct char_data *vict, int amount)
 {
+  if (vict->char_specials.oracle_bones_owner || ch->char_specials.oracle_bones_owner)
+  { send_to_char(ch, "Temporary undead servants cannot exchange money.\r\n"); return; }
   if (legendary_transaction_locked(ch) || legendary_transaction_locked(vict)) return;
   char buf[MAX_STRING_LENGTH] = {'\0'};
 

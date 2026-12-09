@@ -11,6 +11,7 @@
 #include "sysdep.h"
 #include "legendary_techniques.h"
 #include "structs.h"
+#include "oracle.h"
 #include "spell_batch_final.h"
 #include "utils.h"
 #include "epic_feats3.h"
@@ -2809,6 +2810,8 @@ static int cast_spell_with_type_and_slot(struct char_data *ch, struct char_data 
   bool perfect_fabricator_active = FALSE; /* Track Perfect Fabricator usage across this cast */
   int free_metamagic =
       metamagic & ~slot_metamagic & (METAMAGIC_MAXIMIZE | METAMAGIC_EMPOWER);
+  if (ch->char_specials.oracle_flame_empower_cast)
+    REMOVE_BIT(free_metamagic, METAMAGIC_EMPOWER);
 
   /* Pull through Perfect Fabricator state from do_gen_cast (if any) */
   if (perfect_fabricator_flag)
@@ -3295,8 +3298,15 @@ static int cast_spell_with_type_and_slot(struct char_data *ch, struct char_data 
     }
   }
 
+  /* Combat Healer casts a normal Oracle spell, but takes a swift action. */
+  if (ch->char_specials.oracle_combat_heal_cast)
+  {
+    if (!is_action_available(ch, atSWIFT, TRUE)) return 0;
+    casting_time = 0;
+    USE_SWIFT_ACTION(ch);
+  }
   /* The racial ray always uses a swift action, in either casting-time mode. */
-  if (!IS_NPC(ch) && spellnum == SPELL_AURAK_ENERGY_RAY)
+  else if (!IS_NPC(ch) && spellnum == SPELL_AURAK_ENERGY_RAY)
   {
     if (!is_action_available(ch, atSWIFT, TRUE))
       return 0;
@@ -3523,9 +3533,9 @@ will be using for casting this spell */
       CASTING_FREE_METAMAGIC(ch) = free_metamagic;
       CASTING_CASTTYPE(ch) = casttype;
     }
-    else if (spellnum != SPELL_AURAK_ENERGY_RAY)
+    else if (spellnum != SPELL_AURAK_ENERGY_RAY && !ch->char_specials.oracle_combat_heal_cast)
     {
-      /* Instant racial rays already paid their swift action cost. */
+      /* Instant swift powers already paid their action cost. */
       USE_MOVE_ACTION(ch);
     }
 
@@ -3617,6 +3627,17 @@ will be using for casting this spell */
   }
   // this return value has to be checked -zusuk
   return (1);
+}
+
+int oracle_combat_heal_cast(struct char_data *ch, struct char_data *target, int spell)
+{
+  int result;
+  ch->char_specials.oracle_combat_heal_cast = TRUE;
+  GET_CASTING_CLASS(ch) = CLASS_ORACLE;
+  result = cast_spell_with_type_and_slot(ch, target, NULL, spell, 0, CAST_SPELL,
+                                         CLASS_ORACLE, spell, 0);
+  ch->char_specials.oracle_combat_heal_cast = FALSE;
+  return result;
 }
 
 static int get_applicable_free_metamagic(struct char_data *ch, int spellnum, int metamagic,
@@ -4281,6 +4302,8 @@ return;
            SINFO.min_level[CLASS_PSIONICIST] &&
        BONUS_CASTER_LEVEL(ch, CLASS_SORCERER) + CLASS_LEVEL(ch, CLASS_SORCERER) <
            SINFO.min_level[CLASS_SORCERER] &&
+       BONUS_CASTER_LEVEL(ch, CLASS_ORACLE) + CLASS_LEVEL(ch, CLASS_ORACLE) <
+           SINFO.min_level[CLASS_ORACLE] &&
        BONUS_CASTER_LEVEL(ch, CLASS_ALCHEMIST) + CLASS_LEVEL(ch, CLASS_ALCHEMIST) <
            SINFO.min_level[CLASS_ALCHEMIST]))
   {
@@ -4528,6 +4551,7 @@ return;
         return;
       }
       break;
+    case CLASS_ORACLE:
     case CLASS_BARD:
     case CLASS_SORCERER:
     case CLASS_PALADIN:
@@ -4847,8 +4871,31 @@ return;
   if(legendary_psp_cost>=0&&!legendary_cast_queue(ch,spellnum,legendary_psp_cost)) {
     send_to_char(ch,"Unable to record your power expenditure; no points were spent.\r\n");return;
   }
-  cast_spell_with_type_and_slot(ch, tch, tobj, spellnum, metamagic, CAST_SPELL, slot_class,
-                                slot_spellnum, slot_metamagic);
+  if (!IS_NPC(ch) && ch->char_specials.oracle_flame_empower_armed &&
+      ch->player_specials && ch->player_specials->saved.oracle_mystery == ORACLE_FLAME &&
+      CLASS_LEVEL(ch, CLASS_ORACLE) >= 20 && GET_CASTING_CLASS(ch) == CLASS_ORACLE &&
+      subcmd == SCMD_CAST_SPELL && !IS_CASTING(ch) && !isEpicSpell(spellnum) && !canCastAtWill(ch, spellnum) &&
+      oracle_flame_fire_spell(spellnum) && can_spell_be_empowered(spellnum) &&
+      !IS_SET(metamagic, METAMAGIC_EMPOWER))
+  {
+    if (!oracle_flame_spend(ch, 4, 1))
+    { send_to_char(ch, "Your free fire empowerment is exhausted or could not be saved.\r\n"); return; }
+    SET_BIT(metamagic, METAMAGIC_EMPOWER);
+    ch->char_specials.oracle_flame_empower_armed = FALSE;
+    ch->char_specials.oracle_flame_empower_cast = TRUE;
+    slot_class = CLASS_ORACLE;
+  }
+  {
+    int result = cast_spell_with_type_and_slot(ch, tch, tobj, spellnum, metamagic, CAST_SPELL, slot_class,
+                                               slot_spellnum, slot_metamagic);
+    if (!result && ch->char_specials.oracle_flame_empower_cast && ch->player_specials)
+    {
+      ch->player_specials->saved.oracle_flame_uses[4]--;
+      ch->char_specials.oracle_flame_empower_armed = TRUE;
+      save_char(ch, 0);
+    }
+    ch->char_specials.oracle_flame_empower_cast = FALSE;
+  }
   if (!IS_CASTING(ch)) {
     legendary_cast_clear(ch);
     ch->player_specials->appearance_cast_args[0] = '\0';

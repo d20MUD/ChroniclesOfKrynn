@@ -2,6 +2,7 @@
 #include "conf.h"
 #include "sysdep.h"
 #include "structs.h"
+#include "oracle.h"
 #include "utils.h"
 #include "comm.h"
 #include "db.h"
@@ -296,7 +297,7 @@ bool final_batch_struggle(struct char_data *ch)
     affect_from_char(ch, SPELL_VINE_STRIKE_BIND);
     send_to_char(ch, "You pull the clinging vines away.\r\n"); return TRUE;
   }
-  result = d20(ch) + MAX(GET_STR_BONUS(ch), compute_ability(ch, ABILITY_ESCAPE_ARTIST));
+  result = d20(ch) + MAX(GET_STR_BONUS(ch), compute_ability(ch, ABILITY_ESCAPE_ARTIST)) + ORACLE_WAVES_FLUID_BONUS(ch);
   if (result >= af->epic_save_dc) {
     affect_from_char(ch, PSIONIC_CRYSTALLINE_BONDS);
     send_to_char(ch, "You break free of the crystalline bonds!\r\n");

@@ -11,6 +11,7 @@
 #include "conf.h"
 #include "sysdep.h"
 #include "structs.h"
+#include "oracle.h"
 #include "utils.h"
 #include "epic_feats3.h"
 #include "evolutions.h"
@@ -120,7 +121,7 @@ int has_boat(struct char_data *ch, room_rnum going_to)
   /* we should do a swim check now */
   int swim_dc = 13 + ZONE_MINLVL(GET_ROOM_ZONE(going_to));
   skill_roll = d20(ch);
-  skill_val = compute_ability(ch, ABILITY_ATHLETICS);
+  skill_val = compute_ability(ch, ABILITY_ATHLETICS) + ORACLE_WAVES_FLUID_BONUS(ch);
   send_to_char(ch, "Swimming: Athletics Skill (%d) + d20 roll (%d) = Total (%d) vs. Swim DC (%d) ",
                skill_val, skill_roll, skill_val + skill_roll, swim_dc);
   if ((skill_roll + skill_val) < swim_dc)
@@ -174,7 +175,7 @@ int has_scuba(struct char_data *ch, room_rnum destination)
     return (1);
 
   if (epic_summon_doctrine(ch,1) || HAS_EVOLUTION(ch,EVOLUTION_GILLS)) return TRUE;
-  if (AFF_FLAGGED(ch, AFF_SCUBA))
+  if (ORACLE_WAVES_FINAL(ch) || AFF_FLAGGED(ch, AFF_SCUBA))
     return (1);
 
   /* Non-wearable scuba items in inventory will do it. */

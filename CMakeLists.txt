@@ -531,6 +531,7 @@ set(SRC_C_FILES
     src/clan_edit.c
     src/clan_transactions.c
     src/class.c
+    src/oracle.c
     src/combat_modes.c
     src/comm.c
     src/config.c

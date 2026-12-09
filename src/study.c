@@ -23,6 +23,7 @@
 #include "feats.h"
 #include "class.h"
 #include "bloodlines.h"
+#include "oracle.h"
 #include "handler.h"
 #include "constants.h"
 #include "assign_wpn_armor.h"
@@ -50,6 +51,117 @@ static void familiar_menu(struct descriptor_data *d);
 static void set_stats_menu(struct descriptor_data *d);
 
 static void display_main_menu(struct descriptor_data *d);
+static int oracle_staged_count(struct char_data *ch)
+{
+  int i, count = 0;
+  for (i = 0; i < ORACLE_MAX_REVELATIONS; i++)
+    if (LEVELUP(ch)->oracle_revelations[i]) count++;
+  return count;
+}
+
+static bool study_has_nature_revelation(struct char_data *ch, int id)
+{
+  return LEVELUP(ch) && oracle_has_nature_revelation(LEVELUP(ch)->oracle_mystery,
+      CLASS_LEVEL(ch, CLASS_ORACLE), LEVELUP(ch)->oracle_revelations,
+      ORACLE_MAX_REVELATIONS, id);
+}
+
+static bool study_companion_access(struct char_data *ch)
+{
+  return CAN_STUDY_COMPANION(ch) || study_has_nature_revelation(ch, ORACLE_NATURE_COMPANION);
+}
+
+static bool study_mountable_companion(mob_vnum vnum)
+{
+  mob_rnum rnum = vnum > 0 ? real_mobile(vnum) : NOBODY;
+  return rnum != NOBODY && (vnum == ORACLE_NATURE_BEAR_VNUM || MOB_FLAGGED(&mob_proto[rnum], MOB_MOUNTABLE));
+}
+
+static bool study_advances_oracle_known_spells(struct char_data *ch)
+{
+  int class = LEVELUP(ch)->class;
+  return class == CLASS_ORACLE ||
+      (class == CLASS_LOREMASTER && loremaster_staged_caster_class(ch) == CLASS_ORACLE) ||
+      ((class == CLASS_MYSTIC_THEURGE || class == CLASS_SACRED_FIST ||
+        class == CLASS_KNIGHT_OF_SOLAMNIA || class == CLASS_KNIGHT_OF_THE_SKULL ||
+        (class == CLASS_NECROMANCER && NECROMANCER_CAST_TYPE(ch) == 2)) &&
+       GET_PREFERRED_DIVINE(ch) == CLASS_ORACLE);
+}
+
+static int oracle_study_known_limit(struct char_data *ch, int circle)
+{
+  int level = CLASS_LEVEL(ch, CLASS_ORACLE) + BONUS_CASTER_LEVEL(ch, CLASS_ORACLE);
+  if (circle < 1 || circle > TOP_CIRCLE || get_class_highest_circle(ch, CLASS_ORACLE) < circle)
+    return 0;
+  return sorcerer_known[MAX(0, MIN(20, level))][circle];
+}
+
+static int oracle_study_pending_count(struct char_data *ch, int circle)
+{
+  int spell, count = 0;
+  for (spell = 1; spell < NUM_SPELLS; spell++)
+    if (LEVELUP(ch)->oracle_spells_learned[spell] &&
+        compute_spells_circle(ch, CLASS_ORACLE, spell, METAMAGIC_NONE, DOMAIN_UNDEFINED) == circle)
+      count++;
+  return count;
+}
+
+static void oracle_known_spells_menu(struct descriptor_data *d)
+{
+  struct char_data *ch = d->character;
+  int circle;
+  clear_screen(d);
+  write_to_output(d, "\r\n-- Oracle Spells Known\r\n\r\n");
+  for (circle = 1; circle <= TOP_CIRCLE; circle++)
+    write_to_output(d, "%d) Circle %d: %d of %d selected\r\n", circle, circle,
+                    count_known_spells_by_circle(ch, CLASS_ORACLE, circle) + oracle_study_pending_count(ch, circle),
+                    oracle_study_known_limit(ch, circle));
+  write_to_output(d, "Mystery spells are learned automatically and do not consume selections.\r\nQ) Return\r\nCircle: ");
+  OLC_MODE(d) = STUDY_ORACLE_KNOWN_SPELLS;
+}
+
+static void oracle_known_circle_menu(struct descriptor_data *d, int circle)
+{
+  struct char_data *ch = d->character;
+  int spell, columns = 0;
+  LEVELUP(ch)->spell_circle = circle;
+  clear_screen(d);
+  write_to_output(d, "\r\n-- Oracle circle %d\r\n", circle);
+  for (spell = 1; spell < NUM_SPELLS; spell++)
+  {
+    if (do_not_list_spell(spell) ||
+        compute_spells_circle(ch, CLASS_ORACLE, spell, METAMAGIC_NONE, DOMAIN_UNDEFINED) != circle) continue;
+    write_to_output(d, "%3d)%s%-20.20s %s", spell,
+                    has_oracle_mystery_spell(ch, spell) ? "M" :
+                    (is_a_known_spell(ch, CLASS_ORACLE, spell) || LEVELUP(ch)->oracle_spells_learned[spell]) ? "+" : " ",
+                    spell_info[spell].name, !(++columns % 3) ? "\r\n" : "");
+  }
+  write_to_output(d, "\r\nSelections remaining: %d. Enter a spell number to select or undo; Q returns.\r\nChoice: ",
+                  MAX(0, oracle_study_known_limit(ch, circle) - count_known_spells_by_circle(ch, CLASS_ORACLE, circle) -
+                         oracle_study_pending_count(ch, circle)));
+  OLC_MODE(d) = STUDY_ORACLE_SPELL_CIRCLE;
+}
+
+static void oracle_study_menu(struct descriptor_data *d)
+{
+  struct char_data *ch = d->character;
+  int i;
+  const struct oracle_revelation *r;
+  write_to_output(d, "\r\nOracle choices (saved when study is finalized):\r\n"
+                     "1) Mystery: %s\r\n2) Curse: %s\r\n3) Revelations (%d/%d)\r\n",
+                  oracle_mystery_name(LEVELUP(ch)->oracle_mystery) ?
+                      oracle_mystery_name(LEVELUP(ch)->oracle_mystery) : "Not selected",
+                  oracle_curse_name(LEVELUP(ch)->oracle_curse) ?
+                      oracle_curse_name(LEVELUP(ch)->oracle_curse) : "Not selected",
+                  oracle_staged_count(ch), oracle_revelation_allowance(CLASS_LEVEL(ch, CLASS_ORACLE)));
+  for (i = 0; i < ORACLE_MAX_REVELATIONS; i++)
+    if ((r = oracle_revelation_by_id(LEVELUP(ch)->oracle_mystery,
+                                      LEVELUP(ch)->oracle_revelations[i])))
+      write_to_output(d, "   %s\r\n", r->name);
+  write_to_output(d, "Q) Return\r\nChoice: ");
+  OLC_MODE(d) = STUDY_ORACLE_MENU;
+}
+
 static void generic_main_disp_menu(struct descriptor_data *d);
 static void main_feat_disp_menu(struct descriptor_data *d);
 static void main_boosts_disp_menu(struct descriptor_data *d);
@@ -237,6 +349,11 @@ void init_study(struct descriptor_data *d, int class)
 
   /* Now copy the player's data to the levelup structure - a scratch area
    * used during the study process. */
+  LEVELUP(ch)->oracle_mystery = ch->player_specials->saved.oracle_mystery;
+  LEVELUP(ch)->oracle_curse = ch->player_specials->saved.oracle_curse;
+  LEVELUP(ch)->oracle_weapon_family = ch->player_specials->saved.oracle_weapon_family;
+  memcpy(LEVELUP(ch)->oracle_revelations, ch->player_specials->saved.oracle_revelations,
+         sizeof(LEVELUP(ch)->oracle_revelations));
   LEVELUP(ch)->class = class;
   LEVELUP(ch)->level = CLASS_LEVEL(ch, class);
   LEVELUP(ch)->feat_points = MAX(0, GET_FEAT_POINTS(ch));
@@ -323,6 +440,20 @@ void finalize_study(struct descriptor_data *d)
       LEVELUP(ch)->destiny_feat_points,LEVELUP(ch)->epic_feat_points)) {
     log("SYSERR: Invalid destiny feat accounting in study for %s",GET_NAME(ch));
     return;
+  }
+  if (study_advances_oracle_known_spells(ch))
+  {
+    for (i = 1; i < NUM_SPELLS; i++)
+      if (LEVELUP(ch)->oracle_spells_learned[i] && !is_a_known_spell(ch, CLASS_ORACLE, i))
+        known_spells_add(ch, CLASS_ORACLE, i, FALSE);
+  }
+  if (LEVELUP(ch)->class == CLASS_ORACLE)
+  {
+    ch->player_specials->saved.oracle_mystery = LEVELUP(ch)->oracle_mystery;
+    ch->player_specials->saved.oracle_curse = LEVELUP(ch)->oracle_curse;
+    ch->player_specials->saved.oracle_weapon_family = LEVELUP(ch)->oracle_weapon_family;
+    memcpy(ch->player_specials->saved.oracle_revelations, LEVELUP(ch)->oracle_revelations,
+           sizeof(LEVELUP(ch)->oracle_revelations));
   }
   /* Finalize the chosen data, applying the levelup structure to
    * the character structure. */
@@ -2119,6 +2250,7 @@ static void set_preferred_divine(struct descriptor_data *d)
   write_to_output(d, "%d) %s\r\n", CLASS_CLERIC, CLSLIST_NAME(CLASS_CLERIC));
   write_to_output(d, "%d) %s\r\n", CLASS_INQUISITOR, CLSLIST_NAME(CLASS_INQUISITOR));
   write_to_output(d, "%d) %s\r\n", CLASS_DRUID, CLSLIST_NAME(CLASS_DRUID));
+  write_to_output(d, "%d) %s\r\n", CLASS_ORACLE, CLSLIST_NAME(CLASS_ORACLE));
   write_to_output(d, "\r\n");
   write_to_output(d, "\r\n%sEnter your preferred divine class : ", nrm);
 }
@@ -2790,7 +2922,7 @@ static void animal_companion_menu(struct descriptor_data *d)
   clear_screen(d);
 
   write_to_output(d,
-                  "\r\n-- %sDruid/Ranger Animal Companion Menu%s\r\n"
+                  "\r\n-- %sAnimal Companion Menu%s\r\n"
                   "\r\n",
                   mgn, nrm);
 
@@ -3338,6 +3470,9 @@ static void study_changes_summary(struct descriptor_data *d)
   for (i = 1; i < MAX_SPELLS; i++)
     if (pending->spells_learned[i])
       CHANGE("Learn: %s\r\n", spell_info[i].name);
+  for (i = 1; i < MAX_SPELLS; i++)
+    if (pending->oracle_spells_learned[i])
+      CHANGE("Learn (Oracle): %s\r\n", spell_info[i].name);
   for (i = 0; i < NUM_ALC_DISCOVERIES; i++)
     if (pending->discoveries[i] && !ch->player_specials->saved.discoveries[i])
       CHANGE("Discovery: %s\r\n", alchemical_discovery_names[i]);
@@ -3492,7 +3627,7 @@ static void generic_main_disp_menu(struct descriptor_data *d)
   STUDY_OPTION("3", CAN_STUDY_KNOWN_SPELLS(ch), "Known Spells");
   STUDY_OPTION("4", CAN_STUDY_KNOWN_PSIONICS(ch), "Known Psionic Powers");
   STUDY_OPTION("5", CAN_STUDY_FAMILIAR(ch), "Choose Familiar");
-  STUDY_OPTION("6", CAN_STUDY_COMPANION(ch), "Animal Companion");
+  STUDY_OPTION("6", study_companion_access(ch), "Animal Companion");
   STUDY_OPTION("7", CAN_STUDY_FAVORED_ENEMY(ch), "Ranger Favored Enemy");
   STUDY_OPTION("8", CAN_SET_DOMAIN(ch), "Cleric Domain Selection");
   STUDY_OPTION("9", CAN_SET_SCHOOL(ch), "Wizard School Selection");
@@ -3508,6 +3643,7 @@ static void generic_main_disp_menu(struct descriptor_data *d)
   STUDY_OPTION("J", has_unchosen_dragon_rider(ch), "Dragon Riders");
   STUDY_OPTION("K", LEVELUP(ch) && LEVELUP(ch)->class == CLASS_LOREMASTER, "Loremaster Spellcasting Advancement");
   STUDY_OPTION("L", LEVELUP(ch) && LEVELUP(ch)->class == CLASS_LOREMASTER, "Loremaster Secret");
+  STUDY_OPTION("M", LEVELUP(ch) && LEVELUP(ch)->class == CLASS_ORACLE, "Oracle Mystery, Curse and Revelations");
   write_to_output(d, "\r\n");
   STUDY_OPTION("R", GET_LEVEL(ch) == 1, "Reset Character");
   STUDY_OPTION("Q", TRUE, "Quit");
@@ -3706,6 +3842,23 @@ void study_parse(struct descriptor_data *d, char *arg)
         OLC_MODE(d) = STUDY_GEN_MAIN_MENU;
         return;
       }
+      if (LEVELUP(ch)->class == CLASS_ORACLE &&
+          (!oracle_choices_valid(LEVELUP(ch)->oracle_mystery, LEVELUP(ch)->oracle_curse,
+                                 CLASS_LEVEL(ch, CLASS_ORACLE), LEVELUP(ch)->oracle_revelations,
+                                 oracle_staged_count(ch), true) ||
+           oracle_staged_count(ch) < oracle_revelation_allowance(CLASS_LEVEL(ch, CLASS_ORACLE))))
+      {
+        write_to_output(d, "Choose your mystery, curse and available revelations before saving.\r\n");
+        oracle_study_menu(d);
+        return;
+      }
+      if (study_has_nature_revelation(ch, ORACLE_NATURE_MOUNT) &&
+          !study_mountable_companion(GET_ANIMAL_COMPANION(ch)))
+      {
+        write_to_output(d, "Bonded Mount requires a mountable animal companion; select one in the Animal Companion menu.\r\n");
+        generic_main_disp_menu(d);
+        return;
+      }
       /* Save the temporary values in LEVELUP(d->character) to the
        * character, print a message, free the structures and exit. */
       if (study_num_free_evolution_points(ch) < 0)
@@ -3714,11 +3867,16 @@ void study_parse(struct descriptor_data *d, char *arg)
         OLC_MODE(d) = STUDY_GEN_MAIN_MENU;
         return;
       }
-      write_to_output(d, "Your choices have been finalized!\r\n\r\n");
-      // if (GET_LEVEL(ch) == 1) /* in case they modify their intelligence */
-      //   reset_training_points(ch);
       finalize_study(d);
-      save_char(d->character, 0);
+      if (study_advances_oracle_known_spells(ch) && !save_char_checked(ch, 0))
+      {
+        write_to_output(d, "Your choices are applied but could not be saved. Enter R to retry; contact staff if this persists.\r\n");
+        OLC_MODE(d) = STUDY_ORACLE_RETRY_SAVE;
+        break;
+      }
+      if (!study_advances_oracle_known_spells(ch))
+        save_char(ch, 0);
+      write_to_output(d, "Your choices have been finalized!\r\n\r\n");
       cleanup_olc(d, CLEANUP_ALL);
       free(LEVELUP(d->character));
       LEVELUP(d->character) = NULL;
@@ -3795,7 +3953,18 @@ void study_parse(struct descriptor_data *d, char *arg)
 
       if (CAN_STUDY_KNOWN_SPELLS(ch))
       {
-        if (LEVELUP(ch)->class == CLASS_LOREMASTER &&
+        if (LEVELUP(ch)->class == CLASS_MYSTIC_THEURGE &&
+            GET_PREFERRED_DIVINE(ch) == CLASS_ORACLE &&
+            (GET_PREFERRED_ARCANE(ch) == CLASS_SORCERER || GET_PREFERRED_ARCANE(ch) == CLASS_BARD ||
+             GET_PREFERRED_ARCANE(ch) == CLASS_SUMMONER))
+        {
+          write_to_output(d, "Choose known spells: 1) Oracle  2) %s  Q) Return\r\nChoice: ",
+                          CLSLIST_NAME(GET_PREFERRED_ARCANE(ch)));
+          OLC_MODE(d) = STUDY_ORACLE_SPELL_CLASS;
+        }
+        else if (study_advances_oracle_known_spells(ch))
+          oracle_known_spells_menu(d);
+        else if (LEVELUP(ch)->class == CLASS_LOREMASTER &&
             loremaster_staged_caster_class(ch) == CLASS_SORCERER)
           sorc_known_spells_disp_menu(d);
         else if (LEVELUP(ch)->class == CLASS_LOREMASTER &&
@@ -3872,7 +4041,7 @@ void study_parse(struct descriptor_data *d, char *arg)
       }
       break;
     case '6':
-      if (CAN_STUDY_COMPANION(ch))
+      if (study_companion_access(ch))
         animal_companion_menu(d);
       else
       {
@@ -4080,6 +4249,12 @@ void study_parse(struct descriptor_data *d, char *arg)
       }
       break;
 
+    case 'm':
+    case 'M':
+      if (LEVELUP(ch)->class == CLASS_ORACLE) oracle_study_menu(d);
+      else generic_main_disp_menu(d);
+      break;
+
     // reset levelup, level 1 only.
     case 'R':
     case 'r':
@@ -4099,6 +4274,161 @@ void study_parse(struct descriptor_data *d, char *arg)
       break;
     }
     break;
+  case STUDY_ORACLE_RETRY_SAVE:
+    if ((*arg == 'r' || *arg == 'R') && save_char_checked(ch, 0))
+    {
+      write_to_output(d, "Your choices have been saved and finalized.\r\n");
+      cleanup_olc(d, CLEANUP_ALL);
+      free(LEVELUP(ch));
+      LEVELUP(ch) = NULL;
+    }
+    else
+      write_to_output(d, "Your choices are not saved. Enter R to retry; contact staff if this persists.\r\n");
+    break;
+  case STUDY_ORACLE_SPELL_CLASS:
+    if (*arg == '1') oracle_known_spells_menu(d);
+    else if (*arg == '2')
+    {
+      switch (GET_PREFERRED_ARCANE(ch))
+      {
+      case CLASS_SORCERER: sorc_known_spells_disp_menu(d); break;
+      case CLASS_BARD: bard_known_spells_disp_menu(d); break;
+      case CLASS_SUMMONER: summoner_known_spells_disp_menu(d); break;
+      default: generic_main_disp_menu(d); break;
+      }
+    }
+    else generic_main_disp_menu(d);
+    break;
+  case STUDY_ORACLE_KNOWN_SPELLS:
+    if (*arg == 'q' || *arg == 'Q') generic_main_disp_menu(d);
+    else if (is_number(arg) && atoi(arg) >= 1 && atoi(arg) <= TOP_CIRCLE &&
+             oracle_study_known_limit(ch, atoi(arg)) > 0)
+      oracle_known_circle_menu(d, atoi(arg));
+    else { write_to_output(d, "That circle is not available.\r\n"); oracle_known_spells_menu(d); }
+    break;
+  case STUDY_ORACLE_SPELL_CIRCLE:
+    if (*arg == 'q' || *arg == 'Q') { oracle_known_spells_menu(d); break; }
+    number = is_number(arg) ? atoi(arg) : 0;
+    if (number > 0 && number < NUM_SPELLS && !do_not_list_spell(number) &&
+        compute_spells_circle(ch, CLASS_ORACLE, number, METAMAGIC_NONE, DOMAIN_UNDEFINED) == LEVELUP(ch)->spell_circle)
+    {
+      if (*arg2 && is_abbrev(arg2, "help")) { do_help(ch, spell_info[number].name, 0, 0); return; }
+      if (is_a_known_spell(ch, CLASS_ORACLE, number))
+        write_to_output(d, "Previously learned spells cannot be removed here.\r\n");
+      else if (LEVELUP(ch)->oracle_spells_learned[number]) LEVELUP(ch)->oracle_spells_learned[number] = 0;
+      else if (count_known_spells_by_circle(ch, CLASS_ORACLE, LEVELUP(ch)->spell_circle) +
+               oracle_study_pending_count(ch, LEVELUP(ch)->spell_circle) >= oracle_study_known_limit(ch, LEVELUP(ch)->spell_circle))
+        write_to_output(d, "You have selected all the spells available in that circle.\r\n");
+      else LEVELUP(ch)->oracle_spells_learned[number] = 1;
+    }
+    else write_to_output(d, "That spell is unavailable in this circle.\r\n");
+    oracle_known_circle_menu(d, LEVELUP(ch)->spell_circle);
+    break;
+
+  case STUDY_ORACLE_MENU:
+    if (*arg == '1' && !ch->player_specials->saved.oracle_mystery)
+    {
+      for (i = 1; i < ORACLE_MYSTERY_COUNT; i++)
+        write_to_output(d, "%d) %s\r\n", i, oracle_mystery_name(i));
+      write_to_output(d, "Select mystery (0 cancels): ");
+      OLC_MODE(d) = STUDY_ORACLE_MYSTERY;
+    }
+    else if (*arg == '2' && !ch->player_specials->saved.oracle_curse)
+    {
+      for (i = 1; i < ORACLE_CURSE_COUNT; i++)
+        write_to_output(d, "%d) %s\r\n", i, oracle_curse_description(i));
+      write_to_output(d, "Select curse (0 cancels): ");
+      OLC_MODE(d) = STUDY_ORACLE_CURSE;
+    }
+    else if (*arg == '3' && oracle_mystery_name(LEVELUP(ch)->oracle_mystery))
+    {
+      for (i = 1; i <= ORACLE_REVELATIONS_PER_MYSTERY; i++)
+      {
+        const struct oracle_revelation *r = oracle_revelation_by_id(LEVELUP(ch)->oracle_mystery, i);
+        write_to_output(d, "%d) %s (level %d)%s\r\n", i, r->name, r->minimum_level,
+                        "");
+      }
+      write_to_output(d, "Select a revelation, or select a pending choice to undo it (0 cancels): ");
+      OLC_MODE(d) = STUDY_ORACLE_REVELATION;
+    }
+    else if (*arg == 'q' || *arg == 'Q') generic_main_disp_menu(d);
+    else { write_to_output(d, "Select an available choice; committed choices cannot be changed.\r\n"); oracle_study_menu(d); }
+    break;
+  case STUDY_ORACLE_MYSTERY:
+    if (is_number(arg) && oracle_mystery_name(atoi(arg)))
+    {
+      if (LEVELUP(ch)->oracle_mystery != atoi(arg))
+      {
+        memset(LEVELUP(ch)->oracle_revelations, 0, sizeof(LEVELUP(ch)->oracle_revelations));
+        LEVELUP(ch)->oracle_weapon_family = 0;
+      }
+      LEVELUP(ch)->oracle_mystery = atoi(arg);
+    }
+    else if (strcmp(arg, "0")) write_to_output(d, "Invalid mystery.\r\n");
+    oracle_study_menu(d);
+    break;
+  case STUDY_ORACLE_CURSE:
+    if (is_number(arg) && oracle_curse_name(atoi(arg))) LEVELUP(ch)->oracle_curse = atoi(arg);
+    else if (strcmp(arg, "0")) write_to_output(d, "Invalid curse.\r\n");
+    oracle_study_menu(d);
+    break;
+  case STUDY_ORACLE_REVELATION:
+    /* A choice made during this study session may be changed until saved. */
+    number = is_number(arg) ? atoi(arg) : 0;
+    found = FALSE;
+    if (number > 0)
+      for (i = 0; i < ORACLE_MAX_REVELATIONS; i++)
+        if (LEVELUP(ch)->oracle_revelations[i] == number)
+        {
+          int j;
+          for (j = 0; j < ORACLE_MAX_REVELATIONS; j++)
+            if (ch->player_specials->saved.oracle_revelations[j] == number)
+              break;
+          if (j < ORACLE_MAX_REVELATIONS)
+            write_to_output(d, "A saved revelation cannot be removed.\r\n");
+          else
+          {
+            for (j = i; j + 1 < ORACLE_MAX_REVELATIONS; j++)
+              LEVELUP(ch)->oracle_revelations[j] = LEVELUP(ch)->oracle_revelations[j + 1];
+            LEVELUP(ch)->oracle_revelations[ORACLE_MAX_REVELATIONS - 1] = 0;
+            if (LEVELUP(ch)->oracle_mystery == ORACLE_BATTLE && number == ORACLE_BATTLE_WEAPON_MASTERY)
+              LEVELUP(ch)->oracle_weapon_family = 0;
+          }
+          found = TRUE;
+          break;
+        }
+    if (found) { oracle_study_menu(d); break; }
+    if (is_number(arg) && atoi(arg) != 0 &&
+        oracle_revelation_can_select(LEVELUP(ch)->oracle_mystery, CLASS_LEVEL(ch, CLASS_ORACLE),
+                                     LEVELUP(ch)->oracle_revelations, oracle_staged_count(ch),
+                                     atoi(arg), true) &&
+        !(LEVELUP(ch)->oracle_mystery == ORACLE_NATURE && atoi(arg) == ORACLE_NATURE_MOUNT &&
+          !study_mountable_companion(GET_ANIMAL_COMPANION(ch))))
+    {
+      LEVELUP(ch)->oracle_revelations[oracle_staged_count(ch)] = atoi(arg);
+      if (LEVELUP(ch)->oracle_mystery == ORACLE_BATTLE && atoi(arg) == ORACLE_BATTLE_WEAPON_MASTERY)
+      {
+        for (i = 0; i < WEAPON_FAMILY_NATURAL_BITE; i++)
+          write_to_output(d, "%d) %s\r\n", i + 1, weapon_family[i]);
+        write_to_output(d, "Choose a weapon family: ");
+        OLC_MODE(d) = STUDY_ORACLE_WEAPON_FAMILY;
+        break;
+      }
+    }
+    else if (strcmp(arg, "0")) write_to_output(d, "That revelation is unavailable; Bonded Mount requires Animal Companion and a mountable companion selected in study.\r\n");
+    oracle_study_menu(d);
+    break;
+
+  case STUDY_ORACLE_WEAPON_FAMILY:
+    if (!is_number(arg) || atoi(arg) < 1 || atoi(arg) > WEAPON_FAMILY_NATURAL_BITE)
+    {
+      write_to_output(d, "Choose a listed weapon family: ");
+      break;
+    }
+    LEVELUP(ch)->oracle_weapon_family = atoi(arg);
+    oracle_study_menu(d);
+    break;
+
   case STUDY_CONFIRM_RESET:
     switch (*arg)
     {
@@ -7018,7 +7348,12 @@ void study_parse(struct descriptor_data *d, char *arg)
     default:
       number = atoi(arg);
 
-      if (number == 0)
+      if (study_has_nature_revelation(ch, ORACLE_NATURE_MOUNT) &&
+          (number <= 0 || number >= NUM_ANIMALS || !study_mountable_companion(animal_vnums[number])))
+      {
+        write_to_output(d, "Bonded Mount requires a mountable companion.\r\n");
+      }
+      else if (number == 0)
       {
         GET_ANIMAL_COMPANION(d->character) = number;
         write_to_output(d, "Your companion has been set to OFF.\r\n");

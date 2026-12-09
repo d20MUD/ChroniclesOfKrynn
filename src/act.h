@@ -27,6 +27,15 @@
 
 /* from accounts.c */
 ACMD_DECL(do_accexp);
+ACMD_DECL(do_oraclecurse);
+ACMD_DECL(do_oraclebattle);
+ACMD_DECL(do_oraclelife);
+ACMD_DECL(do_oraclebones);
+ACMD_DECL(do_oracleflame);
+ACMD_DECL(do_oracleheavens);
+ACMD_DECL(do_oraclenature);
+ACMD_DECL(do_oraclestone);
+ACMD_DECL(do_oraclewaves);
 ACMD_DECL(do_infuse);
 int has_unlocked_race(struct char_data *ch, int race);
 int has_unlocked_class(struct char_data *ch, int class);

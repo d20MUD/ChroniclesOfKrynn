@@ -1,0 +1,48 @@
+ORACLENATURE ORACLE-NATURE NATURE-MYSTERY
+
+Nature oracles select revelations in study. Choose Animal Companion first,
+then select an animal in the Animal Companion menu and use CALL COMPANION.
+The oracle contributes its level minus three (minimum one) to the existing
+companion's effective level. Other companion classes share the same animal.
+
+Nature's Whispers substitutes Charisma for Dexterity in dodge AC in light or
+no armor, subject to armor's maximum Dexterity bonus and losing dodge AC.
+Friend to Animals grants +2 animal handling and saves against animals' fear,
+increasing to +4 at oracle level 11.
+
+oraclenature leach <enemy>
+  Use a standard action to deal 1d6 negative damage per two oracle levels,
+  maximum 10d6. A Fortitude save halves the damage. You recover hit points
+  equal to one quarter of the damage actually dealt, with normal healing rules.
+
+Bonded Mount requires Animal Companion and a mountable animal chosen in study.
+While riding that companion it grants +2 Ride and Handle Animal. The black bear
+is a mountable animal; ordinary mount size and terrain restrictions still apply.
+
+Wilderness Stride reduces movement cost in wilderness zones by 10%, or 20%
+at oracle level 11, subject to the usual minimum and movement restrictions.
+
+oraclenature ward [companion]
+  Use a standard action to protect yourself or your animal companion in the
+  room for five rounds. The ward grants +2 resistance to poison and disease
+  saves, increasing to +4 at oracle level 15. Resistance bonuses do not stack.
+
+Leach and Ward each have their own daily pool of three plus your positive
+Charisma modifier. Uses recover one game day after the first use in the current
+window and survive logout. At level 20, the final revelation grants +4
+resistance to poison and disease saves and a 20% wilderness movement discount;
+these do not stack with Nature's Ward or Wilderness Stride.
+
+
+Minimum oracle levels for revelations:
+  Animal Companion (1); Nature's Whispers (1); Friend to Animals (1); Life
+  Leach (3); Bonded Mount (7); Wilderness Stride (3); Nature's Ward (7).
+
+Mystery bonus spells by circle (gained at levels 3, 5, ... 19):
+  1. endure elements; 2. create water; 3. protection from energy; 4. air walk;
+  5. free movement; 6. heal; 7. call lightning; 8. earthquake; 9. storm of
+  vengeance.
+
+See also: ORACLEMYSTERIES, ORACLECURSES, STUDY, CALL, ORACLEHEAVENS, ORACLEFLAME
+#0
+$

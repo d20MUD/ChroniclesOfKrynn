@@ -13,6 +13,7 @@
 #include "epic_destiny_effects.h"
 #include "legendary_equipment.h"
 #include "structs.h"
+#include "oracle.h"
 #include "religion.h"
 #include "utils.h"
 #include "epic_feats3.h"
@@ -810,7 +811,7 @@ EVENTFUNC(event_aqueous_orb)
     return 0;
   }
 
-  if (AFF_FLAGGED(victim, AFF_WATER_BREATH))
+  if (ORACLE_WAVES_FINAL(victim) || AFF_FLAGGED(victim, AFF_WATER_BREATH))
   {
     act("With the ability to breathe water, being engulfed in the aqueous orb does not harm you at "
         "all.",

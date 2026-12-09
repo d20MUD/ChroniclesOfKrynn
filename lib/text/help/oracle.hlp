@@ -1,0 +1,79 @@
+ORACLE ORACLES CLASS-ORACLE
+
+>Description:
+
+Oracles are divine spellcasters whose power comes through a mystery and a
+supernatural curse. Charisma determines the highest circle they can cast and
+supports their magic. They learn spells from the cleric list and cast them
+spontaneously, using the same spell-slot and spell-known progression as a
+sorcerer. Use CONTEMPLATE to recover spent spell slots.
+
+>Class Abilities:
+
+Mystery: Choose one theme and gain its bonus spells and revelations.
+Curse: Choose one supernatural drawback that also grants growing benefits.
+Revelations: Choose powers at oracle levels 1, 3, 7, 11, 15 and 19; gain a
+  final revelation at level 20.
+Spells: Select known spells in STUDY; mystery spells are gained separately.
+
+>Alignment:      Any
+>Hit Die:        d8
+>Base Attack:    Medium progression
+>Saving Throws:  Good Will; poor Fortitude and Reflex
+>Skill Points:   4 + Intelligence modifier per level (four times at level 1)
+>Proficiencies:  Simple weapons, light and medium armor, and shields
+
+Custom oracles choose their mystery, curse, revelations and known spells in
+STUDY. A premade oracle follows the Life mystery and Haunted curse, with its
+skills, feats, spells and revelations selected automatically through level 20.
+
+See also: CLASSES, STUDY, CONTEMPLATE, ORACLEMYSTERIES, ORACLECURSES, ORACLESPELLS
+#0
+CONTEMPLATE ORACLERECOVER ORACLE-CONTEMPLATION
+
+Usage: contemplate
+
+An oracle contemplates their mystery to recover spent spell slots. While resting,
+use CONTEMPLATE to display your Oracle spell slots and begin recovering them. The
+usual spell-slot recovery rules and interruptions apply. The older command
+ORACLERECOVER also works.
+
+See also: ORACLE, SPELLS, STUDY
+#0
+ORACLESPELLS ORACLE-MYSTERY-SPELLS
+
+Mystery spells are granted automatically at oracle levels 3, 5, 7, 9, 11,
+13, 15, 17 and 19, in the order listed. They do not use known-spell choices.
+
+Battle: 1. divine favor; 2. spiritual weapon; 3. magic vestment; 4. divine
+  power; 5. group shield of faith; 6. prayer; 7. battletide; 8. holy aura; 9.
+  implode.
+
+Life: 1. cure light; 2. cure moderate; 3. cure serious; 4. mass cure light; 5.
+  mass cure moderate; 6. heal; 7. mass cure critic; 8. spring of life; 9.
+  group heal.
+
+Bones: 1. negative energy ray; 2. cause moderate wound; 3. animate dead; 4.
+  cause critical wound; 5. strengthen bones; 6. harm; 7. sense life; 8.
+  greater animation; 9. energy drain.
+
+Flame: 1. sun metal; 2. resist energy; 3. searing light; 4. daylight; 5. flame
+  strike; 6. planar soul; 7. blade barrier; 8. destruction; 9. sunburst.
+
+Heavens: 1. bless; 2. augury; 3. faerie fog; 4. daylight; 5. group shield of
+  faith; 6. mass wisdom; 7. sense life; 8. true seeing; 9. sunburst.
+
+Nature: 1. endure elements; 2. create water; 3. protection from energy; 4. air
+  walk; 5. free movement; 6. heal; 7. call lightning; 8. earthquake; 9. storm
+  of vengeance.
+
+Stone: 1. shield of faith; 2. shield of fortification; 3. magic vestment; 4.
+  communal protection from energy; 5. caustic blood; 6. mass cunning; 7. magic
+  resistance; 8. earthquake; 9. implode.
+
+Waves: 1. endure elements; 2. create water; 3. communal resist energy; 4. air
+  walk; 5. water breathe; 6. levitate; 7. call lightning; 8. anti magic field;
+  9. storm of vengeance.
+
+#0
+$
