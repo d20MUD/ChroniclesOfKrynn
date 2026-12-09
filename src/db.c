@@ -2984,6 +2984,24 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   if (value)
     num_arg = atoi(value);
 
+  CASE("MonsterBloodRage") { RANGE(0, 1); mob_proto[i].monster_blood_rage = num_arg; }
+  CASE("MonsterBreath")
+  {
+    int type, chance, recharge, used = 0;
+    if (sscanf(value, "%d %d %d %n", &type, &chance, &recharge, &used) == 3 && !value[used] &&
+        type >= 1 && type <= 5 && chance >= 0 && chance <= 100 && recharge >= 1 && recharge <= 100)
+    { mob_proto[i].monster_breath.type = type; mob_proto[i].monster_breath.chance = chance;
+      mob_proto[i].monster_breath.recharge = recharge; }
+    else log("SYSERR: Invalid MonsterBreath on mob #%d", nr);
+  }
+  CASE("MonsterBurn")
+  {
+    int die, dc, used = 0;
+    if (sscanf(value, "%d %d %n", &die, &dc, &used) == 2 && !value[used] &&
+        die >= 1 && die <= 100 && dc >= 1 && dc <= 100)
+    { mob_proto[i].monster_burn.die = die; mob_proto[i].monster_burn.dc = dc; }
+    else log("SYSERR: Invalid MonsterBurn on mob #%d", nr);
+  }
   CASE("MonsterAttach") { RANGE(0, 100); mob_proto[i].monster_attach_chance = num_arg; }
   CASE("MonsterBloodDrain")
   {

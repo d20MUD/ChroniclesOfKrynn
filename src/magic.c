@@ -9,6 +9,7 @@
  **************************************************************************/
 
 #include "conf.h"
+#include "monster_area.h"
 #include "epic_destiny_effects.h"
 #include "sysdep.h"
 #include "legendary_foundations.h"
@@ -11953,9 +11954,58 @@ void mag_masses(int level, struct char_data *ch, struct obj_data *obj, int spell
 // 0 = not allowed to hit target
 // 1 = allowed to hit target
 
+bool monster_area_begin(struct char_data *caster, struct char_data *target,
+                        int spellnum, struct monster_area_context *context)
+{
+  struct char_data *person;
+  size_t count = 0;
+
+  if (!caster || !target || !context || !IS_NPC(caster) ||
+      IN_ROOM(caster) == NOWHERE || IN_ROOM(caster) != IN_ROOM(target))
+    return FALSE;
+  for (person = world[IN_ROOM(caster)].people; person; person = person->next_in_room)
+    if (person == target || (GROUP(target) && GROUP(person) == GROUP(target)))
+      count++;
+  if (!count || !(context->target_ids = calloc(count, sizeof(*context->target_ids))))
+    return FALSE;
+  context->count = 0;
+  for (person = world[IN_ROOM(caster)].people; person; person = person->next_in_room)
+    if (person == target || (GROUP(target) && GROUP(person) == GROUP(target)))
+      context->target_ids[context->count++] = GET_ID(person);
+  context->spellnum = spellnum;
+  context->previous = caster->char_specials.monster_area_context;
+  caster->char_specials.monster_area_context = context;
+  return TRUE;
+}
+
+void monster_area_end(struct char_data *caster, struct monster_area_context *context)
+{
+  if (caster && caster->char_specials.monster_area_context == context)
+    caster->char_specials.monster_area_context = context->previous;
+  free(context->target_ids);
+  context->target_ids = NULL;
+  context->count = 0;
+}
+
+static bool monster_area_contains(const struct monster_area_context *context,
+                                  const struct char_data *target)
+{
+  size_t i;
+  for (i = 0; i < context->count; i++)
+    if (context->target_ids[i] == GET_ID(target))
+      return TRUE;
+  return FALSE;
+}
+
 int aoeOK(struct char_data *ch, struct char_data *tch, int spellnum)
 {
   if (!ch || !tch)
+    return 0;
+
+  /* Enforce the captured party before any spell-specific targeting override. */
+  if (ch->char_specials.monster_area_context &&
+      ch->char_specials.monster_area_context->spellnum == spellnum &&
+      !monster_area_contains(ch->char_specials.monster_area_context, tch))
     return 0;
 
   // immorts that are nohas
@@ -12032,7 +12082,9 @@ int aoeOK(struct char_data *ch, struct char_data *tch, int spellnum)
       return 0;
 
   // npc that isn't charmed shouldn't hurt other npc's
-  if (IS_NPC(ch) && !AFF_FLAGGED(ch, AFF_CHARM) && IS_NPC(tch))
+  if (IS_NPC(ch) && !AFF_FLAGGED(ch, AFF_CHARM) && IS_NPC(tch) &&
+      !(ch->char_specials.monster_area_context &&
+        ch->char_specials.monster_area_context->spellnum == spellnum))
     return 0;
 
   // PK MUD settings

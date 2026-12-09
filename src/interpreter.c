@@ -3778,6 +3778,7 @@ cpp_extern const struct command_info cmd_info[] = {
      ACTION_NONE,
      {0, 0},
      NULL},
+    {"rollfire", "rollfire", POS_RECLINING, do_rollfire, 0, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
     {"roomflags",
      "roomflags",
      POS_DEAD,

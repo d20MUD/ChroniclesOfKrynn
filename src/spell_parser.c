@@ -6487,6 +6487,8 @@ void mag_assign_spells(void)
          NOSCHOOL, FALSE);
   spello(SPELL_POISON_BREATHE, "!UNUSED!", 0, 0, 0, POS_DEAD, TAR_IGNORE, TRUE, MAG_AREAS, NULL, 0,
          0, NOSCHOOL, FALSE);
+  spello(SPELL_GAS_BREATHE, "monster gas breath", 0, 0, 0, POS_DEAD, TAR_IGNORE, TRUE, MAG_AREAS, NULL, 0, 0,
+         NOSCHOOL, FALSE);
   spello(SPELL_AURAK_DEATH_THROES, "aurak death throes", 0, 0, 0, POS_DEAD, TAR_IGNORE,
          TRUE, MAG_AREAS, NULL, 1, 1, EVOCATION, FALSE);
   spell_info[SPELL_AURAK_DEATH_THROES].no_player = TRUE;
@@ -6760,6 +6762,10 @@ void mag_assign_spells(void)
   spello(AFFECT_LEVEL_DRAIN, "level drain", 0, 0, 0, POS_FIGHTING, TAR_CHAR_ROOM | TAR_NOT_SELF,
          TRUE, MAG_AFFECTS, "The effects of your level drain expire.", 1, 1, NOSCHOOL, FALSE);
 
+  spello(AFFECT_MONSTER_BLOOD_RAGE, "monster blood rage", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, "The blood rage subsides.", 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_MONSTER_BURN, "monster burn", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, "The flames die out.", 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_MONSTER_BLEED, "monster bleed", 0, 0, 0, POS_FIGHTING,
          TAR_IGNORE, TRUE, MAG_AFFECTS, "Your bleeding stops.", 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_MONSTER_ABILITY_DAMAGE, "monster ability damage", 0, 0, 0, POS_FIGHTING,

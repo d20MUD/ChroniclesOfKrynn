@@ -5,6 +5,8 @@
 #include "oasis.h"
 #include "grapple.h"
 #include "movement.h"
+#include "mob_act.h"
+#include "monster_area.h"
 void update_damage_and_effects_over_time(void);
 
 int __wrap_main(int argc, char **argv)
@@ -140,6 +142,116 @@ int __wrap_main(int argc, char **argv)
       free(d->olc); d->olc=NULL;
     }
   }
-  puts("PASS: ability damage, restorations, serialization, menu deletion, attach, blood drain, bleed and healing");
+  {
+    struct char_data *beast=fixture(800005,true), *target=fixture(800006,false);
+    struct char_data *bystander=fixture(800007,true), *spectator=fixture(800008,false);
+    struct char_data *ally=fixture(800011,false), *pet=fixture(800012,true);
+    struct group_data *party;
+    int before, armor;
+    struct descriptor_data *d=target->desc;
+    char open[]="t", offense[]="1", rage[]="5", breath[]="6", burn[]="7";
+    char enable[]="enabled 1", quit[]="q", type[]="type 1", chance[]="chance 100";
+    char recharge[]="recharge 3", die[]="dice 6", dc[]="dc 100";
+    char delete5[]="delete 5", delete6[]="delete 6", delete7[]="delete 7";
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,rage); medit_parse(d,enable); medit_parse(d,quit);
+    medit_parse(d,breath); medit_parse(d,type); medit_parse(d,chance); medit_parse(d,recharge); medit_parse(d,quit);
+    medit_parse(d,burn); medit_parse(d,die); medit_parse(d,dc); medit_parse(d,quit);
+    assert(beast->monster_blood_rage && beast->monster_breath.type==1 && beast->monster_breath.chance==100 &&
+           beast->monster_breath.recharge==3 && beast->monster_burn.die==6 && beast->monster_burn.dc==100);
+    {
+      char *contents=NULL; size_t length=0; FILE *out=open_memstream(&contents,&length);
+      assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+      assert(strstr(contents,"MonsterBloodRage: 1\n")); assert(strstr(contents,"MonsterBreath: 1 100 3\n"));
+      assert(strstr(contents,"MonsterBurn: 6 100\n")); free(contents);
+    }
+    if (!group_list) group_list=create_list();
+    {
+      struct descriptor_data *ally_desc=ally->desc;
+      target->desc=NULL; ally->desc=NULL;
+      party=create_group(target); join_group(ally,party); join_group(pet,party);
+      target->desc=d; ally->desc=ally_desc;
+    }
+    FIGHTING(beast)=target;
+    {
+      struct monster_area_context area;
+      assert(monster_area_begin(beast,target,SPELL_FIRE_BREATHE,&area));
+      assert(aoeOK(beast,target,SPELL_FIRE_BREATHE));
+      assert(aoeOK(beast,ally,SPELL_FIRE_BREATHE));
+      assert(aoeOK(beast,pet,SPELL_FIRE_BREATHE));
+      assert(!aoeOK(beast,bystander,SPELL_FIRE_BREATHE));
+      assert(!aoeOK(beast,spectator,SPELL_FIRE_BREATHE));
+      FIGHTING(beast)=spectator;
+      assert(aoeOK(beast,ally,SPELL_FIRE_BREATHE));
+      assert(!aoeOK(beast,spectator,SPELL_FIRE_BREATHE));
+      monster_area_end(beast,&area);
+      assert(!beast->char_specials.monster_area_context);
+      FIGHTING(beast)=target;
+    }
+    damage(target,beast,1,TYPE_UNDEFINED,DAM_BLUDGEON,FALSE);
+    assert(beast->char_specials.monster_rage_pending);
+    affect_total(beast); armor=GET_AC(beast);
+    monster_blood_rage_round(beast);
+    assert(GET_STR(beast)==20 && GET_CON(beast)==20 && GET_AC(beast)==armor-20);
+    affect_from_char(beast,AFFECT_MONSTER_BLOOD_RAGE);
+    assert(GET_STR(beast)==18 && GET_CON(beast)==18 && GET_AC(beast)==armor);
+    {
+      struct char_data *saved_list=character_list, *saved_next=beast->next;
+      beast->nr=0; character_list=beast; beast->next=NULL;
+      before=GET_HIT(target);
+      SET_BIT_AR(MOB_FLAGS(beast),MOB_NO_AI); mobile_activity();
+      assert(GET_HIT(target)==before && !beast->char_specials.monster_breath_ready);
+      REMOVE_BIT_AR(MOB_FLAGS(beast),MOB_NO_AI);
+      SET_BIT_AR(AFF_FLAGS(beast),AFF_STUN); mobile_activity();
+      assert(GET_HIT(target)==before && !beast->char_specials.monster_breath_ready);
+      REMOVE_BIT_AR(AFF_FLAGS(beast),AFF_STUN);
+      mobile_activity();
+      assert(GET_HIT(target)<before);
+      character_list=saved_list; beast->next=saved_next; beast->nr=NOBODY;
+    }
+    assert(beast->char_specials.monster_breath_ready==fixture_time+18);
+    assert(GET_HIT(ally)<10000 && GET_HIT(pet)<10000);
+    assert(GET_HIT(bystander)==10000 && GET_HIT(spectator)==10000);
+    before=GET_HIT(target); event_cancel_specific(beast,eSTANDARDACTION);
+    assert(!monster_breath_round(beast) && GET_HIT(target)==before);
+    assert(beast->char_specials.monster_breath_ready==fixture_time+18);
+    for (tries=2; tries<=5; tries++) {
+      fixture_time+=18; beast->monster_breath.type=tries;
+      event_cancel_specific(beast,eSTANDARDACTION);
+      before=GET_HIT(target); monster_breath_round(beast);
+      assert(GET_HIT(target)<before && GET_HIT(bystander)==10000 && GET_HIT(spectator)==10000);
+    }
+    before=GET_HIT(target); monster_burn_hit(beast,target);
+    assert(GET_HIT(target)<before);
+    for(tries=0;tries<50 && !affected_by_spell(target,AFFECT_MONSTER_BURN);tries++) monster_burn_hit(beast,target);
+    assert(affected_by_spell(target,AFFECT_MONSTER_BURN));
+    for(af=target->affected;af && af->spell!=AFFECT_MONSTER_BURN;af=af->next) {}
+    assert(af && af->epic_save_dc==100);
+    af->epic_save_dc=1;
+    for(tries=0;tries<50 && affected_by_spell(target,AFFECT_MONSTER_BURN);tries++) {
+      event_cancel_specific(target,eSTANDARDACTION); event_cancel_specific(target,eMOVEACTION);
+      do_rollfire(target,"",0,0);
+    }
+    assert(!affected_by_spell(target,AFFECT_MONSTER_BURN));
+    FIGHTING(beast)=NULL;
+    medit_parse(d,delete5); medit_parse(d,delete6); medit_parse(d,delete7);
+    assert(!beast->monster_blood_rage && !beast->monster_breath.type && !beast->monster_burn.die);
+    free(d->olc); d->olc=NULL;
+  }
+  {
+    struct char_data *attacker=fixture(800009,true), *victim=fixture(800010,false);
+    attacker->monster_bleed.chance=100; attacker->monster_bleed.dice=1; attacker->monster_bleed.sides=1;
+    damage(attacker,victim,1,TYPE_UNDEFINED,DAM_BLUDGEON,FALSE);
+    assert(!affected_by_spell(victim,AFFECT_MONSTER_BLEED));
+    damage(attacker,victim,0,SKILL_HEADBUTT,DAM_BLUDGEON,FALSE);
+    assert(!affected_by_spell(victim,AFFECT_MONSTER_BLEED));
+    damage(attacker,victim,10,SKILL_HEADBUTT,DAM_BLUDGEON,FALSE);
+    assert(affected_by_spell(victim,AFFECT_MONSTER_BLEED));
+    affect_from_char(victim,AFFECT_MONSTER_BLEED);
+    for(tries=0; tries<100 && !affected_by_spell(victim,AFFECT_MONSTER_BLEED); tries++)
+      hit(attacker,victim,TYPE_UNDEFINED,DAM_RESERVED_DBC,50,ATTACK_TYPE_PRIMARY);
+    assert(affected_by_spell(victim,AFFECT_MONSTER_BLEED));
+  }
+  puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;
 }

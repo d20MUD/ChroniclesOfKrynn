@@ -110,6 +110,16 @@ void mobile_activity(void)
     if (!AWAKE(ch) || IS_CASTING(ch))
       continue;
 
+    /* A configured breath is an AI action, independent of normal hit procs. */
+    if (FIGHTING(ch) && ch->monster_breath.type)
+    {
+      long source_id = GET_ID(ch);
+      bool used_breath = monster_breath_round(ch);
+      if (find_char(source_id) != ch) continue;
+      if (DEAD(ch) || MOB_FLAGGED(ch, MOB_NOTDEADYET) || IN_ROOM(ch) == NOWHERE ||
+          !FIGHTING(ch) || used_breath) continue;
+    }
+
     /* Regenerate spell slots for mobs using spell slot system */
     regenerate_mob_spell_slot(ch);
 

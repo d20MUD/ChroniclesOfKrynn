@@ -9296,6 +9296,25 @@ ACMDCHECK(can_rescue)
   return CAN_CMD;
 }
 
+/* Roll on the ground to extinguish monster burn. */
+ACMD(do_rollfire)
+{
+  struct affected_type *af;
+  int dc;
+  UNUSED(argument);
+  for (af = ch->affected; af && af->spell != AFFECT_MONSTER_BURN; af = af->next) {}
+  if (!af) { send_to_char(ch, "You are not burning from a monster's attack.\r\n"); return; }
+  if (!is_action_available(ch, atSTANDARD, TRUE) || !is_action_available(ch, atMOVE, TRUE)) return;
+  dc = MAX(1, af->epic_save_dc - 4);
+  USE_FULL_ROUND_ACTION(ch);
+  if (savingthrow_destiny(NULL, ch, SAVING_REFL, dc, 0))
+  {
+    affect_from_char(ch, AFFECT_MONSTER_BURN);
+    send_to_char(ch, "You roll on the ground and smother the flames.\r\n");
+  }
+  else send_to_char(ch, "You roll on the ground, but the flames keep burning.\r\n");
+}
+
 ACMDCHECK(can_treatinjury)
 {
   ACMDCHECK_TEMPFAIL_IF(char_has_mud_event(ch, eTREATINJURY),

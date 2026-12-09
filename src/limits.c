@@ -3132,6 +3132,18 @@ void update_damage_and_effects_over_time(void)
       TIME_SINCE_LAST_FEEDING(ch)++;
     }
 
+    if (affected_by_spell(ch, AFFECT_MONSTER_BURN))
+    {
+      dam = 0;
+      for (affects = ch->affected; affects; affects = affects->next)
+        if (affects->spell == AFFECT_MONSTER_BURN)
+        {
+          dam = damage(ch, ch, dice(1, MAX(1, MIN(100, affects->modifier))), TYPE_ON_FIRE, DAM_FIRE, FALSE);
+          break;
+        }
+      if (dam < 0) continue; /* Damage can extract the victim. */
+    }
+
     if (AFF_FLAGGED(ch, AFF_ON_FIRE))
     {
       damage(ch, ch, dice(2, 6), TYPE_ON_FIRE, DAM_FIRE, FALSE);

@@ -34,7 +34,7 @@
 #define MAX_ABILITIES 200 /* Used in char_file_u *DO*NOT*CHANGE* */
 #define MAX_AFFECT 32     /* Used in char_file_u *DO*NOT*CHANGE* */
 #define MAX_TYPES 800     /* Used in char_file_u *DO*NOT*CHANGE* */
-#define MAX_CLASSES 38
+#define LEGACY_MAX_CLASSES 38 /* Fixed size in the legacy binary player file. */
 #define MAX_WARDING 10
 // Memorization
 //#define NUM_SLOTS       13  //theoretical max num slots per circle
@@ -94,7 +94,7 @@ struct char_special_data_saved_plrtoascii
 
 struct player_special_data_saved_plrtoascii
 {
-  byte class_level[MAX_CLASSES]; // multi class array
+  byte class_level[LEGACY_MAX_CLASSES]; // multi class array
   byte padding1;
   bool talks[MAX_TONGUE];    /* PC s Tongues 0 for NPC		*/
   int wimp_level;            /* Below this # of hit points, flee!	*/
@@ -110,7 +110,7 @@ struct player_special_data_saved_plrtoascii
 
   ubyte abilities[MAX_ABILITIES + 1]; // ability array
   ubyte boosts;                       // stat boosts left
-  int spec_abil[MAX_CLASSES];         // spec ability (daily resets)
+  int spec_abil[LEGACY_MAX_CLASSES];         // spec ability (daily resets)
   ubyte spare2;
   ubyte morphed; // morph form
   ubyte page_length;
@@ -336,7 +336,7 @@ void convert(char *filename)
     /* End array saving */
 
     fprintf(outfile, "CLvl:\n");
-    for (i = 0; i < MAX_CLASSES; i++)
+    for (i = 0; i < LEGACY_MAX_CLASSES; i++)
     {
       if (psds->class_level[i])
         fprintf(outfile, "%d %d\n", i, (int)psds->class_level[i]);
@@ -422,7 +422,7 @@ void convert(char *filename)
     fprintf(outfile, "-1 -1\n");
 
     fprintf(outfile, "SpAb:\n");
-    for (i = 0; i < MAX_CLASSES; i++)
+    for (i = 0; i < LEGACY_MAX_CLASSES; i++)
     {
       if (psds->spec_abil[i])
         fprintf(outfile, "%d %d\n", i, (int)psds->spec_abil[i]);

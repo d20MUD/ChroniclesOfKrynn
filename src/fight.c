@@ -11,6 +11,7 @@
 #define __FIGHT_C__
 
 #include "conf.h"
+#include "monster_area.h"
 #include "epic_destiny_effects.h"
 #include "account.h"
 #include "sysdep.h"
@@ -813,6 +814,73 @@ void monster_blood_drain_tick(struct char_data *ch)
   send_to_char(victim, "Your blood is drained, costing you %d Constitution!\r\n", amount);
 }
 
+/* Blood rage is queued by actual damage and begins on the next combat round. */
+void monster_blood_rage_round(struct char_data *ch)
+{
+  struct affected_type af;
+  int locations[] = { APPLY_STR, APPLY_CON, APPLY_AC_NEW };
+  int n;
+  if (!ch || !IS_NPC(ch) || !ch->monster_blood_rage || !ch->char_specials.monster_rage_pending ||
+      !FIGHTING(ch) || affected_by_spell(ch, AFFECT_MONSTER_BLOOD_RAGE)) return;
+  ch->char_specials.monster_rage_pending = 0;
+  for (n = 0; n < 3; n++)
+  {
+    new_affect(&af); af.spell = AFFECT_MONSTER_BLOOD_RAGE; af.duration = 10;
+    af.location = locations[n]; af.modifier = n == 2 ? -2 : 2;
+    af.bonus_type = BONUS_TYPE_UNDEFINED;
+    affect_to_char(ch, &af);
+  }
+  act("$n erupts into a blood rage!", FALSE, ch, NULL, NULL, TO_ROOM);
+}
+
+/* Use the existing NPC area breath spells and their normal targeting rules. */
+bool monster_breath_round(struct char_data *ch)
+{
+  static const int breaths[] = { 0, SPELL_FIRE_BREATHE, SPELL_FROST_BREATHE,
+                                  SPELL_LIGHTNING_BREATHE, SPELL_ACID_BREATHE, SPELL_GAS_BREATHE };
+  int type;
+  if (!ch || !IS_NPC(ch) || !(type = ch->monster_breath.type) || type > 5 || type < 1 ||
+      !FIGHTING(ch) || IN_ROOM(ch) == NOWHERE || IN_ROOM(ch) != IN_ROOM(FIGHTING(ch)) ||
+      MOB_FLAGGED(ch, MOB_NO_AI) || !AWAKE(ch) || IS_CASTING(ch) ||
+      AFF_FLAGGED(ch, AFF_STUN) || AFF_FLAGGED(ch, AFF_PARALYZED) || AFF_FLAGGED(ch, AFF_DAZED) ||
+      AFF_FLAGGED(ch, AFF_NAUSEATED) || char_has_mud_event(ch, eSTUNNED) ||
+      !is_action_available(ch, atSTANDARD, FALSE) || ch->monster_breath.chance <= 0 ||
+      ch->monster_breath.recharge <= 0 || ch->char_specials.monster_breath_ready > time(NULL) ||
+      rand_number(1, 100) > ch->monster_breath.chance) return FALSE;
+  {
+    long source_id = GET_ID(ch);
+    struct monster_area_context area;
+    if (!monster_area_begin(ch, FIGHTING(ch), breaths[type], &area)) return FALSE;
+    ch->char_specials.monster_breath_ready = time(NULL) + ch->monster_breath.recharge * 6;
+    USE_STANDARD_ACTION(ch);
+    call_magic(ch, NULL, NULL, breaths[type], 0, GET_LEVEL(ch), CAST_WEAPON_SPELL);
+    monster_area_end(find_char(source_id) == ch ? ch : NULL, &area);
+  }
+  return TRUE;
+}
+
+/* Burn is a separate damage packet, so it does not recursively count as a hit. */
+int monster_burn_hit(struct char_data *ch, struct char_data *victim)
+{
+  struct affected_type af;
+  int die, dc, result, saved;
+  long victim_id;
+  if (!ch || !victim || !IS_NPC(ch) || !(die = ch->monster_burn.die) ||
+      die < 1 || die > 100 || (dc = ch->monster_burn.dc) < 1 || dc > 100) return 0;
+  saved = savingthrow_destiny(ch, victim, SAVING_REFL, dc, 0);
+  victim_id = GET_ID(victim);
+  result = damage(ch, victim, dice(1, die), TYPE_UNDEFINED, DAM_FIRE, FALSE);
+  if (result > 0 && !saved && find_char(victim_id) == victim &&
+      !affected_by_spell(victim, AFFECT_MONSTER_BURN))
+  {
+    new_affect(&af); af.spell = AFFECT_MONSTER_BURN; af.duration = dice(1, 4);
+    af.modifier = die; af.epic_save_dc = dc; af.bonus_type = BONUS_TYPE_UNDEFINED;
+    affect_to_char(victim, &af);
+    send_to_char(victim, "Flames cling to you!\r\n");
+  }
+  return result;
+}
+
 /* Bleeds do not stack: retain the stronger average damage. */
 void monster_bleed_hit(struct char_data *ch, struct char_data *victim)
 {
@@ -834,6 +902,34 @@ void monster_bleed_hit(struct char_data *ch, struct char_data *victim)
   SET_BIT_AR(af.bitvector, AFF_BLEED);
   affect_to_char(victim, &af);
   send_to_char(victim, "Your wounds begin to bleed!\r\n");
+}
+
+/* Resolve the configured riders exactly once per successful physical hit.
+ * Return -1 if retaliation kills the attacker, 1 if the victim dies. */
+static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *victim,
+                                      int attack_type, bool unarmed)
+{
+  long attacker_id, victim_id;
+  if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
+      attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
+  if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
+                       !ch->monster_attach_chance && !ch->monster_burn.die)) &&
+      (!IS_NPC(victim) || !victim->monster_burn.die)) return 0;
+  attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
+  monster_ability_damage_hit(ch, victim);
+  if (find_char(attacker_id) != ch) return -1;
+  if (find_char(victim_id) != victim) return 1;
+  monster_bleed_hit(ch, victim);
+  if (find_char(attacker_id) != ch) return -1;
+  if (find_char(victim_id) != victim) return 1;
+  if (attack_type != ATTACK_TYPE_RANGED)
+  {
+    monster_attach_hit(ch, victim);
+    if (monster_burn_hit(ch, victim) < 0 || find_char(victim_id) != victim) return 1;
+    if (find_char(attacker_id) != ch) return -1;
+    if (unarmed && (monster_burn_hit(victim, ch) < 0 || find_char(attacker_id) != ch)) return -1;
+  }
+  return 0;
 }
 
 int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack_type,
@@ -875,9 +971,7 @@ int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack
       int damage_result=damage(ch, vict, dam, w_type, dam_type, attack_type);
       ch->epic_prechecked_victim=0;
       if(damage_result<0) return -1;
-      monster_ability_damage_hit(ch, vict);
-      monster_bleed_hit(ch, vict);
-      monster_attach_hit(ch, vict);
+      if (monster_weapon_hit_riders(ch, vict, attack_type, TRUE) != 0) return -1;
       damage_shield_check(ch, vict, attack_type, TRUE, dam_type);
       return dam;
     }
@@ -958,9 +1052,7 @@ static int perform_feral_mutagen_attack(struct char_data *ch, int mode, int phas
       int damage_result=damage(ch, vict, dam, w_type, dam_type, attack_type);
       ch->epic_prechecked_victim=0;
       if(damage_result<0) return -1;
-      monster_ability_damage_hit(ch, vict);
-      monster_bleed_hit(ch, vict);
-      monster_attach_hit(ch, vict);
+      if (monster_weapon_hit_riders(ch, vict, attack_type, TRUE) != 0) return -1;
       damage_shield_check(ch, vict, attack_type, TRUE, dam_type);
       return dam;
     }
@@ -2864,6 +2956,9 @@ void stop_fighting(struct char_data *ch)
   REMOVE_FROM_LIST(ch, combat_list, next_fighting);
   ch->next_fighting = NULL;
   FIGHTING(ch) = NULL;
+  ch->char_specials.monster_rage_pending = 0;
+  if (affected_by_spell(ch, AFFECT_MONSTER_BLOOD_RAGE))
+    affect_from_char(ch, AFFECT_MONSTER_BLOOD_RAGE);
   clear_combat_distances(ch, FALSE);
   FIRING(ch) = FALSE;
   THROWING(ch) = FALSE;
@@ -7152,7 +7247,19 @@ int dam_killed_vict(struct char_data *ch, struct char_data *victim)
 int damage(struct char_data *ch, struct char_data *victim, int dam, int w_type, int dam_type,
            int offhand)
 {
-  return damage_with_origin(ch, victim, dam, w_type, dam_type, offhand, LEG_ORIGIN_NORMAL);
+  int result = damage_with_origin(ch, victim, dam, w_type, dam_type, offhand, LEG_ORIGIN_NORMAL);
+  /* These attack commands make their own attack roll and bypass hit(). Do not
+   * treat spell, proc, or periodic damage packets as additional attacks. */
+  if (result > 0 && ch && victim &&
+      (w_type == SKILL_HEADBUTT || w_type == SKILL_SPRINGLEAP || w_type == SKILL_BITE ||
+       w_type == SKILL_SLAM || w_type == SKILL_SAP || w_type == SKILL_SHIELD_PUNCH ||
+       w_type == SKILL_SHIELD_CHARGE || w_type == SKILL_SHIELD_SLAM))
+  {
+    bool unarmed = w_type == SKILL_HEADBUTT || w_type == SKILL_SPRINGLEAP ||
+                   w_type == SKILL_BITE || w_type == SKILL_SLAM;
+    if (monster_weapon_hit_riders(ch, victim, ATTACK_TYPE_PRIMARY, unarmed) != 0) return -1;
+  }
+  return result;
 }
 
 int oracle_battle_morale(struct char_data *ch)
@@ -7957,6 +8064,9 @@ static int resolve_damage_measured(struct char_data *ch, struct char_data *victi
   }
   if(dealt) *dealt=MIN(MAX(0,dam),MAX(0,GET_HIT(victim)));
   GET_HIT(victim) -= dam;
+  if (dam > 0 && ch && ch != victim && IS_NPC(victim) && victim->monster_blood_rage &&
+      !affected_by_spell(victim, AFFECT_MONSTER_BLOOD_RAGE))
+    victim->char_specials.monster_rage_pending = 1;
   if (!origin && dam > 0 && dam_type == DAM_FIRE && ch &&
       ch->epic_spell_context == w_type)
     oracle_flame_burning_hit(ch, victim, dam);
@@ -16029,6 +16139,12 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     dam += 4; /* base backstab bonus to damage */
     if (resolve_damage_measured(ch, victim, (dam * backstab_mult(ch)), SKILL_BACKSTAB, dam_type, attack_type, LEG_ORIGIN_NORMAL, NULL, epic_rage_credit,NULL,&native_survival) < 0)
       victim_is_dead = TRUE;
+    if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged)
+    {
+      int rider = monster_weapon_hit_riders(ch, victim, attack_type, wielded == NULL);
+      if (rider < 0) return dam;
+      if (rider > 0) victim_is_dead = TRUE;
+    }
     if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged && death_knight_hit_packets(ch,victim,attack_type,&native_survival))
       victim_is_dead = TRUE;
 
@@ -16040,6 +16156,12 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
       if (resolve_damage_measured(ch,victim,dam,TYPE_CLAW,dam_type,attack_type,LEG_ORIGIN_NORMAL,NULL,-1,NULL,&native_survival) < 0)
       {
         victim_is_dead = TRUE;
+      }
+      if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged)
+      {
+        int rider = monster_weapon_hit_riders(ch, victim, attack_type, TRUE);
+        if (rider < 0) return dam;
+        if (rider > 0) victim_is_dead = TRUE;
       }
       if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged && destiny_strike)
         epic_destiny_champion_debuff(ch,victim);
@@ -16063,11 +16185,9 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
       if(ch->epic_attack_dodged) return HIT_MISS;
       if (!victim_is_dead && !native_survival && !DEAD(ch))
       {
-        monster_ability_damage_hit(ch, victim);
-        monster_bleed_hit(ch, victim);
-        if (attack_type != ATTACK_TYPE_RANGED && attack_type != ATTACK_TYPE_PSIONICS &&
-            attack_type != ATTACK_TYPE_ELDRITCH_BLAST)
-          monster_attach_hit(ch, victim);
+        int rider = monster_weapon_hit_riders(ch, victim, attack_type, wielded == NULL);
+        if (rider < 0) return dam;
+        if (rider > 0) victim_is_dead = TRUE;
       }
 
       if (!victim_is_dead && !native_survival && !DEAD(ch) && destiny_strike)
@@ -19275,6 +19395,9 @@ EVENTFUNC(event_combat_round)
 
   if (phase == 1)
   {
+    long monster_id = GET_ID(ch);
+    monster_blood_rage_round(ch);
+    if (find_char(monster_id) != ch || DEAD(ch) || !FIGHTING(ch)) return 0;
     GET_ATTACKS_THIS_ROUND(ch) = 0;
     ch->char_specials.repeater_bonus_checked = FALSE;
   }

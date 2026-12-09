@@ -727,9 +727,11 @@ bool ensure_mysql_connection(MYSQL *mysql_conn, const char *caller_func)
     log("WARNING: %s: MySQL connection lost, attempting reconnect: %s",
         caller_func ? caller_func : "Unknown", mysql_error(mysql_conn));
 
-    /* The mysql_ping() should auto-reconnect if MYSQL_OPT_RECONNECT is set */
-    /* Try the ping again to verify reconnection */
-    if (mysql_ping(mysql_conn) != 0)
+    /* Re-enable reconnect on the live handle: a prior failed connection or
+     * client-library state change can leave automatic reconnect disabled. */
+    my_bool reconnect = 1;
+    if (mysql_options(mysql_conn, MYSQL_OPT_RECONNECT, &reconnect) != 0 ||
+        mysql_ping(mysql_conn) != 0)
     {
       log("SYSERR: %s: Unable to reconnect to MySQL: %s", caller_func ? caller_func : "Unknown",
           mysql_error(mysql_conn));

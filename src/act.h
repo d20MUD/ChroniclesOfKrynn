@@ -778,6 +778,7 @@ ACMDCHECK(can_taunt);
 ACMD_DECL(do_intimidate);
 ACMDCHECK(can_intimidate);
 ACMD_DECL(do_treatinjury);
+ACMD_DECL(do_rollfire);
 ACMDCHECK(can_treatinjury);
 ACMD_DECL(do_emptybody);
 ACMDCHECK(can_emptybody);
