@@ -8365,6 +8365,7 @@ struct char_data
 {
   struct clan_requirement clan_requirement; /* Builder-authored NPC guard requirements. */
   int mob_deity, mob_temple_rank; /* Builder-assigned NPC faith; 0 means none. */
+  struct { int ability, chance, die, save, dc, drain; } monster_ability_damage;
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;
   int clan_artisan_bonus;

@@ -1642,6 +1642,16 @@ void affect_update(void)
         if(af->legendary_expiry<=legendary_effects_now())affect_remove(i,af);
         continue;
       }
+      if (af->spell == AFFECT_MONSTER_ABILITY_DAMAGE && af->duration == 0)
+      {
+        struct affected_type healed = *af;
+        healed.modifier++;
+        healed.duration = SECS_PER_MUD_DAY / 6;
+        affect_remove(i, af);
+        if (healed.modifier < 0) affect_to_char(i, &healed);
+        send_to_char(i, "One point of your ability damage heals naturally.\r\n");
+        continue;
+      }
       if (af->duration >= 1) /* duration > 0, decrement */
         af->duration--;
       else if (af->duration <= -1) /* unlimited duration */
@@ -15124,6 +15134,28 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
   default:
     log("SYSERR: unknown spellnum %d passed to mag_unaffects.", spellnum);
     return;
+  }
+
+  /* The builder-configured effects are distinct so drain never expires naturally.
+   * Lesser restoration removes one affected score; restoration removes all. */
+  if (spellnum == SPELL_LESSER_RESTORATION || spellnum == SPELL_RESTORATION)
+  {
+    struct affected_type *next;
+    bool restored = FALSE;
+    for (af = victim->affected; af; af = next)
+    {
+      next = af->next;
+      if (af->spell != AFFECT_MONSTER_ABILITY_DAMAGE && af->spell != AFFECT_MONSTER_ABILITY_DRAIN)
+        continue;
+      affect_remove(victim, af);
+      restored = TRUE;
+      if (spellnum == SPELL_LESSER_RESTORATION) break;
+    }
+    if (restored)
+    {
+      send_to_char(victim, "Restorative magic heals your ability damage or drain.\r\n");
+      return;
+    }
   }
 
   // lesser restoration and restoration will remove any spell/ability that

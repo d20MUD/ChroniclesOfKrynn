@@ -740,6 +740,44 @@ static bool has_feral_combat_training_for_attack(struct char_data *ch, int attac
 
 static bool epic_natural_avoidance(struct char_data *,struct char_data *,int,int,int);
 
+/* Builder-configured on-hit ability damage; one saved affect per score and type. */
+void monster_ability_damage_hit(struct char_data *ch, struct char_data *victim)
+{
+  static const int locations[] = { APPLY_NONE, APPLY_STR, APPLY_DEX, APPLY_CON, APPLY_INT, APPLY_WIS, APPLY_CHA };
+  static const char *names[] = { "", "strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma" };
+  int scores[7], ability, spell, amount;
+  struct affected_type af, *old;
+  if (!ch || !victim || !IS_NPC(ch)) return;
+  ability = ch->monster_ability_damage.ability;
+  if (ability < 1 || ability > 6 || ch->monster_ability_damage.chance < 1 ||
+      ch->monster_ability_damage.die < 1 || ch->monster_ability_damage.dc < 1 ||
+      ch->monster_ability_damage.save < 0 || ch->monster_ability_damage.save > 4 ||
+      HAS_REAL_FEAT(victim, FEAT_ESSENCE_OF_UNDEATH)) return;
+  if (rand_number(1, 100) > ch->monster_ability_damage.chance ||
+      savingthrow_destiny(ch, victim, ch->monster_ability_damage.save,
+                          ch->monster_ability_damage.dc, 0)) return;
+  scores[1] = GET_STR(victim); scores[2] = GET_DEX(victim); scores[3] = GET_CON(victim);
+  scores[4] = GET_INT(victim); scores[5] = GET_WIS(victim); scores[6] = GET_CHA(victim);
+  amount = MIN(dice(1, MIN(100, ch->monster_ability_damage.die)), MAX(0, scores[ability] - 1));
+  if (!amount) return;
+  spell = ch->monster_ability_damage.drain ? AFFECT_MONSTER_ABILITY_DRAIN : AFFECT_MONSTER_ABILITY_DAMAGE;
+  new_affect(&af);
+  af.spell = spell; af.location = locations[ability]; af.modifier = -amount;
+  af.bonus_type = BONUS_TYPE_UNDEFINED;
+  af.duration = spell == AFFECT_MONSTER_ABILITY_DRAIN ? -1 : SECS_PER_MUD_DAY / 6;
+  for (old = victim->affected; old; old = old->next)
+    if (old->spell == spell && old->location == af.location)
+    {
+      af.modifier += old->modifier;
+      af.duration = old->duration;
+      affect_remove(victim, old);
+      break;
+    }
+  affect_to_char(victim, &af);
+  send_to_char(victim, "Your %s suffers %d point%s of ability %s!\r\n", names[ability], amount,
+               amount == 1 ? "" : "s", ch->monster_ability_damage.drain ? "drain" : "damage");
+}
+
 int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack_type,
                            int total_natural_attacks, bool secondary)
 {
@@ -779,6 +817,7 @@ int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack
       int damage_result=damage(ch, vict, dam, w_type, dam_type, attack_type);
       ch->epic_prechecked_victim=0;
       if(damage_result<0) return -1;
+      monster_ability_damage_hit(ch, vict);
       damage_shield_check(ch, vict, attack_type, TRUE, dam_type);
       return dam;
     }
@@ -859,6 +898,7 @@ static int perform_feral_mutagen_attack(struct char_data *ch, int mode, int phas
       int damage_result=damage(ch, vict, dam, w_type, dam_type, attack_type);
       ch->epic_prechecked_victim=0;
       if(damage_result<0) return -1;
+      monster_ability_damage_hit(ch, vict);
       damage_shield_check(ch, vict, attack_type, TRUE, dam_type);
       return dam;
     }
@@ -15950,6 +15990,8 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
                                   technique, epic_rage_credit,NULL,&native_survival) < 0)
         victim_is_dead = TRUE;
       if(ch->epic_attack_dodged) return HIT_MISS;
+      if (!victim_is_dead && !native_survival && !DEAD(ch))
+        monster_ability_damage_hit(ch, victim);
 
       if (!victim_is_dead && !native_survival && !DEAD(ch) && destiny_strike)
         epic_destiny_champion_debuff(ch,victim);

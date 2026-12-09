@@ -724,6 +724,167 @@ static void disp_align_menu(struct descriptor_data *d)
   write_to_output(d, "\r\n");
 }
 
+/* Ability reference and editor. Most existing mechanics are configured elsewhere. */
+#include "medit_monster_reference.h"
+#define MEDIT_MONSTER_REFERENCE 8811
+#define MEDIT_MONSTER_CATEGORY_FIRST 8812
+#define MEDIT_MONSTER_DAMAGE_EDIT 8816
+
+/* Only Ability Damage and Drain currently has settings in this menu. */
+static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
+{
+  return category == 0 && index == 0 && OLC_MOB(d)->monster_ability_damage.ability != 0;
+}
+
+static void medit_monster_reference_menu(struct descriptor_data *d, int category)
+{
+  size_t n;
+  get_char_colors(d->character);
+  clear_screen(d);
+  if (category < 0)
+  {
+    write_to_output(d, "Monster Abilities (select Offense to configure Ability Damage and Drain)\r\n");
+    for (n = 0; n < sizeof(monster_reference_categories) / sizeof(monster_reference_categories[0]); n++)
+      write_to_output(d, "%zu) %s\r\n", n + 1, monster_reference_categories[n].title);
+    write_to_output(d, "Q) Back to medit\r\nEnter choice: ");
+    OLC_MODE(d) = MEDIT_MONSTER_REFERENCE;
+  }
+  else
+  {
+    const struct monster_reference_category *cat = &monster_reference_categories[category];
+    write_to_output(d, "%s\r\n", cat->title);
+    for (n = 0; n < cat->count; n++)
+    {
+      bool is_set = medit_monster_ability_is_set(d, category, n);
+      write_to_output(d, "%s%2zu) %s%s%s%s\r\n", is_set ? grn : "", n + 1,
+                      cat->entries[n].name, cat->entries[n].implemented ? "" : " (not implemented)",
+                      is_set ? " (set)" : "", is_set ? nrm : "");
+    }
+    write_to_output(d, "\r\nType help <number or ability name> for a description; Q to go back.\r\n"
+                    "Use delete <number> to clear a set ability. Existing mechanics may be configured elsewhere in medit.\r\n"
+                    "In Offense, select 1 to configure Ability Damage and Drain: ");
+    OLC_MODE(d) = MEDIT_MONSTER_CATEGORY_FIRST + category;
+  }
+}
+
+/* Shared descriptions explain the ability only; keep menu navigation instructions
+ * in the surrounding menu so they do not appear inside configuration screens. */
+static void medit_monster_ability_help(struct descriptor_data *d, int category, size_t index)
+{
+  const struct monster_reference_entry *entry = &monster_reference_categories[category].entries[index];
+  write_to_output(d, "\r\n%s--- %s: Help ---\r\n%s%s\r\n%s------------------------------%s\r\n\r\n",
+                  cyn, entry->name, nrm, entry->description, cyn, nrm);
+}
+
+static void medit_monster_damage_menu(struct descriptor_data *d)
+{
+  struct char_data *mob = OLC_MOB(d);
+  static const char *abilities[] = {"Disabled", "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"};
+  static const char *saves[] = {"Fortitude", "Reflex", "Will", "Poison", "Death"};
+  get_char_colors(d->character);
+  medit_monster_ability_help(d, 0, 0);
+  write_to_output(d, "%sability%s: %s%s%s (0=disabled, 1=Str, 2=Dex, 3=Con, 4=Int, 5=Wis, 6=Cha)\r\n",
+                  grn, nrm, yel, abilities[mob->monster_ability_damage.ability], nrm);
+  write_to_output(d, "%schance%s: %s%d%%%s   %sdie%s: %s1d%d%s   %ssave%s: %s%s%s\r\n",
+                  grn, nrm, yel, mob->monster_ability_damage.chance, nrm,
+                  grn, nrm, yel, mob->monster_ability_damage.die, nrm,
+                  grn, nrm, yel, saves[mob->monster_ability_damage.save], nrm);
+  write_to_output(d, "%sdc%s: %s%d%s   %stype%s: %s%s%s\r\n",
+                  grn, nrm, yel, mob->monster_ability_damage.dc, nrm,
+                  grn, nrm, yel, mob->monster_ability_damage.drain ? "drain" : "damage", nrm);
+  write_to_output(d, "Set using: ability <0-6>, chance <0-100>, die <1-100>, "
+                  "save <0-4>, dc <1-100>, type <damage|drain>\r\n"
+                  "Saves: 0=Fortitude, 1=Reflex, 2=Will, 3=Poison, 4=Death. %sQ%s to return: ", grn, nrm);
+  OLC_MODE(d) = MEDIT_MONSTER_DAMAGE_EDIT;
+}
+
+static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
+{
+  int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
+  size_t n;
+  while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d) == MEDIT_MONSTER_DAMAGE_EDIT)
+  {
+    char field[32], value[32], extra[2];
+    int number;
+    struct char_data *mob = OLC_MOB(d);
+    if (!strcasecmp(arg, "q")) { medit_monster_reference_menu(d, 0); return; }
+    if (sscanf(arg, "%31s %31s %1s", field, value, extra) != 2)
+    { write_to_output(d, "Enter a field and value, or Q: "); return; }
+    if (!strcasecmp(field, "type") && (!strcasecmp(value, "damage") || !strcasecmp(value, "drain")))
+      mob->monster_ability_damage.drain = !strcasecmp(value, "drain");
+    else if (strspn(value, "0123456789") == strlen(value) && strlen(value) <= 3)
+    {
+      number = atoi(value);
+      if (!strcasecmp(field, "ability") && number <= 6) mob->monster_ability_damage.ability = number;
+      else if (!strcasecmp(field, "chance") && number <= 100) mob->monster_ability_damage.chance = number;
+      else if (!strcasecmp(field, "die") && number >= 1 && number <= 100) mob->monster_ability_damage.die = number;
+      else if (!strcasecmp(field, "save") && number <= 4) mob->monster_ability_damage.save = number;
+      else if (!strcasecmp(field, "dc") && number >= 1 && number <= 100) mob->monster_ability_damage.dc = number;
+      else { write_to_output(d, "Invalid field or value: "); return; }
+    }
+    else { write_to_output(d, "Invalid field or value: "); return; }
+    if (!mob->monster_ability_damage.die) mob->monster_ability_damage.die = 1;
+    if (!mob->monster_ability_damage.dc) mob->monster_ability_damage.dc = 10;
+    OLC_VAL(d) = 1;
+    medit_monster_damage_menu(d);
+    return;
+  }
+  if (OLC_MODE(d) == MEDIT_MONSTER_REFERENCE)
+  {
+    if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_disp_menu(d); return; }
+    if (strlen(arg) == 1 && *arg >= '1' && *arg <= '4')
+      medit_monster_reference_menu(d, *arg - '1');
+    else write_to_output(d, "Choose 1-4 or Q: ");
+    return;
+  }
+  if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category == 0 && (!strcmp(arg, "1") || !strcasecmp(arg, "ability damage and drain")))
+  { medit_monster_damage_menu(d); return; }
+  if (!strncasecmp(arg, "delete", 6) && (!arg[6] || isspace((unsigned char)arg[6])))
+  {
+    const struct monster_reference_category *cat = &monster_reference_categories[category];
+    char number[4], extra;
+    size_t choice;
+    if (sscanf(arg + 6, " %3[0-9] %c", number, &extra) != 1 ||
+        (choice = (size_t)atoi(number)) == 0 || choice > cat->count)
+    {
+      write_to_output(d, "Enter delete followed by a valid ability number: ");
+      return;
+    }
+    if (!medit_monster_ability_is_set(d, category, choice - 1))
+    {
+      write_to_output(d, "That ability has no setting to clear in this menu: ");
+      return;
+    }
+    if (category == 0 && choice == 1)
+    {
+      memset(&OLC_MOB(d)->monster_ability_damage, 0, sizeof(OLC_MOB(d)->monster_ability_damage));
+      OLC_VAL(d) = 1;
+      medit_monster_reference_menu(d, category);
+      write_to_output(d, "\r\nAbility Damage and Drain cleared. Save the mob to keep this change.\r\nEnter choice: ");
+      return;
+    }
+  }
+  if (!strncasecmp(arg, "help", 4) && (!arg[4] || isspace((unsigned char)arg[4])))
+  {
+    const struct monster_reference_category *cat = &monster_reference_categories[category];
+    char *query = arg + 4;
+    while (*query && isspace((unsigned char)*query)) query++;
+    for (n = 0; n < cat->count; n++)
+      if ((!strcasecmp(query, cat->entries[n].name)) ||
+          (*query && strspn(query, "0123456789") == strlen(query) && atoi(query) == (int)n + 1))
+      {
+        write_to_output(d, "\r\n%s: %s\r\n\r\nHelp <number or name>, or Q to go back: ",
+                        cat->entries[n].name, cat->entries[n].description);
+        return;
+      }
+    write_to_output(d, "Ability not found. Use help <number or exact name>: ");
+    return;
+  }
+  write_to_output(d, "Use help <number or name>, delete <number>, or Q to go back: ");
+}
+
 /* Display main menu. */
 static void medit_disp_menu(struct descriptor_data *d)
 {
@@ -781,6 +942,7 @@ static void medit_disp_menu(struct descriptor_data *d)
       "%s8%s) Attack    : %s%s\r\n"
       "%s9%s) Stats Menu...\r\n"
       "%sG%s) Resists   ...\r\n"
+      "%sT%s) Monster Abilities...\r\n"
       "%sR%s) Race      : %s%s\r\n"
       "%sD%s) SubRace   : %s%s\r\n"
       "%sE%s) SubRace   : %s%s\r\n"
@@ -808,7 +970,7 @@ static void medit_disp_menu(struct descriptor_data *d)
 
       grn, nrm, yel, position_types[(int)GET_POS(mob)], grn, nrm, yel,
       position_types[(int)GET_DEFAULT_POS(mob)], grn, nrm, yel,
-      attack_hit_text[(int)GET_ATTACK(mob)].singular, grn, nrm, grn, nrm, grn, nrm, yel,
+      attack_hit_text[(int)GET_ATTACK(mob)].singular, grn, nrm, grn, nrm, grn, nrm, grn, nrm, yel,
       race_family_types[GET_RACE(mob)], grn, nrm, yel, npc_subrace_types[GET_SUBRACE(mob, 0)], grn,
       nrm, yel, npc_subrace_types[GET_SUBRACE(mob, 1)], grn, nrm, yel,
       npc_subrace_types[GET_SUBRACE(mob, 2)], grn, nrm, yel, CLSLIST_NAME(GET_CLASS(mob)), grn, nrm,
@@ -993,6 +1155,12 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DAMAGE_EDIT)
+  {
+    medit_monster_reference_parse(d, arg);
+    return;
+  }
+
   if (OLC_MODE(d) > MEDIT_NUMERICAL_RESPONSE)
   {
     i = atoi(arg);
@@ -1151,6 +1319,10 @@ void medit_parse(struct descriptor_data *d, char *arg)
     i = 0;
     switch (*arg)
     {
+    case 't':
+    case 'T':
+      medit_monster_reference_menu(d, -1);
+      return;
     case 'z':
     case 'Z':
     {

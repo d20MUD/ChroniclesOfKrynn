@@ -14,6 +14,7 @@
 #define _FIGHT_H_
 struct char_data;
 struct legendary_attack;
+void monster_ability_damage_hit(struct char_data *ch, struct char_data *victim);
 int legendary_combat_packet(struct char_data *,struct char_data *,int,int,int,unsigned int,struct legendary_attack *,int *);
 
 /* Structures and defines */

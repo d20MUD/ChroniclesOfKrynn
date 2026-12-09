@@ -2984,6 +2984,23 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   if (value)
     num_arg = atoi(value);
 
+  CASE("MonsterAbilityDamage")
+  {
+    int ability, chance, die, save, dc, drain, used = 0;
+    if (sscanf(value, "%d %d %d %d %d %d %n", &ability, &chance, &die, &save, &dc, &drain, &used) == 6 &&
+        value[used] == '\0' && ability >= 1 && ability <= 6 && chance >= 0 && chance <= 100 &&
+        die >= 1 && die <= 100 && save >= 0 && save <= 4 && dc >= 1 && dc <= 100 &&
+        drain >= 0 && drain <= 1)
+    {
+      mob_proto[i].monster_ability_damage.ability = ability;
+      mob_proto[i].monster_ability_damage.chance = chance;
+      mob_proto[i].monster_ability_damage.die = die;
+      mob_proto[i].monster_ability_damage.save = save;
+      mob_proto[i].monster_ability_damage.dc = dc;
+      mob_proto[i].monster_ability_damage.drain = drain;
+    }
+    else log("SYSERR: Invalid MonsterAbilityDamage on mob #%d", nr);
+  }
   CASE("MobDeity")
   {
     char *end;
