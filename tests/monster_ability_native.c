@@ -252,6 +252,42 @@ int __wrap_main(int argc, char **argv)
       hit(attacker,victim,TYPE_UNDEFINED,DAM_RESERVED_DBC,50,ATTACK_TYPE_PRIMARY);
     assert(affected_by_spell(victim,AFFECT_MONSTER_BLEED));
   }
+  {
+    struct char_data *crusher=fixture(800013,true), *victim=fixture(800014,false);
+    struct descriptor_data *d=victim->desc;
+    char open[]="t", offense[]="1", constrict[]="8", curse[]="9", quit[]="q";
+    char dice[]="dice 1", chance[]="chance 100", dc[]="dc 100";
+    char clear9[]="delete 8", clear10[]="delete 9";
+    int before=GET_HIT(victim), hitroll=GET_HITROLL(victim), damroll=GET_DAMROLL(victim);
+    int will_save=GET_SAVE(victim,SAVING_WILL);
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=crusher; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,constrict);
+    medit_parse(d,dice); medit_parse(d,quit); medit_parse(d,curse);
+    medit_parse(d,chance); medit_parse(d,dc); medit_parse(d,quit);
+    assert(crusher->monster_constrict_die==1 && crusher->monster_curse.chance==100 && crusher->monster_curse.dc==100);
+    assert(monster_constrict(crusher,victim)>=0 && GET_HIT(victim)==before-1);
+    for (tries=0; tries<50 && !affected_by_spell(victim,SPELL_CURSE); tries++) monster_curse_hit(crusher,victim);
+    assert(affected_by_spell(victim,SPELL_CURSE) && AFF_FLAGGED(victim,AFF_CURSE));
+    assert(GET_HITROLL(victim)==hitroll-2 && GET_DAMROLL(victim)==damroll-2 &&
+           GET_SAVE(victim,SAVING_WILL)==will_save-2);
+    call_magic(crusher,victim,NULL,SPELL_REMOVE_CURSE,0,30,CAST_SPELL);
+    assert(!affected_by_spell(victim,SPELL_CURSE) && !AFF_FLAGGED(victim,AFF_CURSE));
+    assert(GET_HITROLL(victim)==hitroll && GET_DAMROLL(victim)==damroll &&
+           GET_SAVE(victim,SAVING_WILL)==will_save);
+    for (tries=0; tries<50 && !affected_by_spell(victim,SPELL_CURSE); tries++)
+      damage(crusher,victim,10,SKILL_HEADBUTT,DAM_BLUDGEON,FALSE);
+    assert(affected_by_spell(victim,SPELL_CURSE));
+    affect_from_char(victim,SPELL_CURSE);
+    {
+      char *contents=NULL; size_t length=0; FILE *out=open_memstream(&contents,&length);
+      assert(out); assert(write_mobile_espec(1,crusher,out)>=0); fclose(out);
+      assert(strstr(contents,"MonsterConstrict: 1\n"));
+      assert(strstr(contents,"MonsterCurse: 100 100\n")); free(contents);
+    }
+    medit_parse(d,clear9); medit_parse(d,clear10);
+    assert(!crusher->monster_constrict_die && !crusher->monster_curse.chance);
+    free(d->olc); d->olc=NULL;
+  }
   puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;
 }

@@ -859,6 +859,32 @@ bool monster_breath_round(struct char_data *ch)
   return TRUE;
 }
 
+int monster_constrict(struct char_data *ch, struct char_data *victim)
+{
+  if (!ch || !victim || !IS_NPC(ch) || ch->monster_constrict_die < 1 ||
+      ch->monster_constrict_die > 100) return 0;
+  act("$n constricts $N!", FALSE, ch, NULL, victim, TO_NOTVICT);
+  act("$n constricts you!", FALSE, ch, NULL, victim, TO_VICT);
+  return damage(ch, victim, dice(1, ch->monster_constrict_die), TYPE_UNDEFINED, DAM_BLUDGEON, FALSE);
+}
+
+void monster_curse_hit(struct char_data *ch, struct char_data *victim)
+{
+  struct affected_type af;
+  int i, locations[] = { APPLY_HITROLL, APPLY_DAMROLL, APPLY_SAVING_WILL };
+  if (!ch || !victim || !IS_NPC(ch) || ch->monster_curse.chance < 1 ||
+      ch->monster_curse.chance > 100 || ch->monster_curse.dc < 1 || ch->monster_curse.dc > 100 ||
+      affected_by_spell(victim, SPELL_CURSE) || rand_number(1,100) > ch->monster_curse.chance ||
+      savingthrow_destiny(ch, victim, SAVING_WILL, ch->monster_curse.dc, 0)) return;
+  for (i = 0; i < 3; i++)
+  {
+    new_affect(&af); af.spell = SPELL_CURSE; af.duration = -1;
+    af.location = locations[i]; af.modifier = -2; af.bonus_type = BONUS_TYPE_UNDEFINED;
+    SET_BIT_AR(af.bitvector, AFF_CURSE); affect_to_char(victim, &af);
+  }
+  send_to_char(victim, "A curse settles upon you!\r\n");
+}
+
 /* Burn is a separate damage packet, so it does not recursively count as a hit. */
 int monster_burn_hit(struct char_data *ch, struct char_data *victim)
 {
@@ -913,12 +939,13 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
-                       !ch->monster_attach_chance && !ch->monster_burn.die)) &&
+                       !ch->monster_attach_chance && !ch->monster_burn.die && !ch->monster_curse.chance)) &&
       (!IS_NPC(victim) || !victim->monster_burn.die)) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
   monster_ability_damage_hit(ch, victim);
   if (find_char(attacker_id) != ch) return -1;
   if (find_char(victim_id) != victim) return 1;
+  monster_curse_hit(ch, victim);
   monster_bleed_hit(ch, victim);
   if (find_char(attacker_id) != ch) return -1;
   if (find_char(victim_id) != victim) return 1;

@@ -22,8 +22,10 @@
 #include "act.h"
 #include "graph.h"
 #include "fight.h"
+#include "grapple.h"
 #include "spec_procs.h"
 #include "mud_event.h" /* for eSTUNNED */
+#include "actions.h"
 #include "modify.h"
 #include "shop.h"
 #include "quest.h"      /* so you can identify questmaster mobiles */
@@ -118,6 +120,19 @@ void mobile_activity(void)
       if (find_char(source_id) != ch) continue;
       if (DEAD(ch) || MOB_FLAGGED(ch, MOB_NOTDEADYET) || IN_ROOM(ch) == NOWHERE ||
           !FIGHTING(ch) || used_breath) continue;
+    }
+
+    /* Constrict creatures actively attempt a grapple (or a pin while holding). */
+    if (FIGHTING(ch) && ch->monster_constrict_die > 0 &&
+        IN_ROOM(ch) == IN_ROOM(FIGHTING(ch)) && !GRAPPLE_ATTACKER(ch) &&
+        is_action_available(ch, atSTANDARD, FALSE) && rand_number(1, 4) == 1)
+    {
+      char argument[] = "";
+      long source_id = GET_ID(ch);
+      if (GRAPPLE_TARGET(ch)) do_pin(ch, argument, 0, 0);
+      else do_grapple(ch, argument, 0, 0);
+      if (find_char(source_id) != ch) continue;
+      continue;
     }
 
     /* Regenerate spell slots for mobs using spell slot system */

@@ -243,7 +243,7 @@ ACMD(do_grapple)
   struct char_data *vict = NULL;
   int grapple_mod = 0;
 
-  if (!can_npc_command(ch))
+  if (!(IS_NPC(ch) && ch->monster_constrict_die) && !can_npc_command(ch))
     return;
 
   if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL))
@@ -389,6 +389,7 @@ ACMD(do_grapple)
           "engaging with a successful grapple!!\tn",
           FALSE, ch, NULL, vict, TO_NOTVICT);
       set_grapple(ch, vict);
+      if (monster_constrict(ch, vict) < 0) { USE_STANDARD_ACTION(ch); return; }
       {
         int thorns = final_batch_thorns(ch, vict, ATTACK_TYPE_UNARMED);
         if (thorns > 0 && damage(vict, ch, thorns, SPELL_THORN_BODY, DAM_PUNCTURE, FALSE) < 0) return;
@@ -487,7 +488,7 @@ ACMD(do_pin)
 {
   UNUSED(argument);
 
-  if (!can_npc_command(ch))
+  if (!(IS_NPC(ch) && ch->monster_constrict_die) && !can_npc_command(ch))
     return;
 
   if (GRAPPLE_ATTACKER(ch))
@@ -536,6 +537,7 @@ ACMD(do_pin)
     act("\ty$n takes you to the ground with a pin maneuver!\tn", FALSE, ch, NULL, vict, TO_VICT);
     act("\ty$n takes $N to the ground with a pin maneuver!\tn", FALSE, ch, NULL, vict, TO_NOTVICT);
     set_pin(ch, vict);
+    if (monster_constrict(ch, vict) < 0) { USE_STANDARD_ACTION(ch); return; }
   }
   else
   {

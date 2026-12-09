@@ -3002,6 +3002,15 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
     { mob_proto[i].monster_burn.die = die; mob_proto[i].monster_burn.dc = dc; }
     else log("SYSERR: Invalid MonsterBurn on mob #%d", nr);
   }
+  CASE("MonsterConstrict") { RANGE(0, 100); mob_proto[i].monster_constrict_die = num_arg; }
+  CASE("MonsterCurse")
+  {
+    int chance, dc, used = 0;
+    if (sscanf(value, "%d %d %n", &chance, &dc, &used) == 2 && !value[used] &&
+        chance >= 1 && chance <= 100 && dc >= 1 && dc <= 100)
+    { mob_proto[i].monster_curse.chance = chance; mob_proto[i].monster_curse.dc = dc; }
+    else log("SYSERR: Invalid MonsterCurse on mob #%d", nr);
+  }
   CASE("MonsterAttach") { RANGE(0, 100); mob_proto[i].monster_attach_chance = num_arg; }
   CASE("MonsterBloodDrain")
   {

@@ -45,3 +45,10 @@ spell call with `monster_area_begin()` and `monster_area_end()` from
 the attack begins, including NPC party members, and retains the normal area
 attack protections. End the context even if the caster is extracted, passing
 NULL in that case. Each context applies to its specified spell only.
+
+* **Constrict** (8): Set `dice 0-100` to the size of one bludgeoning
+  damage die. A successful grapple, reversal or pin check deals that damage.
+  Configured mobs attempt grapples or pins as combat AI actions.
+* **Curse** (9): Set `chance 0-100` and the Will save `dc 1-100`. A hit
+  can impose -2 on attack rolls, damage rolls and Will saves until remove
+  curse is used. Zero chance disables it.

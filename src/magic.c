@@ -15285,26 +15285,19 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
   }
 
   /* this is to try and clean up bits related to the spell */
-  for (af = victim->affected; af; af = af->next)
+  for (af = victim->affected; af; )
   {
-    if (af && affect && IS_SET_AR(af->bitvector, affect))
+    if (af->spell && ((affect && IS_SET_AR(af->bitvector, affect)) ||
+                      (affect2 && IS_SET_AR(af->bitvector, affect2))))
     {
-      if (victim && af->spell)
-      {
-        affect_from_char(victim, af->spell);
-        found = TRUE;
-        continue;
-      }
+      /* Removing one spell may free several affects, including af and its
+       * successor. Restart from the list head instead of following freed memory. */
+      affect_from_char(victim, af->spell);
+      found = TRUE;
+      af = victim->affected;
     }
-    if (af && affect2 && IS_SET_AR(af->bitvector, affect2))
-    {
-      if (victim && af->spell)
-      {
-        affect_from_char(victim, af->spell);
-        found = TRUE;
-        continue;
-      }
-    }
+    else
+      af = af->next;
   }
 
   if (!found && !affected_by_spell(victim, spell) && !AFF_FLAGGED(victim, affect))
