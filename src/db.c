@@ -2984,6 +2984,28 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   if (value)
     num_arg = atoi(value);
 
+  CASE("MonsterAttach") { RANGE(0, 100); mob_proto[i].monster_attach_chance = num_arg; }
+  CASE("MonsterBloodDrain")
+  {
+    int dice_count, sides, used = 0;
+    if (sscanf(value, "%d %d %n", &dice_count, &sides, &used) == 2 && value[used] == '\0' &&
+        dice_count >= 1 && dice_count <= 20 && sides >= 1 && sides <= 100)
+    { mob_proto[i].monster_blood_drain.dice = 1; mob_proto[i].monster_blood_drain.sides = sides; }
+    else log("SYSERR: Invalid MonsterBloodDrain on mob #%d", nr);
+  }
+  CASE("MonsterBleed")
+  {
+    int chance, dice_count, sides, used = 0;
+    if (sscanf(value, "%d %d %d %n", &chance, &dice_count, &sides, &used) == 3 &&
+        value[used] == '\0' && chance >= 1 && chance <= 100 &&
+        dice_count >= 1 && dice_count <= 20 && sides >= 1 && sides <= 100)
+    {
+      mob_proto[i].monster_bleed.chance = chance;
+      mob_proto[i].monster_bleed.dice = 1;
+      mob_proto[i].monster_bleed.sides = sides;
+    }
+    else log("SYSERR: Invalid MonsterBleed on mob #%d", nr);
+  }
   CASE("MonsterAbilityDamage")
   {
     int ability, chance, die, save, dc, drain, used = 0;

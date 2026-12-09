@@ -9343,6 +9343,16 @@ ACMD(do_treatinjury)
     update_pos(vict);
   }
 
+  if (affected_by_spell(vict, AFFECT_MONSTER_BLEED))
+  {
+    if (d20(ch) + compute_ability(ch, ABILITY_HEAL) >= 15)
+    {
+      affect_from_char(vict, AFFECT_MONSTER_BLEED);
+      send_to_char(ch, "You stop the bleeding.\r\n");
+    }
+    else send_to_char(ch, "You fail to stop the bleeding.\r\n");
+  }
+
   /* attempt to cure poison */
   if (compute_ability(ch, ABILITY_HEAL) >= 22)
   {

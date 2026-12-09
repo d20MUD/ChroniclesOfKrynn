@@ -47,6 +47,7 @@
 
 /* Include movement system header */
 #include "movement.h"
+#include "grapple.h"
 #include "blocker_stealth.h"
 
 /* Include vessel system for ship interior movement */
@@ -269,6 +270,13 @@ int do_simple_move(struct char_data *ch, int dir, int need_specials_check)
   /* added some dummy checks to deal with a fairly mysterious crash */
   if (!ch)
     return 0;
+
+  if (grapple_attachment_holds(ch))
+  {
+    send_to_char(ch, "You must break or release the attachment before leaving!\r\n");
+    return 0;
+  }
+
 
   if (IN_ROOM(ch) == NOWHERE)
     return 0;

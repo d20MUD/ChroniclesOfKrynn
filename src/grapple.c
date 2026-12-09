@@ -108,14 +108,16 @@ bool valid_grapple_cond(struct char_data *ch)
     return FALSE;
 
   /* vict of grapple, must have grapple affection flag */
-  if (GRAPPLE_ATTACKER(ch) && !AFF_FLAGGED(ch, AFF_GRAPPLED))
+  if (GRAPPLE_ATTACKER(ch) && !AFF_FLAGGED(ch, AFF_GRAPPLED) &&
+      !GRAPPLE_ATTACKER(ch)->char_specials.grapple_attached)
   {
     GRAPPLE_ATTACKER(ch) = NULL;
     valid_conditions = FALSE;
   }
 
   /* grappler, must have grapple affection flag */
-  if (GRAPPLE_TARGET(ch) && !AFF_FLAGGED(ch, AFF_GRAPPLED))
+  if (GRAPPLE_TARGET(ch) && !AFF_FLAGGED(ch, AFF_GRAPPLED) &&
+      !ch->char_specials.grapple_attached)
   {
     GRAPPLE_TARGET(ch) = NULL;
     valid_conditions = FALSE;
@@ -164,6 +166,7 @@ void clear_grapple(struct char_data *ch, struct char_data *vict)
   if (vict)
   {
     GRAPPLE_TARGET(vict) = NULL;
+    vict->char_specials.grapple_attached = FALSE;
     if (AFF_FLAGGED(vict, AFF_GRAPPLED))
       REMOVE_BIT_AR(AFF_FLAGS(vict), AFF_GRAPPLED);
     if (AFF_FLAGGED(vict, AFF_PINNED))
@@ -193,6 +196,33 @@ void set_grapple(struct char_data *ch, struct char_data *vict)
   GRAPPLE_ATTACKER(vict) = ch;
   if (!AFF_FLAGGED(vict, AFF_GRAPPLED))
     SET_BIT_AR(AFF_FLAGS(vict), AFF_GRAPPLED);
+}
+
+/* Both participants remain free to act, but cannot move away while attached. */
+bool grapple_attachment_holds(struct char_data *ch)
+{
+  struct char_data *other;
+  if (!ch) return FALSE;
+  other = GRAPPLE_TARGET(ch);
+  if (ch->char_specials.grapple_attached && other && GRAPPLE_ATTACKER(other) == ch)
+    return TRUE;
+  other = GRAPPLE_ATTACKER(ch);
+  return other && other->char_specials.grapple_attached && GRAPPLE_TARGET(other) == ch;
+}
+
+/* Attach uses the normal grapple relationship without applying grapple penalties. */
+bool monster_attach(struct char_data *ch, struct char_data *vict)
+{
+  if (!ch || !vict || ch == vict || IN_ROOM(ch) == NOWHERE || IN_ROOM(ch) != IN_ROOM(vict) ||
+      GRAPPLE_TARGET(ch) || GRAPPLE_ATTACKER(ch) || GRAPPLE_TARGET(vict) || GRAPPLE_ATTACKER(vict) ||
+      AFF_FLAGGED(vict, AFF_FREE_MOVEMENT) || HAS_SUBRACE(vict, SUBRACE_SWARM) ||
+      (IS_NPC(vict) && MOB_FLAGGED(vict, MOB_NOGRAPPLE))) return FALSE;
+  GRAPPLE_TARGET(ch) = vict;
+  GRAPPLE_ATTACKER(vict) = ch;
+  ch->char_specials.grapple_attached = TRUE;
+  act("$n latches onto you!", FALSE, ch, NULL, vict, TO_VICT);
+  act("$n latches onto $N!", FALSE, ch, NULL, vict, TO_NOTVICT);
+  return TRUE;
 }
 
 /* set ch pinning vict, with ch in the dominant position */
@@ -271,7 +301,8 @@ ACMD(do_grapple)
   }
 
   /* try for reversale? */
-  if (GRAPPLE_ATTACKER(ch) && GRAPPLE_ATTACKER(ch) == vict && AFF_FLAGGED(ch, AFF_GRAPPLED))
+  if (GRAPPLE_ATTACKER(ch) && GRAPPLE_ATTACKER(ch) == vict &&
+      (AFF_FLAGGED(ch, AFF_GRAPPLED) || vict->char_specials.grapple_attached))
   {
     /* cmb, escape artist: check which is better is done in compute_cmb() */
     if (combat_maneuver_check(ch, vict, COMBAT_MANEUVER_TYPE_REVERSAL, grapple_mod) > 0)
@@ -284,6 +315,9 @@ ACMD(do_grapple)
         act("\ty$n breaks your pin!\tn", FALSE, ch, NULL, vict, TO_VICT);
         act("\ty$n breaks $N's pin!!\tn", FALSE, ch, NULL, vict, TO_NOTVICT);
       }
+      vict->char_specials.grapple_attached = FALSE;
+      SET_BIT_AR(AFF_FLAGS(ch), AFF_GRAPPLED);
+      SET_BIT_AR(AFF_FLAGS(vict), AFF_GRAPPLED);
       GRAPPLE_TARGET(ch) = vict;
       GRAPPLE_ATTACKER(ch) = NULL;
       GRAPPLE_TARGET(vict) = NULL;
@@ -390,7 +424,8 @@ ACMD(do_struggle)
 {
   if (final_batch_struggle(ch)) return;
   UNUSED(argument);
-  if (!GRAPPLE_ATTACKER(ch) || !AFF_FLAGGED(ch, AFF_GRAPPLED))
+  if (!GRAPPLE_ATTACKER(ch) || (!AFF_FLAGGED(ch, AFF_GRAPPLED) &&
+                                !GRAPPLE_ATTACKER(ch)->char_specials.grapple_attached))
   {
     send_to_char(ch, "But you are not the victim of grapple!\r\n");
     return;

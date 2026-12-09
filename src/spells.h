@@ -818,6 +818,7 @@
 #define AFFECT_ORACLE_HEAVENS_FATIGUE 1352
 #define AFFECT_MONSTER_ABILITY_DAMAGE 1353
 #define AFFECT_MONSTER_ABILITY_DRAIN 1354
+#define AFFECT_MONSTER_BLEED 1355
 
 // 1470 to 1493 are poisons with room saved for more poisons up to 1498
 

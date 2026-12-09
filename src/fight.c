@@ -778,6 +778,64 @@ void monster_ability_damage_hit(struct char_data *ch, struct char_data *victim)
                amount == 1 ? "" : "s", ch->monster_ability_damage.drain ? "drain" : "damage");
 }
 
+void monster_attach_hit(struct char_data *ch, struct char_data *victim)
+{
+  if (ch && IS_NPC(ch) && ch->monster_attach_chance > 0 &&
+      rand_number(1, 100) <= ch->monster_attach_chance)
+    monster_attach(ch, victim);
+}
+
+/* Constitution damage from blood drain shares natural healing with other damage. */
+void monster_blood_drain_tick(struct char_data *ch)
+{
+  struct char_data *victim;
+  struct affected_type af, *old;
+  int amount;
+  if (!ch || !IS_NPC(ch) || ch->monster_blood_drain.dice < 1 ||
+      ch->monster_blood_drain.sides < 1 || !(victim = GRAPPLE_TARGET(ch)) ||
+      GRAPPLE_ATTACKER(victim) != ch || IN_ROOM(ch) == NOWHERE || IN_ROOM(ch) != IN_ROOM(victim) ||
+      GET_POS(ch) <= POS_DEAD || GET_POS(victim) <= POS_DEAD || !IS_LIVING(victim) || IS_OOZE(victim) || IS_ELEMENTAL(victim) ||
+      HAS_REAL_FEAT(victim, FEAT_ESSENCE_OF_UNDEATH)) return;
+  amount = MIN(dice(1, MIN(100, ch->monster_blood_drain.sides)),
+               MAX(0, GET_CON(victim) - 1));
+  if (!amount) return;
+  new_affect(&af);
+  af.spell = AFFECT_MONSTER_ABILITY_DAMAGE; af.location = APPLY_CON; af.modifier = -amount;
+  af.duration = SECS_PER_MUD_DAY / 6; af.bonus_type = BONUS_TYPE_UNDEFINED;
+  for (old = victim->affected; old; old = old->next)
+    if (old->spell == af.spell && old->location == af.location)
+    {
+      af.modifier += old->modifier; af.duration = old->duration;
+      affect_remove(victim, old);
+      break;
+    }
+  affect_to_char(victim, &af);
+  send_to_char(victim, "Your blood is drained, costing you %d Constitution!\r\n", amount);
+}
+
+/* Bleeds do not stack: retain the stronger average damage. */
+void monster_bleed_hit(struct char_data *ch, struct char_data *victim)
+{
+  struct affected_type af, *old;
+  if (!ch || !victim || !IS_NPC(ch) || ch->monster_bleed.chance < 1 ||
+      ch->monster_bleed.dice < 1 || ch->monster_bleed.sides < 1 ||
+      !IS_LIVING(victim) || rand_number(1, 100) > ch->monster_bleed.chance) return;
+  for (old = victim->affected; old; old = old->next)
+    if (old->spell == AFFECT_MONSTER_BLEED)
+    {
+      if (old->modifier * (old->specific + 1) >=
+          (ch->monster_bleed.sides + 1)) return;
+      affect_remove(victim, old);
+      break;
+    }
+  new_affect(&af);
+  af.spell = AFFECT_MONSTER_BLEED; af.duration = -1; af.bonus_type = BONUS_TYPE_UNDEFINED;
+  af.modifier = 1; af.specific = ch->monster_bleed.sides;
+  SET_BIT_AR(af.bitvector, AFF_BLEED);
+  affect_to_char(victim, &af);
+  send_to_char(victim, "Your wounds begin to bleed!\r\n");
+}
+
 int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack_type,
                            int total_natural_attacks, bool secondary)
 {
@@ -818,6 +876,8 @@ int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack
       ch->epic_prechecked_victim=0;
       if(damage_result<0) return -1;
       monster_ability_damage_hit(ch, vict);
+      monster_bleed_hit(ch, vict);
+      monster_attach_hit(ch, vict);
       damage_shield_check(ch, vict, attack_type, TRUE, dam_type);
       return dam;
     }
@@ -899,6 +959,8 @@ static int perform_feral_mutagen_attack(struct char_data *ch, int mode, int phas
       ch->epic_prechecked_victim=0;
       if(damage_result<0) return -1;
       monster_ability_damage_hit(ch, vict);
+      monster_bleed_hit(ch, vict);
+      monster_attach_hit(ch, vict);
       damage_shield_check(ch, vict, attack_type, TRUE, dam_type);
       return dam;
     }
@@ -1078,6 +1140,12 @@ void perform_flee_direction(struct char_data *ch, int direction)
 
   if (direction < -1 || direction >= DIR_COUNT)
     return;
+  if (grapple_attachment_holds(ch))
+  {
+    send_to_char(ch, "You must break or release the attachment before fleeing!\r\n");
+    return;
+  }
+
 
   if (legendary_grounded(ch))
   {
@@ -3662,7 +3730,10 @@ void die(struct char_data *ch, struct char_data *killer)
   /* clear grapple */
   if (GRAPPLE_TARGET(ch))
   {
-    GRAPPLE_TARGET(ch) = NULL;
+    if (ch->char_specials.grapple_attached)
+      clear_grapple(GRAPPLE_TARGET(ch), ch);
+    else
+      GRAPPLE_TARGET(ch) = NULL;
   }
   for (temp = character_list; temp; temp = temp_next)
   {
@@ -15991,7 +16062,13 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
         victim_is_dead = TRUE;
       if(ch->epic_attack_dodged) return HIT_MISS;
       if (!victim_is_dead && !native_survival && !DEAD(ch))
+      {
         monster_ability_damage_hit(ch, victim);
+        monster_bleed_hit(ch, victim);
+        if (attack_type != ATTACK_TYPE_RANGED && attack_type != ATTACK_TYPE_PSIONICS &&
+            attack_type != ATTACK_TYPE_ELDRITCH_BLAST)
+          monster_attach_hit(ch, victim);
+      }
 
       if (!victim_is_dead && !native_survival && !DEAD(ch) && destiny_strike)
         epic_destiny_champion_debuff(ch,victim);

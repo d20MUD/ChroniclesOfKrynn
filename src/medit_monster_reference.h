@@ -4,9 +4,9 @@
 struct monster_reference_entry { const char *name; const char *description; int implemented; };
 static const struct monster_reference_entry monster_reference_0[] = {
   {"Ability Damage and Drain", "On a failed save, an attack reduces the chosen score. Damage heals one point per in-game day while active; drain requires lesser restoration or restoration.", 1},
-  {"Attach", "A successful attack latches the creature onto its target in a grapple.", 0},
+  {"Attach", "A successful melee attack attaches the creature to its target. Both can act, but must break or release the hold before leaving. The target can struggle or grapple to escape.", 1},
   {"Bleed", "Wounds deal recurring damage until treated or magically healed.", 1},
-  {"Blood Drain", "The creature drains blood from a victim, dealing Constitution damage.", 1},
+  {"Blood Drain", "While grappling or attached to a living victim, the creature drains blood each round, dealing Constitution damage.", 1},
   {"Blood Rage", "Injury can send the creature into a combat rage.", 0},
   {"Breath Weapon", "The creature expels an attack over an area, often with a recharge delay.", 1},
   {"Burn", "An attack inflicts fire damage and may set the target alight.", 0},

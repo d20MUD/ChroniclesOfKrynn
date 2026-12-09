@@ -6760,6 +6760,8 @@ void mag_assign_spells(void)
   spello(AFFECT_LEVEL_DRAIN, "level drain", 0, 0, 0, POS_FIGHTING, TAR_CHAR_ROOM | TAR_NOT_SELF,
          TRUE, MAG_AFFECTS, "The effects of your level drain expire.", 1, 1, NOSCHOOL, FALSE);
 
+  spello(AFFECT_MONSTER_BLEED, "monster bleed", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, "Your bleeding stops.", 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_MONSTER_ABILITY_DAMAGE, "monster ability damage", 0, 0, 0, POS_FIGHTING,
          TAR_IGNORE, TRUE, MAG_AFFECTS, "Your ability damage heals.", 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_MONSTER_ABILITY_DRAIN, "monster ability drain", 0, 0, 0, POS_FIGHTING,

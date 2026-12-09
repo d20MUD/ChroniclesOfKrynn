@@ -729,11 +729,17 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_REFERENCE 8811
 #define MEDIT_MONSTER_CATEGORY_FIRST 8812
 #define MEDIT_MONSTER_DAMAGE_EDIT 8816
+#define MEDIT_MONSTER_BLEED_EDIT 8817
+#define MEDIT_MONSTER_ATTACH_EDIT 8818
+#define MEDIT_MONSTER_BLOOD_EDIT 8819
 
-/* Only Ability Damage and Drain currently has settings in this menu. */
+/* These four offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
 {
-  return category == 0 && index == 0 && OLC_MOB(d)->monster_ability_damage.ability != 0;
+  return category == 0 && ((index == 0 && OLC_MOB(d)->monster_ability_damage.ability != 0) ||
+                           (index == 1 && OLC_MOB(d)->monster_attach_chance != 0) ||
+                           (index == 2 && OLC_MOB(d)->monster_bleed.chance != 0) ||
+                           (index == 3 && OLC_MOB(d)->monster_blood_drain.dice != 0));
 }
 
 static void medit_monster_reference_menu(struct descriptor_data *d, int category)
@@ -743,7 +749,7 @@ static void medit_monster_reference_menu(struct descriptor_data *d, int category
   clear_screen(d);
   if (category < 0)
   {
-    write_to_output(d, "Monster Abilities (select Offense to configure Ability Damage and Drain)\r\n");
+    write_to_output(d, "Monster Abilities\r\n");
     for (n = 0; n < sizeof(monster_reference_categories) / sizeof(monster_reference_categories[0]); n++)
       write_to_output(d, "%zu) %s\r\n", n + 1, monster_reference_categories[n].title);
     write_to_output(d, "Q) Back to medit\r\nEnter choice: ");
@@ -762,7 +768,7 @@ static void medit_monster_reference_menu(struct descriptor_data *d, int category
     }
     write_to_output(d, "\r\nType help <number or ability name> for a description; Q to go back.\r\n"
                     "Use delete <number> to clear a set ability. Existing mechanics may be configured elsewhere in medit.\r\n"
-                    "In Offense, select 1 to configure Ability Damage and Drain: ");
+                    "In Offense, select 1-4 to configure an ability: ");
     OLC_MODE(d) = MEDIT_MONSTER_CATEGORY_FIRST + category;
   }
 }
@@ -798,11 +804,85 @@ static void medit_monster_damage_menu(struct descriptor_data *d)
   OLC_MODE(d) = MEDIT_MONSTER_DAMAGE_EDIT;
 }
 
+static void medit_monster_bleed_menu(struct descriptor_data *d)
+{
+  struct char_data *mob = OLC_MOB(d);
+  get_char_colors(d->character);
+  medit_monster_ability_help(d, 0, 2);
+  write_to_output(d, "%schance%s: %s%d%%%s   %sdice%s: %s1d%d%s\r\n"
+                  "Set using: chance <0-100>, dice <1-100> (die size); %sQ%s to return: ",
+                  grn, nrm, yel, mob->monster_bleed.chance, nrm,
+                  grn, nrm, yel, mob->monster_bleed.sides, nrm, grn, nrm);
+  OLC_MODE(d) = MEDIT_MONSTER_BLEED_EDIT;
+}
+
+static void medit_monster_attach_menu(struct descriptor_data *d)
+{
+  get_char_colors(d->character);
+  medit_monster_ability_help(d, 0, 1);
+  write_to_output(d, "%schance%s: %s%d%%%s\r\nSet using: chance <0-100>; %sQ%s to return: ",
+                  grn, nrm, yel, OLC_MOB(d)->monster_attach_chance, nrm, grn, nrm);
+  OLC_MODE(d) = MEDIT_MONSTER_ATTACH_EDIT;
+}
+
+static void medit_monster_blood_menu(struct descriptor_data *d)
+{
+  struct char_data *mob = OLC_MOB(d);
+  get_char_colors(d->character);
+  medit_monster_ability_help(d, 0, 3);
+  write_to_output(d, "%sdice%s: %s1d%d%s (0 disables)\r\n"
+                  "Set using: dice <0-100> (die size); %sQ%s to return: ",
+                  grn, nrm, yel, mob->monster_blood_drain.dice ? mob->monster_blood_drain.sides : 0,
+                  nrm, grn, nrm);
+  OLC_MODE(d) = MEDIT_MONSTER_BLOOD_EDIT;
+}
+
 static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
 {
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d) == MEDIT_MONSTER_ATTACH_EDIT || OLC_MODE(d) == MEDIT_MONSTER_BLOOD_EDIT)
+  {
+    bool attach = OLC_MODE(d) == MEDIT_MONSTER_ATTACH_EDIT;
+    char field[32], value[32], extra[2];
+    int number;
+    struct char_data *mob = OLC_MOB(d);
+    if (!strcasecmp(arg, "q")) { medit_monster_reference_menu(d, 0); return; }
+    if (sscanf(arg, "%31s %31s %1s", field, value, extra) != 2 ||
+        strspn(value, "0123456789") != strlen(value) || strlen(value) > 3)
+    { write_to_output(d, "Enter a valid field and number, or Q: "); return; }
+    number = atoi(value);
+    if (attach && !strcasecmp(field, "chance") && number <= 100) mob->monster_attach_chance = number;
+    else if (!attach && !strcasecmp(field, "dice") && number <= 100)
+    {
+      mob->monster_blood_drain.dice = number ? 1 : 0;
+      mob->monster_blood_drain.sides = number;
+    }
+    else { write_to_output(d, "Invalid field or value: "); return; }
+    OLC_VAL(d) = 1;
+    if (attach) medit_monster_attach_menu(d); else medit_monster_blood_menu(d);
+    return;
+  }
+  if (OLC_MODE(d) == MEDIT_MONSTER_BLEED_EDIT)
+  {
+    char field[32], value[32], extra[2];
+    int number;
+    struct char_data *mob = OLC_MOB(d);
+    if (!strcasecmp(arg, "q")) { medit_monster_reference_menu(d, 0); return; }
+    if (sscanf(arg, "%31s %31s %1s", field, value, extra) != 2 ||
+        strspn(value, "0123456789") != strlen(value) || strlen(value) > 3)
+    { write_to_output(d, "Enter a valid field and number, or Q: "); return; }
+    number = atoi(value);
+    if (!strcasecmp(field, "chance") && number <= 100) mob->monster_bleed.chance = number;
+    else if (!strcasecmp(field, "dice") && number >= 1 && number <= 100) mob->monster_bleed.sides = number;
+    else { write_to_output(d, "Invalid field or value: "); return; }
+    mob->monster_bleed.dice = 1;
+    if (!mob->monster_bleed.sides) mob->monster_bleed.sides = 1;
+    OLC_VAL(d) = 1;
+    medit_monster_bleed_menu(d);
+    return;
+  }
   if (OLC_MODE(d) == MEDIT_MONSTER_DAMAGE_EDIT)
   {
     char field[32], value[32], extra[2];
@@ -839,6 +919,12 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category == 0 && (!strcmp(arg, "2") || !strcasecmp(arg, "attach")))
+  { medit_monster_attach_menu(d); return; }
+  if (category == 0 && (!strcmp(arg, "4") || !strcasecmp(arg, "blood drain")))
+  { medit_monster_blood_menu(d); return; }
+  if (category == 0 && (!strcmp(arg, "3") || !strcasecmp(arg, "bleed")))
+  { medit_monster_bleed_menu(d); return; }
   if (category == 0 && (!strcmp(arg, "1") || !strcasecmp(arg, "ability damage and drain")))
   { medit_monster_damage_menu(d); return; }
   if (!strncasecmp(arg, "delete", 6) && (!arg[6] || isspace((unsigned char)arg[6])))
@@ -855,6 +941,23 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     if (!medit_monster_ability_is_set(d, category, choice - 1))
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
+      return;
+    }
+    if (category == 0 && (choice == 2 || choice == 4))
+    {
+      if (choice == 2) OLC_MOB(d)->monster_attach_chance = 0;
+      else memset(&OLC_MOB(d)->monster_blood_drain, 0, sizeof(OLC_MOB(d)->monster_blood_drain));
+      OLC_VAL(d) = 1;
+      medit_monster_reference_menu(d, category);
+      write_to_output(d, "\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: ");
+      return;
+    }
+    if (category == 0 && choice == 3)
+    {
+      memset(&OLC_MOB(d)->monster_bleed, 0, sizeof(OLC_MOB(d)->monster_bleed));
+      OLC_VAL(d) = 1;
+      medit_monster_reference_menu(d, category);
+      write_to_output(d, "\r\nBleed cleared. Save the mob to keep this change.\r\nEnter choice: ");
       return;
     }
     if (category == 0 && choice == 1)
@@ -1155,7 +1258,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DAMAGE_EDIT)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_BLOOD_EDIT)
   {
     medit_monster_reference_parse(d, arg);
     return;

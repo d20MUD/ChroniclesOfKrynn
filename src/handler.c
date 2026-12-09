@@ -27,6 +27,7 @@
 #include "mob_utils.h"
 #include "housing.h"
 #include "utils.h"
+#include "grapple.h"
 #include "epic_feats2.h"
 #include "comm.h"
 #include "db.h"
@@ -1645,6 +1646,12 @@ void char_from_room(struct char_data *ch)
     log("SYSERR: NULL character in %s, char_from_room, shutting game down!", __FILE__);
     exit(1);
   }
+
+  /* An attachment cannot survive separation or leave dangling pointers. */
+  if (GRAPPLE_TARGET(ch) && ch->char_specials.grapple_attached)
+    clear_grapple(GRAPPLE_TARGET(ch), ch);
+  if (GRAPPLE_ATTACKER(ch) && GRAPPLE_ATTACKER(ch)->char_specials.grapple_attached)
+    clear_grapple(ch, GRAPPLE_ATTACKER(ch));
 
   epic_second_departure(ch);
 

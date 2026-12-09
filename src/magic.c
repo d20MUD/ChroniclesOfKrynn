@@ -14726,6 +14726,12 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
     if (cap) healing += MIN(CLASS_LEVEL(ch, CLASS_ORACLE), cap);
   }
 
+  if (healing > 0 && affected_by_spell(victim, AFFECT_MONSTER_BLEED))
+  {
+    affect_from_char(victim, AFFECT_MONSTER_BLEED);
+    send_to_char(victim, "Your bleeding stops.\r\n");
+  }
+
   if (affected_by_spell(victim, BOMB_AFFECT_BONESHARD))
   {
     affect_from_char(victim, BOMB_AFFECT_BONESHARD);

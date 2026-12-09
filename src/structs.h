@@ -7142,6 +7142,7 @@ struct char_special_data
 
   struct char_data *grapple_target;   /**< Target of grapple attempt; else NULL */
   struct char_data *grapple_attacker; /**< Who is grappling me?; else NULL */
+  bool grapple_attached; /**< Grappler is attached; its target is not grappled. */
 
   bool energy_retort_used; // used with energy retort ability, which only fires once per round.
 
@@ -8366,6 +8367,9 @@ struct char_data
   struct clan_requirement clan_requirement; /* Builder-authored NPC guard requirements. */
   int mob_deity, mob_temple_rank; /* Builder-assigned NPC faith; 0 means none. */
   struct { int ability, chance, die, save, dc, drain; } monster_ability_damage;
+  struct { int chance, dice, sides; } monster_bleed;
+  int monster_attach_chance;
+  struct { int dice, sides; } monster_blood_drain;
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;
   int clan_artisan_bonus;

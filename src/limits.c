@@ -3084,6 +3084,8 @@ void update_damage_and_effects_over_time(void)
     if (!ch)
       return;
 
+    monster_blood_drain_tick(ch);
+
     if (HAS_EVOLUTION(ch, EVOLUTION_GILLS))
       SET_BIT_AR(AFF_FLAGS(ch), AFF_WATER_BREATH);
 
@@ -3167,8 +3169,10 @@ void update_damage_and_effects_over_time(void)
       {
         if (IS_SET_AR(affects->bitvector, AFF_BLEED))
         {
-          dam =
-              damage(ch, ch, affects->modifier, TYPE_SUFFERING, DAM_BLEEDING, TYPE_SPECAB_BLEEDING);
+          int bleed_damage = affects->spell == AFFECT_MONSTER_BLEED
+                                 ? dice(MAX(1, MIN(20, affects->modifier)), MAX(1, MIN(100, affects->specific)))
+                                 : affects->modifier;
+          dam = damage(ch, ch, bleed_damage, TYPE_SUFFERING, DAM_BLEEDING, TYPE_SPECAB_BLEEDING);
 
           if (dam <= 0)
           { /* they died */

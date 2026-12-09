@@ -82,6 +82,8 @@ extern "C"
 /* functions */
 void grapple_cleanup(struct char_data *ch);
 void clear_grapple(struct char_data *ch, struct char_data *vict);
+bool monster_attach(struct char_data *ch, struct char_data *vict);
+bool grapple_attachment_holds(struct char_data *ch);
 
 /* Functions with subcommands */
 
