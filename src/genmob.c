@@ -440,6 +440,12 @@ int write_mobile_espec(mob_vnum mvnum, struct char_data *mob, FILE *fd)
   if (mob->monster_rake_count) fprintf(fd,"MonsterRake: %d\n",mob->monster_rake_count);
   if (mob->monster_rake_die) fprintf(fd,"MonsterRakeDie: %d\n",mob->monster_rake_die);
   if (mob->monster_rend_die) fprintf(fd,"MonsterRend: %d\n",mob->monster_rend_die);
+  if (mob->monster_light_sensitivity) fprintf(fd,"MonsterLightSensitivity: 1\n");
+  if (mob->monster_natural_invisibility) fprintf(fd,"MonsterNaturalInvisibility: 1\n");
+  if (mob->monster_negative_affinity) fprintf(fd,"MonsterNegativeAffinity: 1\n");
+  if (mob->monster_psychic_resilience) fprintf(fd,"MonsterPsychicResilience: 1\n");
+  if (mob->monster_poisonous_blood.type) fprintf(fd,"MonsterBloodPoisonType: %d\nMonsterBloodPoisonChance: %d\nMonsterBloodPoisonSave: %d\nMonsterBloodPoisonDC: %d\n",mob->monster_poisonous_blood.type,mob->monster_poisonous_blood.chance,mob->monster_poisonous_blood.save,mob->monster_poisonous_blood.dc);
+  if (mob->monster_regeneration) fprintf(fd,"MonsterRegeneration: %d\nMonsterRegenBypass: %d\n",mob->monster_regeneration,mob->monster_regen_bypass);
   if (mob->monster_ferocity) fprintf(fd,"MonsterFerocity: 1\n");
   if (mob->monster_fortification) fprintf(fd,"MonsterFortification: %d\n",mob->monster_fortification);
   if (mob->monster_immunities) fprintf(fd,"MonsterImmunities: %d\n",mob->monster_immunities);

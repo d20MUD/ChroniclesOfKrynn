@@ -260,3 +260,22 @@ The monster ability editor's second category configures the following defenses:
 * **Light Blindness**: On exposure to sunlight or a daylight room effect, the
   monster is blinded for one round. Continued exposure imposes -1 on attacks,
   weapon damage, saves and skill checks. Darkness resets the exposure trigger.
+* **Light Sensitivity**: While exposed to daylight or a daylight room effect,
+  the creature takes the existing dazzled attack penalty.
+* **Natural Invisibility**: The monster remains invisible while attacking;
+  see invisibility, true sight and blindsight use the normal visibility rules.
+* **Negative Energy Affinity**: Negative damage heals the monster. Cure wounds,
+  heal and positive channel energy harm it; negative channel energy heals it.
+* **Poisonous Blood**: Choose an existing poison, chance, save and DC. A
+  confirmed critical hit with a piercing or slashing melee weapon within five
+  feet sprays the attacker; reach weapons are excluded. Poison resistance,
+  immunity, saves and cures use the existing poison system.
+* **Psychic Resilience**: The monster receives +4 on saves against psionic
+  powers, the game's existing representation of psychic magic.
+* **Regeneration**: Configure HP per round and a bitmask of bypass energies:
+  fire 1, acid 2, cold 4, electricity 8 and sonic 16 (add values to combine).
+  While active, lethal HP damage leaves the monster unconscious until it
+  heals. A successful bypass-energy attack suppresses regeneration for the
+  following combat round, allowing death normally during suppression. Death
+  effects and other ways to die outside the hit-point damage pipeline retain
+  their existing behavior.

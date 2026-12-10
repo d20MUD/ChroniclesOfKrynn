@@ -1148,20 +1148,23 @@ void monster_bleed_hit(struct char_data *ch, struct char_data *victim)
   send_to_char(victim, "Your wounds begin to bleed!\r\n");
 }
 
-void monster_poison_hit(struct char_data *ch, struct char_data *victim)
+static void monster_apply_poison(struct char_data *ch, struct char_data *victim,
+                                 int type, int chance, int save, int dc)
 {
   int poison;
-  if (!ch || !victim || !IS_NPC(ch) || ch->monster_poison.type<1 ||
-      ch->monster_poison.type>POISON_TYPE_END-POISON_TYPE_START+1 ||
-      ch->monster_poison.chance<1 || ch->monster_poison.chance>100 ||
-      ch->monster_poison.save<0 || ch->monster_poison.save>4 ||
-      ch->monster_poison.dc<1 || ch->monster_poison.dc>100 ||
+  if (!ch || !victim || !IS_NPC(ch) || type<1 || type>POISON_TYPE_END-POISON_TYPE_START+1 ||
+      chance<1 || chance>100 || save<0 || save>4 || dc<1 || dc>100 ||
       !can_poison(victim) || HAS_FEAT(victim,FEAT_POISON_IMMUNITY) ||
-      HAS_FEAT(victim,FEAT_SOUL_OF_THE_FEY) ||
-      rand_number(1,100)>ch->monster_poison.chance) return;
-  poison=POISON_TYPE_START+ch->monster_poison.type-1;
-  if (savingthrow_destiny(ch,victim,ch->monster_poison.save,ch->monster_poison.dc,poison)) return;
-  mag_affects(GET_LEVEL(ch),ch,victim,NULL,poison,ch->monster_poison.save,CAST_MONSTER_POISON,0);
+      HAS_FEAT(victim,FEAT_SOUL_OF_THE_FEY) || rand_number(1,100)>chance) return;
+  poison=POISON_TYPE_START+type-1;
+  if (savingthrow_destiny(ch,victim,save,dc,poison)) return;
+  mag_affects(GET_LEVEL(ch),ch,victim,NULL,poison,save,CAST_MONSTER_POISON,0);
+}
+void monster_poison_hit(struct char_data *ch, struct char_data *victim)
+{
+  if (!ch) return;
+  monster_apply_poison(ch,victim,ch->monster_poison.type,ch->monster_poison.chance,
+                       ch->monster_poison.save,ch->monster_poison.dc);
 }
 
 /* Triggering the effect consumes its recharge even when the save succeeds. */
@@ -1331,8 +1334,24 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
                        !ch->monster_displace[0].chance && !ch->monster_displace[1].chance && !ch->monster_special[4].chance && !ch->monster_attach_chance && !ch->monster_poison.type && !ch->monster_paralysis.chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
-      (!IS_NPC(victim) || (!victim->monster_burn.die && !victim->monster_heat_die && !victim->monster_poison.type))) return 0;
+      (!IS_NPC(victim) || (!victim->monster_burn.die && !victim->monster_heat_die && !victim->monster_poison.type && !victim->monster_poisonous_blood.type))) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
+  if (critical && !unarmed && IS_NPC(victim) && victim->monster_poisonous_blood.type &&
+      attack_type!=ATTACK_TYPE_RANGED && combat_distance(ch,victim)>=0 && combat_distance(ch,victim)<=5)
+  {
+    struct obj_data *w = attack_type==ATTACK_TYPE_OFFHAND || attack_type==ATTACK_TYPE_OFFHAND_SNEAK ?
+      GET_EQ(ch,WEAR_WIELD_OFFHAND) : (GET_EQ(ch,WEAR_WIELD_2H) ? GET_EQ(ch,WEAR_WIELD_2H) : GET_EQ(ch,WEAR_WIELD_1));
+    if (w && GET_OBJ_TYPE(w)==ITEM_WEAPON && GET_WEAPON_TYPE(w)>=0 && GET_WEAPON_TYPE(w)<NUM_WEAPON_TYPES &&
+        IS_SET(weapon_list[GET_WEAPON_TYPE(w)].damageTypes,DAMAGE_TYPE_SLASHING|DAMAGE_TYPE_PIERCING) &&
+        !IS_SET(weapon_list[GET_WEAPON_TYPE(w)].weaponFlags,WEAPON_FLAG_REACH)) {
+      act("$N's poisonous blood sprays over you!",FALSE,ch,NULL,victim,TO_CHAR);
+      monster_apply_poison(victim,ch,victim->monster_poisonous_blood.type,victim->monster_poisonous_blood.chance,
+                           victim->monster_poisonous_blood.save,victim->monster_poisonous_blood.dc);
+      if (find_char(attacker_id)!=ch) return -1;
+      if (find_char(victim_id)!=victim) return 1;
+    }
+  }
+
   if (monster_energy_drain_hit(ch,victim,critical)) return 1;
   monster_entrap_hit(ch,victim);
   monster_ability_damage_hit(ch, victim);
@@ -3107,6 +3126,14 @@ int compute_armor_class(struct char_data *attacker, struct char_data *ch, int is
 
 // the whole update_pos system probably needs to be rethought -zusuk
 
+static bool monster_regeneration_position(struct char_data *victim)
+{
+  if (!IS_NPC(victim) || !victim->monster_regeneration ||
+      victim->char_specials.monster_regen_suppressed_until>time(NULL) || GET_HIT(victim)>0) return FALSE;
+  GET_HIT(victim)=MAX(GET_HIT(victim),-MAX(1,GET_CON(victim))+1);
+  change_position(victim,POS_INCAP); return TRUE;
+}
+
 static bool monster_ferocity_position(struct char_data *victim)
 {
   struct affected_type af;
@@ -3127,7 +3154,7 @@ static bool monster_ferocity_position(struct char_data *victim)
 
 void update_pos_dam(struct char_data *victim)
 {
-  if (monster_ferocity_position(victim)) return;
+  if (monster_regeneration_position(victim) || monster_ferocity_position(victim)) return;
   if (HAS_FEAT(victim, FEAT_DEATHLESS_FRENZY) && affected_by_spell(victim, SKILL_RAGE))
   {
     if (GET_HIT(victim) <= -121)
@@ -3232,7 +3259,7 @@ void update_pos_dam(struct char_data *victim)
 void update_pos(struct char_data *victim)
 {
   legendary_loadout_invalidate(victim);
-  if (monster_ferocity_position(victim)) return;
+  if (monster_regeneration_position(victim) || monster_ferocity_position(victim)) return;
   if (HAS_FEAT(victim, FEAT_DEATHLESS_FRENZY) && affected_by_spell(victim, SKILL_RAGE))
   {
     if (GET_HIT(victim) <= -121)
@@ -7141,6 +7168,10 @@ static int damage_handling_epic(struct char_data *ch, struct char_data *victim, 
   /* checking for actual damage, acceptable attacktypes and other dummy checks */
   if (dam > 0 && ok_damage_handling(attacktype) && victim != ch)
   {
+    if (dam_type==DAM_NEGATIVE && IS_NPC(victim) && victim->monster_negative_affinity) {
+      GET_HIT(victim)=MIN(GET_MAX_HIT(victim),GET_HIT(victim)+dam);
+      update_pos(victim); return 0;
+    }
     if ((dam_type==DAM_FIRE && MON_HAS_IMM(victim,MON_IMM_FIRE)) ||
         (dam_type==DAM_COLD && MON_HAS_IMM(victim,MON_IMM_COLD)) ||
         (dam_type==DAM_ACID && MON_HAS_IMM(victim,MON_IMM_ACID)) ||
@@ -8678,6 +8709,13 @@ static int resolve_damage_measured(struct char_data *ch, struct char_data *victi
     send_to_char(victim, "Your mystery defies death, leaving you at one hit point!\r\n");
   }
   if(dealt) *dealt=MIN(MAX(0,dam),MAX(0,GET_HIT(victim)));
+  if (dam>0 && IS_NPC(victim) && victim->monster_regeneration &&
+      ((dam_type==DAM_FIRE && (victim->monster_regen_bypass&1)) ||
+       (dam_type==DAM_ACID && (victim->monster_regen_bypass&2)) ||
+       (dam_type==DAM_COLD && (victim->monster_regen_bypass&4)) ||
+       (dam_type==DAM_ELECTRIC && (victim->monster_regen_bypass&8)) ||
+       (dam_type==DAM_SOUND && (victim->monster_regen_bypass&16))))
+    victim->char_specials.monster_regen_suppressed_until=time(NULL)+12;
   GET_HIT(victim) -= dam;
   if (dam > 0 && ch && ch != victim && IS_NPC(victim) && victim->monster_blood_rage &&
       !affected_by_spell(victim, AFFECT_MONSTER_BLOOD_RAGE))
@@ -13457,7 +13495,7 @@ int compute_attack_bonus_full(struct char_data *ch,     /* Attacker */
     if (display)
       send_to_char(ch, "-4: %-50s\r\n", "Cowering");
   }
-  if (AFF_FLAGGED(ch, AFF_DAZZLED))
+  if (AFF_FLAGGED(ch, AFF_DAZZLED) || (IS_NPC(ch) && ch->monster_light_sensitivity && IN_ROOM(ch)!=NOWHERE && IS_DAYLIT(IN_ROOM(ch))))
   {
     bonuses[BONUS_TYPE_CIRCUMSTANCE] -= 1;
     if (display)

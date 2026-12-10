@@ -2991,6 +2991,16 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
     { mob_proto[i].monster_displace[which].chance=chance; mob_proto[i].monster_displace[which].feet=feet; }
     else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
   }
+  CASE("MonsterLightSensitivity") { RANGE(0,1); mob_proto[i].monster_light_sensitivity=num_arg; }
+  CASE("MonsterNaturalInvisibility") { RANGE(0,1); mob_proto[i].monster_natural_invisibility=num_arg; }
+  CASE("MonsterNegativeAffinity") { RANGE(0,1); mob_proto[i].monster_negative_affinity=num_arg; }
+  CASE("MonsterPsychicResilience") { RANGE(0,1); mob_proto[i].monster_psychic_resilience=num_arg; }
+  CASE("MonsterBloodPoisonType") { RANGE(0,POISON_TYPE_END-POISON_TYPE_START+1); mob_proto[i].monster_poisonous_blood.type=num_arg; }
+  CASE("MonsterBloodPoisonChance") { RANGE(0,100); mob_proto[i].monster_poisonous_blood.chance=num_arg; }
+  CASE("MonsterBloodPoisonSave") { RANGE(0,4); mob_proto[i].monster_poisonous_blood.save=num_arg; }
+  CASE("MonsterBloodPoisonDC") { RANGE(0,100); mob_proto[i].monster_poisonous_blood.dc=num_arg; }
+  CASE("MonsterRegeneration") { RANGE(0,100); mob_proto[i].monster_regeneration=num_arg; }
+  CASE("MonsterRegenBypass") { RANGE(0,31); mob_proto[i].monster_regen_bypass=num_arg; }
   CASE("MonsterFerocity") { RANGE(0,1); mob_proto[i].monster_ferocity=num_arg; }
   CASE("MonsterFortification") { RANGE(0,100); mob_proto[i].monster_fortification=num_arg; }
   CASE("MonsterImmunities") { RANGE(0,511); mob_proto[i].monster_immunities=num_arg; }

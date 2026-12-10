@@ -2165,7 +2165,7 @@ char *object_short_description(const struct obj_data *obj);
  *  returns TRUE if sub can see obj
  */
 #define INVIS_OK(sub, obj)                                                                         \
-  ((!AFF_FLAGGED((obj), AFF_INVISIBLE) ||                                                          \
+  ((!(AFF_FLAGGED((obj), AFF_INVISIBLE) || (IS_NPC(obj) && (obj)->monster_natural_invisibility)) ||                                                          \
     (AFF_FLAGGED(sub, AFF_DETECT_INVIS) || has_true_sight(sub) || has_blindsight(sub))) &&         \
    (can_see_hidden(sub, obj)))
 

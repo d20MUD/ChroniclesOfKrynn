@@ -999,6 +999,49 @@ int __wrap_main(int argc, char **argv)
     assert(!beast->monster_ferocity && !beast->monster_fortification && !beast->monster_immunities && !beast->monster_incorporeal && !beast->monster_light_blindness);
     free(d->olc); d->olc=NULL;
   }
+  {
+    struct char_data *beast=fixture(800041,true), *attacker=fixture(800042,false);
+    struct descriptor_data *d=attacker->desc; char open[]="t", category[]="2",quit[]="q";
+    char choices[][4]={"11","12","13","14","15","16"};
+    char enabled[]="enabled 1", type[]="type 1", chance[]="chance 100", save[]="save 0", dc[]="dc 30", amount[]="amount 5", bypass[]="bypass 3";
+    char *contents=NULL; size_t length=0; FILE *out; int j;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,category);
+    for (j=0;j<6;j++) {
+      medit_parse(d,choices[j]);
+      if (j==3) { medit_parse(d,type); medit_parse(d,chance); medit_parse(d,save); medit_parse(d,dc); }
+      else if (j==5) { medit_parse(d,amount); medit_parse(d,bypass); }
+      else medit_parse(d,enabled);
+      medit_parse(d,quit);
+    }
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterLightSensitivity: 1\n") && strstr(contents,"MonsterNaturalInvisibility: 1\n") &&
+           strstr(contents,"MonsterNegativeAffinity: 1\n") && strstr(contents,"MonsterPsychicResilience: 1\n") &&
+           strstr(contents,"MonsterBloodPoisonType: 1\nMonsterBloodPoisonChance: 100\n") &&
+           strstr(contents,"MonsterRegeneration: 5\nMonsterRegenBypass: 3\n")); free(contents);
+    assert(!INVIS_OK(attacker,beast)); SET_BIT_AR(AFF_FLAGS(attacker),AFF_DETECT_INVIS); assert(INVIS_OK(attacker,beast));
+    REMOVE_BIT_AR(AFF_FLAGS(attacker),AFF_DETECT_INVIS);
+    GET_HIT(beast)=-100; update_pos(beast); assert(GET_POS(beast)==POS_INCAP && GET_HIT(beast)>-GET_CON(beast));
+    j=GET_HIT(beast); affect_update(); assert(GET_HIT(beast)==j+5);
+    beast->char_specials.monster_regen_suppressed_until=fixture_time+12;
+    j=GET_HIT(beast); affect_update(); assert(GET_HIT(beast)==j);
+    GET_HIT(beast)=100; GET_POS(beast)=POS_STANDING; beast->char_specials.monster_regen_suppressed_until=0;
+    assert(damage_handling(attacker,beast,20,TYPE_HIT,DAM_NEGATIVE,ATTACK_TYPE_UNARMED)==0);
+    assert(GET_HIT(beast)==120);
+    beast->monster_natural_invisibility=0;
+    for (j=0;j<30 && GET_HIT(beast)==120;j++)
+      mag_damage(10,attacker,beast,NULL,MOB_ABILITY_CORRUPTION,0,SAVING_FORT,CAST_INNATE);
+    assert(GET_HIT(beast)>120);
+    j=GET_HIT(beast);
+    mag_points(10,attacker,beast,NULL,SPELL_CURE_LIGHT,SAVING_WILL,CAST_INNATE);
+    assert(GET_HIT(beast)<j);
+    damage(attacker,beast,50,TYPE_UNDEFINED,DAM_FIRE,FALSE);
+    assert(beast->char_specials.monster_regen_suppressed_until==fixture_time+12);
+    for (j=0;j<6;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
+    assert(!beast->monster_light_sensitivity && !beast->monster_natural_invisibility && !beast->monster_negative_affinity &&
+           !beast->monster_poisonous_blood.type && !beast->monster_psychic_resilience && !beast->monster_regeneration);
+    free(d->olc); d->olc=NULL;
+  }
   puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;
 }

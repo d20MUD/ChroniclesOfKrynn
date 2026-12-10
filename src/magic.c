@@ -676,6 +676,7 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
     diceroll = MAX(diceroll, d20(vict));
 
   savethrow = compute_mag_saves(vict, type, modifier) + diceroll + heavens_insight_added;
+  if (IS_NPC(vict) && vict->monster_psychic_resilience && is_spellnum_psionic(spellnum)) savethrow+=4;
   {
     int effect = spellnum ? spellnum : (ch && ch->epic_spell_depth ? ch->epic_spell_context : 0);
     heavens_resistance_added = oracle_heavens_ward_increment(vict, type, effect, school);
@@ -2067,6 +2068,10 @@ void affect_update(void)
   {                      /* go through everything */
     next_char = i->next; /* Cache next pointer in case character is extracted */
     religion_blessing_tick(i);
+    if (IS_NPC(i) && i->monster_regeneration>0 && GET_POS(i)>POS_DEAD &&
+        i->char_specials.monster_regen_suppressed_until<=time(NULL) && GET_HIT(i)<GET_MAX_HIT(i)) {
+      GET_HIT(i)=MIN(GET_MAX_HIT(i),GET_HIT(i)+i->monster_regeneration); update_pos(i);
+    }
     if (IS_NPC(i) && i->monster_light_blindness && IN_ROOM(i)!=NOWHERE)
     {
       bool bright=IS_DAYLIT(IN_ROOM(i));
@@ -5108,7 +5113,7 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
 
   if (!element) // want to make sure all spells have some sort of damage category
     log("SYSERR: %d is lacking DAM_", spellnum);
-  if (element == DAM_NEGATIVE && IS_UNDEAD(victim))
+  if (element == DAM_NEGATIVE && (IS_UNDEAD(victim) || (IS_NPC(victim) && victim->monster_negative_affinity)))
   {
     // Undead are healed by negative energy
     const int heal_amount = MIN(MAX(0, GET_MAX_HIT(victim) - GET_HIT(victim)), MAX(0, dam));
@@ -12381,13 +12386,13 @@ static void perform_mag_groups(int level, struct char_data *ch, struct char_data
     mag_affects(level, ch, tch, obj, SPELL_DAZE_MONSTER, savetype, casttype, 0);
     break;
   case ABILITY_CHANNEL_POSITIVE_ENERGY:
-    if (!IS_UNDEAD(tch) && (ch->char_specials.oracle_life_channel || !is_player_grouped(ch, tch)))
+    if (!(IS_UNDEAD(tch) || (IS_NPC(tch) && tch->monster_negative_affinity)) && (ch->char_specials.oracle_life_channel || !is_player_grouped(ch, tch)))
       mag_points(ch->char_specials.oracle_life_channel ? CLASS_LEVEL(ch, CLASS_ORACLE)
                                                        : compute_channel_energy_level(ch),
                  ch, tch, obj, ABILITY_CHANNEL_POSITIVE_ENERGY, savetype, casttype);
     break;
   case ABILITY_CHANNEL_NEGATIVE_ENERGY:
-    if (IS_UNDEAD(tch))
+    if (IS_UNDEAD(tch) || (IS_NPC(tch) && tch->monster_negative_affinity))
       mag_points(compute_channel_energy_level(ch), ch, tch, obj, ABILITY_CHANNEL_NEGATIVE_ENERGY,
                  savetype, casttype);
     break;
@@ -13391,9 +13396,9 @@ void mag_areas(int level, struct char_data *ch, struct obj_data *obj, int spelln
       if (batch_damage_spell(spellnum))
         GET_DC_BONUS(ch) = batch_dc;
       if (spellnum == ABILITY_CHANNEL_POSITIVE_ENERGY &&
-          (!IS_UNDEAD(tch) || is_player_grouped(ch, tch)))
+          (!(IS_UNDEAD(tch) || (IS_NPC(tch) && tch->monster_negative_affinity)) || is_player_grouped(ch, tch)))
         continue;
-      else if (spellnum == ABILITY_CHANNEL_NEGATIVE_ENERGY && IS_UNDEAD(tch))
+      else if (spellnum == ABILITY_CHANNEL_NEGATIVE_ENERGY && (IS_UNDEAD(tch) || (IS_NPC(tch) && tch->monster_negative_affinity)))
         continue;
       if (is_eff_and_dam)
       {
@@ -15590,6 +15595,15 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
         MIN(GET_MAX_PSP(victim), GET_PSP(victim) + 2 + ((GET_AUGMENT_PSP(ch) / 3) * 2));
     to_char = "You \twbestow psionic power\tn to $N.";
     to_vict = "$n \twbestows psionic power\tn to you.";
+    return;
+  }
+
+  if (IS_NPC(victim) && victim->monster_negative_affinity && healing>0 &&
+      (spellnum==SPELL_CURE_LIGHT || spellnum==SPELL_CURE_MODERATE ||
+       spellnum==SPELL_CURE_SERIOUS || spellnum==SPELL_CURE_CRITIC || spellnum==SPELL_HEAL))
+  {
+    if (savingthrow(ch,victim,SAVING_WILL,0,casttype,level,NECROMANCY)) healing/=2;
+    damage(ch,victim,healing,spellnum,DAM_HOLY,FALSE);
     return;
   }
 
