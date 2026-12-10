@@ -2993,9 +2993,16 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   }
   if (value && !matched && !str_cmp(keyword,"MonsterSenses")) {
     int index,amount,used=0; matched=TRUE;
-    if (sscanf(value,"%d %d %n",&index,&amount,&used)==2 && !value[used] && index>=0 && index<14 && amount>=0 && amount<=500)
-      mob_proto[i].monster_senses[index]=amount;
+    if (sscanf(value,"%d %d %n",&index,&amount,&used)==2 && !value[used] && index>=0 && index<20 && amount>=0 && amount<=500)
+      { if (index<19 && index!=12 && index!=18) mob_proto[i].monster_senses[index]=amount; } /* Ignore retired abilities. */
     else log("SYSERR: Invalid MonsterSenses on mob #%d",nr);
+  }
+  if (value && !matched && !str_cmp(keyword,"MonsterMagic")) {
+    int kind,slot,spell,cost,used=0; matched=TRUE;
+    if (sscanf(value,"%d %d %d %d %n",&kind,&slot,&spell,&cost,&used)==4 && !value[used] &&
+        kind>=0 && kind<2 && slot>=0 && slot<4 && spell>0 && spell<=TOP_SPELL_DEFINE && cost>=1 && cost<=100)
+    { if (kind==0) { mob_proto[i].monster_magic[slot].spell=spell; mob_proto[i].monster_magic[slot].cost=cost; } /* Ignore retired spell-like entries. */ }
+    else log("SYSERR: Invalid MonsterMagic on mob #%d",nr);
   }
   CASE("MonsterRockCatching") { RANGE(0,1); mob_proto[i].monster_rock_catching=num_arg; }
   CASE("MonsterSpellResistance") { RANGE(0,100); mob_proto[i].monster_spell_resistance=num_arg; }

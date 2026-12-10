@@ -435,8 +435,45 @@ static bool mob_spell_action_started(struct char_data *ch)
   return ch && (IS_CASTING(ch) || !is_action_available(ch, atSTANDARD, FALSE));
 }
 
+/* Psychic points belong to the individual mob, not spell slots. */
+bool mob_try_monster_magic(struct char_data *ch)
+{
+  int start, n, slot, spell, cost;
+  long id;
+  if (!ch || !IS_NPC(ch) || !FIGHTING(ch) || IS_CASTING(ch) ||
+      !is_action_available(ch,atSTANDARD,FALSE)) return FALSE;
+  if (!ch->char_specials.monster_magic_reset || time(NULL)>=ch->char_specials.monster_magic_reset) {
+    ch->char_specials.monster_magic_reset=time(NULL)+SECS_PER_REAL_DAY;
+    ch->char_specials.monster_psychic_spent=0;
+  }
+  start=rand_number(0,3);
+  for (n=0;n<4;n++) {
+    slot=(start+n)%4;
+    spell=ch->monster_magic[slot].spell; cost=ch->monster_magic[slot].cost;
+    if (!spell || spell>TOP_SPELL_DEFINE || cost<1 ||
+        !(spell_info[spell].targets & (TAR_CHAR_ROOM|TAR_FIGHT_VICT|TAR_FIGHT_SELF|TAR_SELF_ONLY)) ||
+        (spell_info[spell].violent && (spell_info[spell].targets & TAR_SELF_ONLY)) ||
+        (!spell_info[spell].violent && affected_by_spell(ch,spell)) ||
+        is_spellnum_psionic(spell) || !ch->monster_senses[16] ||
+        ch->char_specials.monster_psychic_spent+cost>ch->monster_senses[16]) continue;
+    id=GET_ID(ch); ch->char_specials.monster_psychic_casting=TRUE;
+    ch->char_specials.monster_psychic_spent+=cost;
+    cast_innate_spell(ch,spell_info[spell].violent ? FIGHTING(ch) : ch,NULL,spell,0);
+    if (find_char(id)!=ch) return TRUE;
+    if (!IS_CASTING(ch)) ch->char_specials.monster_psychic_casting=FALSE;
+    if (IS_CASTING(ch) || !is_action_available(ch,atSTANDARD,FALSE)) return TRUE;
+    ch->char_specials.monster_psychic_spent-=cost;
+    ch->char_specials.monster_psychic_casting=FALSE;
+  }
+  return FALSE;
+}
+
 bool mob_try_combat_spell_turn(struct char_data *ch)
 {
+  if (ch && IS_NPC(ch) && FIGHTING(ch) && !IS_CASTING(ch)) {
+    ch->char_specials.monster_psychic_casting=FALSE;
+    if (mob_try_monster_magic(ch)) return TRUE;
+  }
   if (!ch || !IS_NPC(ch) || !FIGHTING(ch) || IS_CASTING(ch) || !MOB_COMBAT_SPELL_TURN(ch))
     return false;
 

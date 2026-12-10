@@ -6919,7 +6919,8 @@ int compute_concealment(struct char_data *ch, struct char_data *attacker)
             ORACLE_HAS_BONES_REVELATION(ch, ORACLE_BONES_SPIRIT_WALK)))
     concealment += 20;
 
-  if (!bloodline_sees_weather(attacker))
+  if (!bloodline_sees_weather(attacker) && !(attacker && IS_NPC(attacker) && attacker->monster_senses[15] &&
+      IN_ROOM(attacker)==IN_ROOM(ch) && combat_distance(attacker,ch)<=attacker->monster_senses[15]))
   {
     if (ROOM_AFFECTED(IN_ROOM(ch), RAFF_OBSCURING_MIST))
       concealment += 20;

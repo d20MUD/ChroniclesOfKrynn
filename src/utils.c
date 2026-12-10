@@ -8784,6 +8784,8 @@ bool can_blindsense_creature(struct char_data *ch, struct char_data *target)
   if (!ch || !target || ch == target)
     return false;
   if (can_lifesense_creature(ch,target)) return true;
+  if (IS_NPC(ch) && ch->monster_senses[17] && IN_ROOM(ch)!=NOWHERE &&
+      IN_ROOM(ch)==IN_ROOM(target) && combat_distance(ch,target)<=ch->monster_senses[17]) return true;
   if (IS_NPC(ch) && ch->monster_senses[10] && IN_ROOM(ch)!=NOWHERE &&
       IN_ROOM(ch)==IN_ROOM(target) && SECT(IN_ROOM(ch))==SECT_UNDERWATER &&
       combat_distance(ch,target)<=ch->monster_senses[10]) return true;

@@ -170,6 +170,18 @@ bool concentration_check(struct char_data *ch, int spellnum)
       }
     }
   }
+  if (ch && IN_ROOM(ch)!=NOWHERE && IS_LIVING(ch) &&
+      !(IS_NPC(ch) && ch->monster_senses[14]) &&
+      (is_spellnum_psionic(spellnum) || (IS_NPC(ch) && ch->char_specials.monster_psychic_casting))) {
+    struct char_data *aura;
+    for (aura=world[IN_ROOM(ch)].people; aura; aura=aura->next_in_room) {
+      if (!IS_NPC(aura) || !aura->monster_senses[14] || !AWAKE(aura) || combat_distance(ch,aura)>30) continue;
+      if (!skill_check(ch,ABILITY_CONCENTRATION,aura->monster_senses[14])) {
+        send_to_char(ch,"Mental static shatters your concentration!\r\n");
+        resetCastingData(ch); return FALSE;
+      }
+    }
+  }
   if (affected_by_spell(ch, PSIONIC_CRYSTALLINE_BONDS) &&
       !skill_check(ch, ABILITY_CONCENTRATION, final_batch_bonds_dc(ch))) {
     send_to_char(ch, "The tightening crystal disrupts your mental focus!\r\n");
@@ -433,6 +445,10 @@ static bool is_alchemist_extract(struct char_data *ch, int spellnum)
 static void say_spell(struct char_data *ch, int spellnum, struct char_data *tch,
                       struct obj_data *tobj, bool start)
 {
+  if (IS_NPC(ch) && ch->char_specials.monster_psychic_casting) {
+    if (start) act("$n begins invoking psychic magic.",FALSE,ch,0,0,TO_ROOM);
+    return;
+  }
   if (is_alchemist_extract(ch, spellnum))
   {
     act(start ? "$n begins preparing an extract." : "$n imbibes an alchemical extract.",
@@ -1937,6 +1953,7 @@ void mag_objectmagic(struct char_data *ch, struct obj_data *obj, char *argument)
 
 void resetCastingData(struct char_data *ch)
 {
+  ch->char_specials.monster_psychic_casting=FALSE;
   ch->epic_manifest_damaged = FALSE;
   legendary_cast_clear(ch);
   IS_CASTING(ch) = FALSE;
@@ -2910,14 +2927,14 @@ static int cast_spell_with_type_and_slot(struct char_data *ch, struct char_data 
   if (tch && IN_ROOM(tch) > top_of_world)
     return 0;
 
-  if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_SOUNDPROOF) && !is_spellnum_psionic(spellnum) &&
+  if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_SOUNDPROOF) && !(IS_NPC(ch) && ch->char_specials.monster_psychic_casting) && !is_spellnum_psionic(spellnum) &&
       !(casttype == CAST_SPELL && is_alchemist_extract(ch, spellnum)))
   {
     send_to_char(ch, "A mysterious force prevents you form even speaking a single word!\r\n");
     return 0;
   }
 
-  if (AFF_FLAGGED(ch, AFF_SILENCED) && !is_spellnum_psionic(spellnum) &&
+  if (AFF_FLAGGED(ch, AFF_SILENCED) && !(IS_NPC(ch) && ch->char_specials.monster_psychic_casting) && !is_spellnum_psionic(spellnum) &&
       !(casttype == CAST_SPELL && is_alchemist_extract(ch, spellnum)))
   {
     if (HAS_FEAT(ch, FEAT_AUTOMATIC_SILENT_SPELL) &&
@@ -4556,7 +4573,7 @@ return;
   if (affected_by_spell(ch, PSIONIC_CRYSTALLINE_BONDS) && !is_spellnum_psionic(spellnum)) {
     send_to_char(ch, "The crystalline bonds prevent the gestures of ordinary casting. Try struggle.\r\n"); return;
   }
-  if (AFF_FLAGGED(ch, AFF_SILENCED) && !is_spellnum_psionic(spellnum) &&
+  if (AFF_FLAGGED(ch, AFF_SILENCED) && !(IS_NPC(ch) && ch->char_specials.monster_psychic_casting) && !is_spellnum_psionic(spellnum) &&
       !is_alchemist_extract(ch, spellnum))
   {
     if (HAS_FEAT(ch, FEAT_AUTOMATIC_SILENT_SPELL) &&

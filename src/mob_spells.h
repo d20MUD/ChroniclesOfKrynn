@@ -51,6 +51,7 @@ int cast_known_spell(struct char_data *ch, struct char_data *tch, struct obj_dat
                      int spellnum);
 
 /* Try to spend the mob's combat turn on spellcasting. */
+bool mob_try_monster_magic(struct char_data *ch);
 bool mob_try_combat_spell_turn(struct char_data *ch);
 
 /* Check whether generic mob auto-buff logic may select a spell. */

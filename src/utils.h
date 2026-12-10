@@ -2146,7 +2146,7 @@ char *object_short_description(const struct obj_data *obj);
 // moved this here for connection between vision macros -zusuk
 #define CAN_SEE_VISUALLY_IN_DARK(ch)                                                               \
   (char_has_ultra(ch) || (!IS_NPC(ch) && PRF_FLAGGED(ch, PRF_HOLYLIGHT)) ||                        \
-   ((char_has_infra(ch) || (IS_NPC(ch) && (ch)->monster_senses[12])) && OUTSIDE(ch)))
+   (char_has_infra(ch) && OUTSIDE(ch)))
 #define CAN_SEE_IN_DARK(ch) (CAN_SEE_VISUALLY_IN_DARK(ch) || has_blindsight(ch))
 #define CAN_INFRA_IN_DARK(ch)                                                                      \
   (char_has_infra(ch) || (!IS_NPC(ch) && PRF_FLAGGED(ch, PRF_HOLYLIGHT)))

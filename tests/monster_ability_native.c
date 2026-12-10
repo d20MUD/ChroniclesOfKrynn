@@ -6,6 +6,7 @@
 #include "grapple.h"
 #include "movement.h"
 #include "mob_act.h"
+#include "mob_spells.h"
 #include "actions.h"
 #include "monster_area.h"
 #include <sys/stat.h>
@@ -1138,17 +1139,17 @@ int __wrap_main(int argc, char **argv)
   {
     struct char_data *beast=fixture(8000221,true), *victim=fixture(8000222,false);
     struct descriptor_data *d=victim->desc; char open[]="t",category[]="3",quit[]="q";
-    char choices[][4]={"8","9","10","11","12","13"};
-    char dc[]="dc 100",range[]="range 60",enabled[]="enabled 1",animal[]="animal 1";
+    char choices[][4]={"8","9","10","11","12"};
+    char dc[]="dc 100",range[]="range 60",animal[]="animal 1";
     char *contents=NULL; size_t length=0; FILE *out; int j;
     d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
     medit_parse(d,open); medit_parse(d,category);
-    for (j=0;j<6;j++) { medit_parse(d,choices[j]);
-      medit_parse(d,j==0 ? dc : j<4 ? range : j==4 ? enabled : animal); medit_parse(d,quit); }
+    for (j=0;j<5;j++) { medit_parse(d,choices[j]);
+      medit_parse(d,j==0 ? dc : j<4 ? range : animal); medit_parse(d,quit); }
     out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
     assert(strstr(contents,"MonsterSenses: 8 100\n") && strstr(contents,"MonsterSenses: 9 60\n") &&
       strstr(contents,"MonsterSenses: 10 60\n") && strstr(contents,"MonsterSenses: 11 60\n") &&
-      strstr(contents,"MonsterSenses: 12 1\n") && strstr(contents,"MonsterSenses: 13 1\n")); free(contents);
+      !strstr(contents,"MonsterSenses: 12 ") && strstr(contents,"MonsterSenses: 13 1\n")); free(contents);
     {
       struct char_data *wolf=fixture(8000223,true);
       free(wolf->player.name); wolf->player.name=strdup("wolf");
@@ -1176,9 +1177,49 @@ int __wrap_main(int argc, char **argv)
     SET_BIT_AR(AFF_FLAGS(victim),AFF_HIDE); world[0].sector_type=SECT_FOREST;
     assert(can_see_hidden(beast,victim)); REMOVE_BIT_AR(AFF_FLAGS(victim),AFF_HIDE);
     world[0].sector_type=SECT_INSIDE;
-    for (j=0;j<6;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
+    for (j=0;j<5;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
     assert(!beast->monster_senses[8] && !beast->monster_senses[9] && !beast->monster_senses[10] &&
       !beast->monster_senses[11] && !beast->monster_senses[12] && !beast->monster_senses[13]);
+    free(d->olc); d->olc=NULL;
+  }
+  {
+    struct char_data *beast=fixture(8000231,true), *victim=fixture(8000232,false);
+    struct descriptor_data *d=victim->desc; char open[]="t",category[]="3",quit[]="q";
+    char choices[][4]={"13","14","15","16"};
+    char dc[]="dc 100",range[]="range 60",pool[]="pool 5",slot[64];
+    char *contents=NULL; size_t length=0; FILE *out; int j;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,category);
+    for (j=0;j<4;j++) { medit_parse(d,choices[j]);
+      if (j==2) { medit_parse(d,pool);
+        snprintf(slot,sizeof(slot),"slot 1 %d 2",SPELL_MAGIC_MISSILE); medit_parse(d,slot); }
+      else medit_parse(d,j==0 ? dc : range);
+      medit_parse(d,quit);
+    }
+    assert(beast->monster_senses[14]==100 && beast->monster_senses[15]==60 && beast->monster_senses[16]==5 &&
+           beast->monster_senses[17]==60 && !beast->monster_senses[18]);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterSenses: 14 100\n") && !strstr(contents,"MonsterSenses: 19 "));
+    snprintf(slot,sizeof(slot),"MonsterMagic: 0 0 %d 2\n",SPELL_MAGIC_MISSILE); assert(strstr(contents,slot));
+    assert(!strstr(contents,"MonsterMagic: 1 ")); free(contents);
+    assert(can_blindsense_creature(beast,victim));
+    SET_BIT(ROOM_AFFECTIONS(0),RAFF_OBSCURING_MIST);
+    assert(compute_concealment(victim,beast)==0);
+    beast->monster_senses[15]=0; assert(compute_concealment(victim,beast)>=20);
+    REMOVE_BIT(ROOM_AFFECTIONS(0),RAFF_OBSCURING_MIST); beast->monster_senses[15]=60;
+    beast->monster_senses[14]=0;
+    beast->monster_senses[14]=100; assert(!concentration_check(victim,PSIONIC_MIND_THRUST));
+    beast->monster_senses[14]=0; FIGHTING(beast)=victim;
+    beast->player.short_descr=strdup("a test monster");
+    assert(mob_try_monster_magic(beast));
+    assert(beast->char_specials.monster_psychic_spent==2);
+    resetCastingData(beast); event_cancel_specific(beast,eSTANDARDACTION);
+    beast->char_specials.monster_psychic_spent=5;
+    assert(!mob_try_monster_magic(beast));
+    FIGHTING(beast)=NULL; beast->monster_senses[14]=100;
+    for (j=0;j<4;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
+    assert(!beast->monster_senses[14] && !beast->monster_senses[15] && !beast->monster_senses[16] &&
+      !beast->monster_senses[17] && !beast->monster_senses[18] && !beast->monster_magic[0].spell);
     free(d->olc); d->olc=NULL;
   }
   puts("PASS: monster offenses, persistence, configuration and deletion");
