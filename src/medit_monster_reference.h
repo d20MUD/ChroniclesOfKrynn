@@ -26,7 +26,7 @@ static const struct monster_reference_entry monster_reference_0[] = {
   {"Multiweapon Mastery", "The creature fights with multiple weapons without the usual dual-wield attack penalties.", 1},
   {"Natural Attacks", "Configure bites, claws and gores. When unarmed, the monster uses these instead of ordinary weapon attacks; damage scales with size.", 1},
   {"Paralysis", "Melee hits can paralyze on a failed Fortitude save. Each triggered attempt has a configurable recharge, even when the target saves.", 1},
-  {"Poison", "An attack delivers a poison with specified saves, frequency, and effects.", 1},
+  {"Poison", "Configure a poison, contact or injury delivery, chance, save type and DC. Existing poison effects use their in-game durations; Remove Poison and other poison cures apply.", 1},
   {"Pounce", "The creature can make a full attack at the end of a charge.", 0},
   {"Powerful Blows", "The creature adds extra damage to its natural attacks.", 0},
   {"Powerful Charge", "A charge deals additional damage with a designated attack.", 0},

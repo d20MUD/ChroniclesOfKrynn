@@ -134,6 +134,50 @@ int __wrap_main(int argc, char **argv)
     assert(!mob->monster_natural.bite && !mob->monster_natural.claw && !mob->monster_natural.gore && !mob->monster_paralysis.chance);
     free(d->olc); d->olc=NULL;
   }
+  {
+    struct descriptor_data *d=vict->desc;
+    char open[]="t", offense[]="1", poison[]="24", type[]="type 26", contact[]="delivery 1";
+    char chance[]="chance 100", save[]="save 2", dc[]="dc 100", quit[]="q", clear[]="delete 24";
+    char help[]="help 26", bad_help[]="help 999", bad_args[]="help 26 extra";
+    char *contents=NULL; size_t length=0; FILE *out;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=mob; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,poison); medit_parse(d,type);
+    medit_parse(d,contact); medit_parse(d,chance); medit_parse(d,save); medit_parse(d,dc);
+    medit_parse(d,help); medit_parse(d,bad_help); medit_parse(d,bad_args);
+    assert(mob->monster_poison.type==26 && mob->monster_poison.dc==100);
+    medit_parse(d,quit);
+    assert(mob->monster_poison.type==26 && mob->monster_poison.delivery==1 && mob->monster_poison.save==SAVING_WILL);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,mob,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterPoison: 26 1 100 2 100\n")); free(contents);
+    for (tries=0;tries<100 && !affected_by_spell(vict,POISON_TYPE_GREENBLOOD);tries++) monster_poison_hit(mob,vict);
+    assert(affected_by_spell(vict,POISON_TYPE_GREENBLOOD) && AFF_FLAGGED(vict,AFF_POISON));
+    mag_unaffects(30,mob,vict,NULL,SPELL_REMOVE_POISON,0,CAST_SPELL);
+    assert(!affected_by_spell(vict,POISON_TYPE_GREENBLOOD) && !AFF_FLAGGED(vict,AFF_POISON));
+    {
+      struct char_data *immune=fixture(800097,true);
+      MOB_SET_FEAT(immune,FEAT_POISON_IMMUNITY,1);
+      monster_poison_hit(mob,immune);
+      assert(!affected_by_spell(immune,POISON_TYPE_GREENBLOOD));
+    }
+    /* An unarmed strike against a contact-poisoned monster exposes the attacker;
+     * injury poison does not retaliate. */
+    FIGHTING(vict)=mob; mob->monster_poison.delivery=2;
+    for (tries=0;tries<10;tries++) perform_natural_attack(vict,0,0,ATTACK_TYPE_PRIMARY_EVO_BITE,1,FALSE);
+    assert(!affected_by_spell(vict,POISON_TYPE_GREENBLOOD));
+    mob->monster_poison.delivery=1;
+    for (tries=0;tries<100 && !affected_by_spell(vict,POISON_TYPE_GREENBLOOD);tries++)
+      perform_natural_attack(vict,0,0,ATTACK_TYPE_PRIMARY_EVO_BITE,1,FALSE);
+    assert(affected_by_spell(vict,POISON_TYPE_GREENBLOOD));
+    mag_unaffects(30,mob,vict,NULL,SPELL_REMOVE_POISON,0,CAST_SPELL);
+    FIGHTING(vict)=NULL;
+    mob->monster_poison.type=POISON_TYPE_SPIDER_NORMAL-POISON_TYPE_START+1;
+    for (tries=0;tries<100 && !affected_by_spell(vict,POISON_TYPE_SPIDER_NORMAL);tries++) monster_poison_hit(mob,vict);
+    assert(affected_by_spell(vict,POISON_TYPE_SPIDER_NORMAL) && AFF_FLAGGED(vict,AFF_POISON));
+    mag_unaffects(30,mob,vict,NULL,SPELL_PANACEA,0,CAST_SPELL);
+    assert(!affected_by_spell(vict,POISON_TYPE_SPIDER_NORMAL) && !AFF_FLAGGED(vict,AFF_POISON));
+    medit_parse(d,clear); assert(!mob->monster_poison.type);
+    free(d->olc); d->olc=NULL;
+  }
   mob->monster_ability_damage.ability=1; mob->monster_ability_damage.chance=0;
   mob->monster_ability_damage.die=1; mob->monster_ability_damage.dc=100;
   mob->monster_ability_damage.save=SAVING_FORT;

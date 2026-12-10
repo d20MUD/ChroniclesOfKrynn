@@ -7235,6 +7235,9 @@ spello(SPELL_IDENTIFY, "!UNUSED!", 0, 0, 0, 0,
   spello(POISON_TYPE_COCKATRICE, "cockatrice poison", 1, 1, 1, POS_FIGHTING,
          TAR_CHAR_ROOM | TAR_NOT_SELF, TRUE, MAG_DAMAGE | MAG_AFFECTS,
          "The cockatrice poison fully passes through your system.", 1, 1, NOSCHOOL, FALSE);
+  spello(POISON_TYPE_GREENBLOOD, "greenblood oil", 1, 1, 1, POS_FIGHTING, TAR_CHAR_ROOM | TAR_NOT_SELF, TRUE, MAG_AFFECTS, "The poison fades.", 1, 1, NOSCHOOL, FALSE);
+  spello(POISON_TYPE_NITHARIT, "nitharit", 1, 1, 1, POS_FIGHTING, TAR_CHAR_ROOM | TAR_NOT_SELF, TRUE, MAG_AFFECTS, "The poison fades.", 1, 1, NOSCHOOL, FALSE);
+  spello(POISON_TYPE_BLACK_LOTUS, "black lotus extract", 1, 1, 1, POS_FIGHTING, TAR_CHAR_ROOM | TAR_NOT_SELF, TRUE, MAG_AFFECTS, "The poison fades.", 1, 1, NOSCHOOL, FALSE);
   spello(POISON_TYPE_KAPAK, "kapak draconian poison", 1, 1, 1, POS_FIGHTING,
          TAR_CHAR_ROOM | TAR_NOT_SELF, TRUE, MAG_DAMAGE | MAG_AFFECTS,
          "The kapak draconian poison fully passes through your system.", 1, 1, NOSCHOOL, FALSE);

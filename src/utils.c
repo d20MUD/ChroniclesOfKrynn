@@ -7723,12 +7723,12 @@ int get_poison_save_mod(struct char_data *ch, struct char_data *victim)
     bonus += 2;
   if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
     bonus -= 4;
-  if (HAS_EVOLUTION(ch, EVOLUTION_UNDEAD_APPEARANCE))
-    bonus += get_evolution_appearance_save_bonus(ch);
-  else if (HAS_EVOLUTION(ch, EVOLUTION_CELESTIAL_APPEARANCE))
-    bonus += get_evolution_appearance_save_bonus(ch);
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    bonus += get_evolution_appearance_save_bonus(victim);
+  else if (HAS_EVOLUTION(victim, EVOLUTION_CELESTIAL_APPEARANCE))
+    bonus += get_evolution_appearance_save_bonus(victim);
 
-  bonus += HAS_FEAT(ch, FEAT_POISON_SAVE_BONUS);
+  bonus += HAS_FEAT(victim, FEAT_POISON_SAVE_BONUS);
 
   return bonus;
 }
@@ -10189,6 +10189,9 @@ bool is_poison_spell(int spell)
   case POISON_TYPE_PURPLE_WORM:
   case POISON_TYPE_COCKATRICE:
   case POISON_TYPE_KAPAK:
+  case POISON_TYPE_GREENBLOOD:
+  case POISON_TYPE_NITHARIT:
+  case POISON_TYPE_BLACK_LOTUS:
   case SPELL_POISON:
   case WEAPON_POISON_BLACK_ADDER_VENOM:
   case SPELL_POISON_BREATHE:

@@ -69,6 +69,7 @@
 #define CAST_CRUELTY 11
 #define CAST_WALL 12
 #define CAST_DEVICE 13 /* For artificer devices */
+#define CAST_MONSTER_POISON 14 /* Internal: save already resolved by monster poison */
 
 #define MAG_DAMAGE (1 << 0)
 #define MAG_AFFECTS (1 << 1)
@@ -866,7 +867,10 @@
 #define POISON_TYPE_PURPLE_WORM 1492
 #define POISON_TYPE_COCKATRICE 1493
 #define POISON_TYPE_KAPAK 1494
-#define POISON_TYPE_END 1494
+#define POISON_TYPE_GREENBLOOD 1495
+#define POISON_TYPE_NITHARIT 1496
+#define POISON_TYPE_BLACK_LOTUS 1497
+#define POISON_TYPE_END 1497
 
 /** we're going to start psionic powers at 1500.
  * most psionic stuff is either in psionics.c or spell_parser.c

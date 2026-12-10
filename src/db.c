@@ -2984,6 +2984,16 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   if (value)
     num_arg = atoi(value);
 
+  CASE("MonsterPoison")
+  {
+    int type, delivery, chance, save, dc, used=0;
+    if (sscanf(value,"%d %d %d %d %d %n",&type,&delivery,&chance,&save,&dc,&used)==5 && !value[used] &&
+        type>=1 && type<=POISON_TYPE_END-POISON_TYPE_START+1 && delivery>=1 && delivery<=2 &&
+        chance>=0 && chance<=100 && save>=0 && save<=4 && dc>=1 && dc<=100)
+    { mob_proto[i].monster_poison.type=type; mob_proto[i].monster_poison.delivery=delivery;
+      mob_proto[i].monster_poison.chance=chance; mob_proto[i].monster_poison.save=save; mob_proto[i].monster_poison.dc=dc; }
+    else log("SYSERR: Invalid MonsterPoison on mob #%d",nr);
+  }
   CASE("MonsterNatural")
   {
     int bite, claw, gore, used=0;

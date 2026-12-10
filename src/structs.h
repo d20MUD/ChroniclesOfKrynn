@@ -8396,6 +8396,7 @@ struct char_data
   int monster_grab_chance, monster_heat_die, monster_multiweapon_mastery;
   struct { int bite, claw, gore; } monster_natural;
   struct { int chance, dc, duration, recharge; } monster_paralysis;
+  struct { int type, delivery, chance, save, dc; } monster_poison;
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;
   int clan_artisan_bonus;

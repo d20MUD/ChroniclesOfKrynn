@@ -5126,7 +5126,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   spell_school = spell_info[spellnum].schoolOfMagic;
 
-  if (is_poison_spell(spellnum))
+  if (is_poison_spell(spellnum) && casttype != CAST_MONSTER_POISON)
     if (passed_poison_checks(ch, victim, casttype, level))
       return;
 
@@ -5192,7 +5192,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_SCORPION_WEAK:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5207,7 +5207,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_SCORPION_NORMAL:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5222,7 +5222,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_SCORPION_STRONG:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5237,7 +5237,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_SNAKE_WEAK:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5252,7 +5252,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_SNAKE_NORMAL:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5267,7 +5267,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_SNAKE_STRONG:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5282,7 +5282,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_SPIDER_WEAK:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5297,7 +5297,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_SPIDER_NORMAL:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5312,7 +5312,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_SPIDER_STRONG:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5327,7 +5327,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_CENTIPEDE_WEAK:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5342,7 +5342,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_CENTIPEDE_NORMAL:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5357,7 +5357,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_CENTIPEDE_STRONG:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5373,7 +5373,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_WASP_WEAK:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5388,7 +5388,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_WASP_NORMAL:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5403,7 +5403,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_WASP_STRONG:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5418,7 +5418,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_FUNGAL_WEAK:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5433,7 +5433,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_FUNGAL_NORMAL:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5448,7 +5448,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_FUNGAL_STRONG:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5464,7 +5464,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_DROW_WEAK:
     if (!can_stun(victim) || !can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5479,7 +5479,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_DROW_NORMAL:
     if (!can_stun(victim) || !can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 2, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 2, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5494,7 +5494,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_DROW_STRONG:
     if (!can_stun(victim) || !can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 4, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 4, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5509,7 +5509,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_WYVERN:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5529,7 +5529,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_PURPLE_WORM:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5549,7 +5549,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_COCKATRICE:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5579,7 +5579,7 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
   case POISON_TYPE_KAPAK:
     if (!can_poison(victim) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
     {
       return;
     }
@@ -5591,6 +5591,18 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
     to_vict = "You feel very sick.";
     to_room = "$n gets violently ill!";
     accum_duration = TRUE;
+    break;
+
+  /* Adapted to the existing poison system's immediate, temporary ability penalties. */
+  case POISON_TYPE_GREENBLOOD:
+  case POISON_TYPE_NITHARIT:
+  case POISON_TYPE_BLACK_LOTUS:
+    if (!can_poison(victim) || (casttype != CAST_MONSTER_POISON &&
+        savingthrow_full(ch,victim,SAVING_FORT,0,casttype,level,ENCHANTMENT,spellnum))) return;
+    af[0].location=APPLY_CON; af[0].duration=10;
+    af[0].modifier=-(spellnum==POISON_TYPE_GREENBLOOD ? 1 :
+                     dice(1,spellnum==POISON_TYPE_NITHARIT ? 3 : 6));
+    to_vict="Poison weakens your body.";
     break;
 
     // misc
@@ -11818,6 +11830,8 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
     if (af[i].bitvector[0] || af[i].bitvector[1] || af[i].bitvector[2] || af[i].bitvector[3] ||
         (af[i].location != APPLY_NONE))
     {
+      if (casttype == CAST_MONSTER_POISON)
+        SET_BIT_AR(af[i].bitvector, AFF_POISON);
       if (casttype == CAST_POTION)
         if (KNOWS_DISCOVERY(ch, ALC_DISC_EXTEND_POTION))
           af[i].duration *= 2;

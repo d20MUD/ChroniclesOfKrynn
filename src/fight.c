@@ -1126,6 +1126,22 @@ void monster_bleed_hit(struct char_data *ch, struct char_data *victim)
   send_to_char(victim, "Your wounds begin to bleed!\r\n");
 }
 
+void monster_poison_hit(struct char_data *ch, struct char_data *victim)
+{
+  int poison;
+  if (!ch || !victim || !IS_NPC(ch) || ch->monster_poison.type<1 ||
+      ch->monster_poison.type>POISON_TYPE_END-POISON_TYPE_START+1 ||
+      ch->monster_poison.chance<1 || ch->monster_poison.chance>100 ||
+      ch->monster_poison.save<0 || ch->monster_poison.save>4 ||
+      ch->monster_poison.dc<1 || ch->monster_poison.dc>100 ||
+      !can_poison(victim) || HAS_FEAT(victim,FEAT_POISON_IMMUNITY) ||
+      HAS_FEAT(victim,FEAT_SOUL_OF_THE_FEY) ||
+      rand_number(1,100)>ch->monster_poison.chance) return;
+  poison=POISON_TYPE_START+ch->monster_poison.type-1;
+  if (savingthrow_destiny(ch,victim,ch->monster_poison.save,ch->monster_poison.dc,poison)) return;
+  mag_affects(GET_LEVEL(ch),ch,victim,NULL,poison,ch->monster_poison.save,CAST_MONSTER_POISON,0);
+}
+
 /* Triggering the effect consumes its recharge even when the save succeeds. */
 void monster_paralysis_hit(struct char_data *ch, struct char_data *victim)
 {
@@ -1152,8 +1168,8 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
-                       !ch->monster_attach_chance && !ch->monster_paralysis.chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
-      (!IS_NPC(victim) || (!victim->monster_burn.die && !victim->monster_heat_die))) return 0;
+                       !ch->monster_attach_chance && !ch->monster_poison.type && !ch->monster_paralysis.chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
+      (!IS_NPC(victim) || (!victim->monster_burn.die && !victim->monster_heat_die && !victim->monster_poison.type))) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
   if (monster_energy_drain_hit(ch,victim,critical)) return 1;
   monster_entrap_hit(ch,victim);
@@ -1169,6 +1185,12 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (find_char(victim_id) != victim) return 1;
   if (attack_type != ATTACK_TYPE_RANGED)
   {
+    if (IS_NPC(ch) && (ch->monster_poison.delivery==2 || (ch->monster_poison.delivery==1 && unarmed)))
+      monster_poison_hit(ch,victim);
+    if (unarmed && IS_NPC(victim) && victim->monster_poison.delivery==1)
+      monster_poison_hit(victim,ch);
+    if (find_char(attacker_id)!=ch) return -1;
+    if (find_char(victim_id)!=victim) return 1;
     monster_paralysis_hit(ch,victim);
     if (IS_NPC(ch) && ch->monster_grab_chance &&
         rand_number(1,100)<=ch->monster_grab_chance &&

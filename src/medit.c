@@ -749,6 +749,7 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_NEW_FOUR_EDIT 8834
 #define MEDIT_MONSTER_NATURAL_EDIT 8838
 #define MEDIT_MONSTER_PARALYSIS_EDIT 8839
+#define MEDIT_MONSTER_POISON_EDIT 8840
 
 /* These offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
@@ -776,7 +777,8 @@ static bool medit_monster_ability_is_set(struct descriptor_data *d, int category
                            (index == 19 && OLC_MOB(d)->monster_heat_die) ||
                            (index == 20 && OLC_MOB(d)->monster_multiweapon_mastery) ||
                            (index == 21 && (OLC_MOB(d)->monster_natural.bite || OLC_MOB(d)->monster_natural.claw || OLC_MOB(d)->monster_natural.gore)) ||
-                           (index == 22 && OLC_MOB(d)->monster_paralysis.chance));
+                           (index == 22 && OLC_MOB(d)->monster_paralysis.chance) ||
+                           (index == 23 && OLC_MOB(d)->monster_poison.type));
 }
 
 static void medit_monster_reference_menu(struct descriptor_data *d, int category)
@@ -786,22 +788,22 @@ static void medit_monster_reference_menu(struct descriptor_data *d, int category
   clear_screen(d);
   if (category < 0)
   {
-    write_to_output(d, "Monster Abilities\r\n");
+    write_to_output(d, "%s--- Monster Abilities ---%s\r\n\r\n", cyn, nrm);
     for (n = 0; n < sizeof(monster_reference_categories) / sizeof(monster_reference_categories[0]); n++)
-      write_to_output(d, "%zu) %s\r\n", n + 1, monster_reference_categories[n].title);
-    write_to_output(d, "Q) Back to medit\r\nEnter choice: ");
+      write_to_output(d, "%s%zu%s) %s\r\n", grn, n + 1, nrm, monster_reference_categories[n].title);
+    write_to_output(d, "\r\n%sQ%s) Back to medit\r\nEnter choice: ", grn, nrm);
     OLC_MODE(d) = MEDIT_MONSTER_REFERENCE;
   }
   else
   {
     const struct monster_reference_category *cat = &monster_reference_categories[category];
-    write_to_output(d, "%s\r\n", cat->title);
+    write_to_output(d, "%s--- %s ---%s\r\n\r\n", cyn, cat->title, nrm);
     for (n = 0; n < cat->count; n++)
     {
       bool is_set = medit_monster_ability_is_set(d, category, n);
-      write_to_output(d, "%s%2zu) %s%s%s%s\r\n", is_set ? grn : "", n + 1,
+      write_to_output(d, "%s%2zu%s) %s%s%s%s%s\r\n", grn, n + 1, nrm,
                       cat->entries[n].name, cat->entries[n].implemented ? "" : " (not implemented)",
-                      is_set ? " (set)" : "", is_set ? nrm : "");
+                      is_set ? yel : "", is_set ? " (set)" : "", is_set ? nrm : "");
     }
     write_to_output(d, "\r\nType help <number or ability name> for a description; Q to go back.\r\n"
                     "Use delete <number> to clear a set ability. Existing mechanics may be configured elsewhere in medit.\r\n"
@@ -894,8 +896,24 @@ static void medit_monster_fear_menu(struct descriptor_data *d, int index)
 static void medit_monster_ability_help(struct descriptor_data *d, int category, size_t index)
 {
   const struct monster_reference_entry *entry = &monster_reference_categories[category].entries[index];
-  write_to_output(d, "\r\n%s--- %s: Help ---\r\n%s%s\r\n%s------------------------------%s\r\n\r\n",
-                  cyn, entry->name, nrm, entry->description, cyn, nrm);
+  const char *text = entry->description;
+  get_char_colors(d->character);
+  write_to_output(d, "\r\n%s--- %s: Help ---%s\r\n", cyn, entry->name, nrm);
+  while (*text)
+  {
+    const char *end = text;
+    const char *last_space = NULL;
+    while (*end && *end != '\n' && end - text < 76)
+    {
+      if (*end == ' ') last_space = end;
+      end++;
+    }
+    if (*end && *end != '\n' && last_space) end = last_space;
+    write_to_output(d, "%.*s\r\n", (int)(end - text), text);
+    text = end;
+    while (*text == ' ' || *text == '\n') text++;
+  }
+  write_to_output(d, "%s------------------------------%s\r\n\r\n", cyn, nrm);
 }
 
 static void medit_monster_damage_menu(struct descriptor_data *d)
@@ -993,27 +1011,142 @@ static void medit_monster_new_offense_menu(struct descriptor_data *d, int index)
 static void medit_monster_four_menu(struct descriptor_data *d, int index)
 {
   struct char_data *mob = OLC_MOB(d);
+  get_char_colors(d->character);
   medit_monster_ability_help(d, 0, index);
   if (index == 17)
-    write_to_output(d, "chance: %d%%  dc: %d  duration: %d rounds\r\nFields: chance <0-100>, dc <1-100>, duration <1-100>; Q to return: ", mob->monster_gaze.chance, mob->monster_gaze.dc, mob->monster_gaze.duration);
+    write_to_output(d, "%schance%s: %s%d%%%s   %sdc%s: %s%d%s   %sduration%s: %s%d rounds%s\r\n"
+                    "Set using: chance <0-100>, dc <1-100>, duration <1-100>\r\n%sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_gaze.chance,nrm,grn,nrm,yel,mob->monster_gaze.dc,nrm,
+                    grn,nrm,yel,mob->monster_gaze.duration,nrm,grn,nrm);
   else if (index == 18)
-    write_to_output(d, "chance: %d%%\r\nSet chance <0-100>; Q to return: ", mob->monster_grab_chance);
+    write_to_output(d, "%schance%s: %s%d%%%s\r\nSet using: chance <0-100>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_grab_chance,nrm,grn,nrm);
   else if (index == 19)
-    write_to_output(d, "die: 1d%d\r\nSet die <0-100> (0 disables); Q to return: ", mob->monster_heat_die);
+    write_to_output(d, "%sdie%s: %s1d%d%s\r\nSet using: die <0-100> (0 disables); %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_heat_die,nrm,grn,nrm);
   else
-    write_to_output(d, "enabled: %d\r\nSet enabled <0-1>; Q to return: ", mob->monster_multiweapon_mastery);
+    write_to_output(d, "%senabled%s: %s%s%s\r\nSet using: enabled <0-1>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_multiweapon_mastery ? "yes" : "no",nrm,grn,nrm);
   OLC_MODE(d) = MEDIT_MONSTER_NEW_FOUR_EDIT + index - 17;
 }
 
 static void medit_monster_two_menu(struct descriptor_data *d, bool paralysis)
 {
   struct char_data *mob=OLC_MOB(d);
+  get_char_colors(d->character);
   medit_monster_ability_help(d,0,paralysis ? 22 : 21);
   if (paralysis)
-    write_to_output(d,"chance: %d%%  dc: %d  duration: %d rounds  recharge: %d rounds\r\nFields: chance <0-100>, dc <1-100>, duration <1-100>, recharge <1-100>; Q to return: ",mob->monster_paralysis.chance,mob->monster_paralysis.dc,mob->monster_paralysis.duration,mob->monster_paralysis.recharge);
+    write_to_output(d,"%schance%s: %s%d%%%s   %sdc%s: %s%d%s\r\n"
+                    "%sduration%s: %s%d rounds%s   %srecharge%s: %s%d rounds%s\r\n"
+                    "Set using: chance <0-100>, dc <1-100>, duration <1-100>,\r\n"
+                    "           recharge <1-100>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_paralysis.chance,nrm,grn,nrm,yel,mob->monster_paralysis.dc,nrm,
+                    grn,nrm,yel,mob->monster_paralysis.duration,nrm,grn,nrm,yel,mob->monster_paralysis.recharge,nrm,grn,nrm);
   else
-    write_to_output(d,"bite: %d  claw: %d  gore: %d\r\nSet bite, claw or gore <0-4>; all zero disables; Q to return: ",mob->monster_natural.bite,mob->monster_natural.claw,mob->monster_natural.gore);
+    write_to_output(d,"%sbite%s: %s%d%s   %sclaw%s: %s%d%s   %sgore%s: %s%d%s\r\n"
+                    "Set using: bite, claw or gore <0-4>; all zero disables. %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_natural.bite,nrm,grn,nrm,yel,mob->monster_natural.claw,nrm,
+                    grn,nrm,yel,mob->monster_natural.gore,nrm,grn,nrm);
   OLC_MODE(d)=paralysis ? MEDIT_MONSTER_PARALYSIS_EDIT : MEDIT_MONSTER_NATURAL_EDIT;
+}
+
+static void medit_monster_poison_menu(struct descriptor_data *d)
+{
+  int i;
+  struct char_data *mob=OLC_MOB(d);
+  static const char *saves[] = {"Fortitude", "Reflex", "Will", "Poison", "Death"};
+  const char *delivery = mob->monster_poison.delivery == 1 ? "contact" :
+                         mob->monster_poison.delivery == 2 ? "injury" : "unset";
+  const char *save = mob->monster_poison.save >= 0 && mob->monster_poison.save < 5
+                       ? saves[mob->monster_poison.save] : "unknown";
+  get_char_colors(d->character);
+  medit_monster_ability_help(d,0,23);
+  write_to_output(d, "%sAvailable poisons%s\r\n", cyn, nrm);
+  for (i=POISON_TYPE_START; i<=POISON_TYPE_END; i++)
+  {
+    int number=i-POISON_TYPE_START+1;
+    const char *name=spell_info[i].name ? spell_info[i].name : "unknown";
+    write_to_output(d,"%s%2d%s) %-29.29s%s", grn,number,nrm,name,
+                    number % 2 && i<POISON_TYPE_END ? "  " : "\r\n");
+  }
+  write_to_output(d,"\r\n%stype%s: %s%d%s   %sdelivery%s: %s%s%s   %schance%s: %s%d%%%s\r\n"
+                  "%ssave%s: %s%s%s   %sdc%s: %s%d%s\r\n\r\n"
+                  "Delivery: 1=contact, 2=injury\r\n"
+                  "Saves:    0=Fortitude, 1=Reflex, 2=Will, 3=Poison, 4=Death\r\n"
+                  "Set using: type <0-%d>, delivery <1-2>, chance <0-100>,\r\n"
+                  "           save <0-4>, dc <1-100>\r\n"
+                  "Use %shelp <number>%s for poison details; %sQ%s to return: ",
+                  grn,nrm,yel,mob->monster_poison.type,nrm,grn,nrm,yel,delivery,nrm,
+                  grn,nrm,yel,mob->monster_poison.chance,nrm,grn,nrm,yel,save,nrm,
+                  grn,nrm,yel,mob->monster_poison.dc,nrm,POISON_TYPE_END-POISON_TYPE_START+1,
+                  grn,nrm,grn,nrm);
+  OLC_MODE(d)=MEDIT_MONSTER_POISON_EDIT;
+}
+
+static void medit_monster_poison_help(struct descriptor_data *d, int number)
+{
+  static const char *effects[] = {
+    "1d2 Constitution penalty for 10 rounds.",
+    "1d4 Constitution penalty for 10 rounds.",
+    "1d6 Constitution penalty for 10 rounds.",
+    "1d2 Strength penalty for 10 rounds.",
+    "1d4 Strength penalty for 10 rounds.",
+    "1d6 Strength penalty for 10 rounds.",
+    "1d2 Dexterity penalty for 10 rounds.",
+    "1d4 Dexterity penalty for 10 rounds.",
+    "1d6 Dexterity penalty for 10 rounds.",
+    "1d2 Intelligence penalty for 10 rounds.",
+    "1d4 Intelligence penalty for 10 rounds.",
+    "1d6 Intelligence penalty for 10 rounds.",
+    "1d2 Wisdom penalty for 10 rounds.",
+    "1d4 Wisdom penalty for 10 rounds.",
+    "1d6 Wisdom penalty for 10 rounds.",
+    "1d2 Charisma penalty for 10 rounds.",
+    "1d4 Charisma penalty for 10 rounds.",
+    "1d6 Charisma penalty for 10 rounds.",
+    "Stunned for 1d3 rounds, unless immune to stunning.",
+    "Stunned for 1d3+1 rounds, unless immune to stunning.",
+    "Stunned for 1d3+2 rounds, unless immune to stunning.",
+    "1d4 Strength and 1d4 Constitution penalties for 10 rounds.",
+    "1d4 Strength and 1d6 Constitution penalties for 10 rounds.",
+    "1d3 Dexterity and 1d3 Constitution penalties for 10 rounds;\r\n"
+    "also stunned for 1d3 rounds unless immune to stunning.",
+    "1d6 Dexterity penalty for 10 rounds.",
+    "1 Constitution penalty for 10 rounds.",
+    "1d3 Constitution penalty for 10 rounds.",
+    "1d6 Constitution penalty for 10 rounds."
+  };
+  const char *name, *spell_damage;
+  get_char_colors(d->character);
+  if (number < 1 || number > (int)(sizeof(effects)/sizeof(effects[0])))
+  {
+    write_to_output(d, "Enter help followed by a poison number from 1 to %d: ",
+                    (int)(sizeof(effects)/sizeof(effects[0])));
+    return;
+  }
+  name = spell_info[POISON_TYPE_START + number - 1].name;
+  if (number <= 18)
+    spell_damage = number % 3 == 1 ? "1d6 poison" : number % 3 == 2 ? "2d6 poison" : "3d6 poison";
+  else if (number == 22)
+    spell_damage = "2d6 poison";
+  else if (number == 23)
+    spell_damage = "3d6 poison";
+  else if (number == 24 || number == 25)
+    spell_damage = "1d6 poison";
+  else
+    spell_damage = "none defined";
+  write_to_output(d, "\r\n%s--- %s --- %s\r\n%s\r\n"
+                  "%sPoison spell damage%s: %s%s%s (base, before saves and resistance)\r\n"
+                  "These are base effects after a failed configured save.\r\n"
+                  "Poison immunity and cures apply. Duration bonuses may extend them.\r\n"
+                  "The monster ability does not apply the poison spell damage above.\r\n"
+                  "Constitution penalties may reduce maximum HP; the attack deals\r\n"
+                  "its normal damage separately.\r\n"
+                  "%s------------------------------%s\r\n"
+                  "Enter another field or %shelp <number>%s; %sQ%s to return: ",
+                  cyn, name ? name : "Unknown poison", nrm, effects[number-1],
+                  grn, nrm, yel, spell_damage, nrm,
+                  cyn, nrm, grn, nrm, grn, nrm);
 }
 
 static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
@@ -1021,6 +1154,34 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d)==MEDIT_MONSTER_POISON_EDIT)
+  {
+    struct char_data *mob=OLC_MOB(d);
+    char field[32],value[32],extra[2]; int number;
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,0); return; }
+    if (!strncasecmp(arg,"help",4) && (!arg[4] || isspace((unsigned char)arg[4])))
+    {
+      if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 ||
+          !*value || strspn(value,"0123456789")!=strlen(value) || strlen(value)>3)
+        medit_monster_poison_help(d,0);
+      else
+        medit_monster_poison_help(d,atoi(value));
+      return;
+    }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 || !*value ||
+        strspn(value,"0123456789")!=strlen(value) || strlen(value)>3)
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    number=atoi(value);
+    if (!strcasecmp(field,"type") && number<=POISON_TYPE_END-POISON_TYPE_START+1) mob->monster_poison.type=number;
+    else if (!strcasecmp(field,"delivery") && number>=1 && number<=2) mob->monster_poison.delivery=number;
+    else if (!strcasecmp(field,"chance") && number<=100) mob->monster_poison.chance=number;
+    else if (!strcasecmp(field,"save") && number<=4) mob->monster_poison.save=number;
+    else if (!strcasecmp(field,"dc") && number>=1 && number<=100) mob->monster_poison.dc=number;
+    else { write_to_output(d,"Invalid field or value: "); return; }
+    if (!mob->monster_poison.delivery) mob->monster_poison.delivery=2;
+    if (!mob->monster_poison.dc) mob->monster_poison.dc=10;
+    OLC_VAL(d)=1; medit_monster_poison_menu(d); return;
+  }
   if (OLC_MODE(d)==MEDIT_MONSTER_NATURAL_EDIT || OLC_MODE(d)==MEDIT_MONSTER_PARALYSIS_EDIT)
   {
     bool paralysis=OLC_MODE(d)==MEDIT_MONSTER_PARALYSIS_EDIT;
@@ -1258,6 +1419,8 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category==0 && (!strcmp(arg,"24") || !strcasecmp(arg,"poison")))
+  { medit_monster_poison_menu(d); return; }
   if (category==0 && (!strcmp(arg,"22") || !strcasecmp(arg,"natural attacks")))
   { medit_monster_two_menu(d,FALSE); return; }
   if (category==0 && (!strcmp(arg,"23") || !strcasecmp(arg,"paralysis")))
@@ -1322,6 +1485,12 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
+    }
+    if (category==0 && choice==24)
+    {
+      memset(&OLC_MOB(d)->monster_poison,0,sizeof(OLC_MOB(d)->monster_poison));
+      OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
+      write_to_output(d,"\r\nPoison cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
     if (category==0 && (choice==22 || choice==23))
     {
@@ -1702,7 +1871,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_PARALYSIS_EDIT)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_POISON_EDIT)
   {
     medit_monster_reference_parse(d, arg);
     return;

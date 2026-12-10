@@ -146,3 +146,17 @@ NULL in that case. Each context applies to its specified spell only.
   recharge belongs to the monster and applies across all targets. Paralysis
   immunity and freedom of movement prevent the effect. The default recharge
   is five rounds; zero chance disables it.
+
+* **Poison** (24): Select `type 1-28` from the displayed list, then set
+  `delivery 1` for contact or `delivery 2` for injury, `chance 0-100`,
+  `save 0-4`, and `dc 1-100`. Save types are Fortitude, Reflex, Will, poison,
+  and death, respectively. Injury applies on successful melee hits. Contact
+  applies on the monster's unarmed and natural hits, and when an opponent hits
+  the monster unarmed or naturally. Weapons and ranged attacks do not make
+  skin contact. Poison immunity and poison-specific saving throw bonuses
+  apply. Remove Poison, Panacea, poison mercy and poison treatment remove the
+  poison. Existing types use the game's poison affect durations and
+  penalties; their separate spell damage packet is not applied. the new greenblood oil, nitharit and black lotus extract profiles
+  apply immediate temporary Constitution penalties of 1, 1d3 and 1d6,
+  respectively, for 10 rounds. They do not model the source rules' onset,
+  repeated saves, or stacking. Set `type 0` or `chance 0` to disable exposure.
