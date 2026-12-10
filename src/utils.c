@@ -2561,6 +2561,10 @@ bool can_see_hidden(struct char_data *ch, struct char_data *hider)
   if (!AFF_FLAGGED(hider, AFF_HIDE) || has_true_sight(ch) || can_blindsight_creature(ch,hider))
     return TRUE;
 
+  if (IS_NPC(ch) && ch->monster_senses[9] && IN_ROOM(ch)!=NOWHERE &&
+      IN_ROOM(ch)==IN_ROOM(hider) && SECT(IN_ROOM(ch))==SECT_FOREST &&
+      combat_distance(ch,hider)<=ch->monster_senses[9]) return TRUE;
+
   /* do spot check here */
   bool can_see = FALSE;
   int challenge = d20(ch), dc = (d20(hider) + 10);
@@ -8779,6 +8783,10 @@ bool can_blindsense_creature(struct char_data *ch, struct char_data *target)
 {
   if (!ch || !target || ch == target)
     return false;
+  if (can_lifesense_creature(ch,target)) return true;
+  if (IS_NPC(ch) && ch->monster_senses[10] && IN_ROOM(ch)!=NOWHERE &&
+      IN_ROOM(ch)==IN_ROOM(target) && SECT(IN_ROOM(ch))==SECT_UNDERWATER &&
+      combat_distance(ch,target)<=ch->monster_senses[10]) return true;
   if (!has_blindsense(ch))
     return false;
   if (IN_ROOM(ch) == NOWHERE || IN_ROOM(target) == NOWHERE)
@@ -8794,9 +8802,17 @@ bool can_blindsense_creature(struct char_data *ch, struct char_data *target)
   return true;
 }
 
+bool can_lifesense_creature(struct char_data *ch, struct char_data *target)
+{
+  return ch && target && ch!=target && IS_NPC(ch) && ch->monster_senses[11] &&
+         IN_ROOM(ch)!=NOWHERE && IN_ROOM(ch)==IN_ROOM(target) && IS_LIVING(target) &&
+         combat_distance(ch,target)<=ch->monster_senses[11];
+}
+
 bool can_blindsight_creature(struct char_data *ch, struct char_data *target)
 {
   int distance;
+  if (can_lifesense_creature(ch,target)) return true;
   if (!ch || !target || !has_blindsight(ch) || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(target)) return false;
   if (!IS_NPC(ch) || HAS_EVOLUTION(ch,EVOLUTION_BLINDSIGHT)) return true;
   distance=combat_distance(ch,target);

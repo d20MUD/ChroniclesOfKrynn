@@ -7158,7 +7158,7 @@ struct char_special_data
   long monster_rend_target;
   int monster_rend_hits;
   bool monster_rend_used;
-  time_t monster_fear_ready[2];
+  time_t monster_fear_ready[2], monster_empathy_ready;
   int monster_drain_temp_hp;
   time_t monster_drain_temp_expiry;
   int monster_swallow_wound_heal_target;
@@ -8432,7 +8432,7 @@ struct char_data
   int monster_rock_catching, monster_spell_resistance, monster_split_types, monster_split_min_hp;
   int monster_sunlight_powerless, monster_water_dependency;
   bool monster_split_spawn;
-  int monster_senses[8]; /* all-around, blindsense, blindsight, unused, darkvision, dragon, aura DC, echo range */
+  int monster_senses[14]; /* Senses, preserving the unused historical index 3. */
   struct { int chance, die, dc, recharge; } monster_special[7]; /* rock, trample, smother, strangle, trip, web, whirlwind */
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;

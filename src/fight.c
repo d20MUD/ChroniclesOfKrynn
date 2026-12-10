@@ -907,6 +907,37 @@ bool monster_energy_drain_hit(struct char_data *ch, struct char_data *victim, bo
   return FALSE;
 }
 
+/* A creature is exposed only once per source per real day, even on a save. */
+void monster_frightful_presence(struct char_data *ch)
+{
+  struct char_data *target, *victim;
+  struct affected_type af, *old;
+  struct monster_area_context area;
+  size_t i;
+  long source_id;
+  if (!ch || !IS_NPC(ch) || !ch->monster_senses[8] || !(target=FIGHTING(ch)) ||
+      IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(target) ||
+      !monster_area_begin(ch,target,SPELL_FEAR,&area)) return;
+  source_id=GET_ID(ch);
+  for (i=0;i<area.count;i++) {
+    victim=find_char(area.target_ids[i]);
+    if (!victim || IN_ROOM(victim)!=IN_ROOM(ch) || victim==ch ||
+        GET_LEVEL(victim)>=GET_LEVEL(ch) || combat_distance(ch,victim)>30 ||
+        !aoeOK(ch,victim,SPELL_FEAR) || is_immune_fear(ch,victim,FALSE) ||
+        is_immune_mind_affecting(ch,victim,FALSE)) continue;
+    for (old=victim->affected;old;old=old->next)
+      if (old->spell==AFFECT_MONSTER_FRIGHTFUL_IMMUNITY && old->epic_source==source_id) break;
+    if (old) continue;
+    new_affect(&af); af.spell=AFFECT_MONSTER_FRIGHTFUL_IMMUNITY;
+    af.duration=SECS_PER_REAL_DAY/6; af.epic_source=source_id; affect_to_char(victim,&af);
+    if (savingthrow_destiny(ch,victim,SAVING_WILL,ch->monster_senses[8],SPELL_FEAR)) continue;
+    new_affect(&af); af.spell=AFFECT_MONSTER_FRIGHTFUL_SHAKEN; af.duration=dice(5,6);
+    SET_BIT_AR(af.bitvector,AFF_SHAKEN); affect_to_char(victim,&af);
+    send_to_char(victim,"A terrifying presence leaves you shaken!\r\n");
+  }
+  monster_area_end(find_char(source_id)==ch ? ch : NULL,&area);
+}
+
 bool monster_fear_round(struct char_data *ch, int which)
 {
   struct char_data *victim, *target;

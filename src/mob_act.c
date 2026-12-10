@@ -65,6 +65,26 @@ bool mob_try_monster_charge(struct char_data *ch, struct char_data *vict)
   return TRUE;
 }
 
+/* The game has no animal attitude ladder; empathy can end an animal's attack. */
+bool mob_animal_empathy(struct char_data *ch, struct char_data *animal)
+{
+  static const char *forms[]={"", "wolf", "bear", "rat", "boar", "cat"};
+  int form=ch->monster_senses[13];
+  if (form<1 || form>5 || !animal || !IS_NPC(animal) || !IS_ANIMAL(animal) ||
+      animal->master || !animal->player.name || !isname(forms[form],animal->player.name) ||
+      IN_ROOM(ch)!=IN_ROOM(animal) || ch->char_specials.monster_empathy_ready>time(NULL) ||
+      !is_action_available(ch,atSTANDARD,FALSE)) return FALSE;
+  ch->char_specials.monster_empathy_ready=time(NULL)+60;
+  USE_STANDARD_ACTION(ch);
+  if (d20(ch)+GET_LEVEL(ch)+4 >= 15+GET_LEVEL(animal)) {
+    act("$n calms $N with a soothing animal call.",FALSE,ch,NULL,animal,TO_NOTVICT);
+    act("$n calms you with a soothing animal call.",FALSE,ch,NULL,animal,TO_VICT);
+    if (FIGHTING(animal)==ch) stop_fighting(animal);
+    if (FIGHTING(ch)==animal) stop_fighting(ch);
+  } else act("$n attempts to calm $N with an animal call.",FALSE,ch,NULL,animal,TO_NOTVICT);
+  return TRUE;
+}
+
 void mobile_activity(void)
 {
   struct char_data *ch = NULL, *next_ch = NULL, *vict = NULL, *tmp_char = NULL;
@@ -141,6 +161,8 @@ void mobile_activity(void)
 
     if (FIGHTING(ch))
     {
+      monster_frightful_presence(ch);
+      if (mob_animal_empathy(ch,FIGHTING(ch))) continue;
       if (ch->monster_restriction[2].chance && GRAPPLE_TARGET(ch))
       {
         long source_id=GET_ID(ch);
@@ -308,7 +330,7 @@ void mobile_activity(void)
         if (IS_PET(vict) && IS_NPC(vict->master))
           continue;
 
-        can_see_vict = CAN_SEE(ch, vict); /* Cache this expensive check */
+        can_see_vict = CAN_SEE(ch, vict) || can_blindsense_creature(ch, vict); /* Cache this expensive check */
         if (!can_see_vict || (!IS_NPC(vict) && PRF_FLAGGED(vict, PRF_NOHASSLE)))
           continue;
 

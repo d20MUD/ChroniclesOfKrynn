@@ -1135,6 +1135,52 @@ int __wrap_main(int argc, char **argv)
       !beast->monster_senses[4] && !beast->monster_senses[5] && !beast->monster_senses[6] && !beast->monster_senses[7]);
     free(d->olc); d->olc=NULL;
   }
+  {
+    struct char_data *beast=fixture(8000221,true), *victim=fixture(8000222,false);
+    struct descriptor_data *d=victim->desc; char open[]="t",category[]="3",quit[]="q";
+    char choices[][4]={"8","9","10","11","12","13"};
+    char dc[]="dc 100",range[]="range 60",enabled[]="enabled 1",animal[]="animal 1";
+    char *contents=NULL; size_t length=0; FILE *out; int j;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,category);
+    for (j=0;j<6;j++) { medit_parse(d,choices[j]);
+      medit_parse(d,j==0 ? dc : j<4 ? range : j==4 ? enabled : animal); medit_parse(d,quit); }
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterSenses: 8 100\n") && strstr(contents,"MonsterSenses: 9 60\n") &&
+      strstr(contents,"MonsterSenses: 10 60\n") && strstr(contents,"MonsterSenses: 11 60\n") &&
+      strstr(contents,"MonsterSenses: 12 1\n") && strstr(contents,"MonsterSenses: 13 1\n")); free(contents);
+    {
+      struct char_data *wolf=fixture(8000223,true);
+      free(wolf->player.name); wolf->player.name=strdup("wolf");
+      GET_REAL_RACE(wolf)=RACE_TYPE_ANIMAL; GET_LEVEL(wolf)=1;
+      GET_LEVEL(beast)=40; FIGHTING(beast)=wolf; FIGHTING(wolf)=beast;
+      assert(mob_animal_empathy(beast,wolf));
+      assert(!FIGHTING(beast) && !FIGHTING(wolf));
+      assert(!mob_animal_empathy(beast,wolf));
+    }
+    GET_LEVEL(beast)=40; FIGHTING(beast)=victim;
+    monster_frightful_presence(beast);
+    assert(affected_by_spell(victim,AFFECT_MONSTER_FRIGHTFUL_IMMUNITY));
+    if (affected_by_spell(victim,AFFECT_MONSTER_FRIGHTFUL_SHAKEN))
+      affect_from_char(victim,AFFECT_MONSTER_FRIGHTFUL_SHAKEN);
+    monster_frightful_presence(beast);
+    assert(!affected_by_spell(victim,AFFECT_MONSTER_FRIGHTFUL_SHAKEN));
+    FIGHTING(beast)=NULL;
+    assert(can_lifesense_creature(beast,victim));
+    SET_BIT_AR(AFF_FLAGS(victim),AFF_INVISIBLE); SET_BIT_AR(AFF_FLAGS(beast),AFF_BLIND);
+    assert(CAN_SEE(beast,victim));
+    REMOVE_BIT_AR(AFF_FLAGS(beast),AFF_BLIND); REMOVE_BIT_AR(AFF_FLAGS(victim),AFF_INVISIBLE);
+    beast->monster_senses[11]=0; world[0].sector_type=SECT_UNDERWATER;
+    assert(can_blindsense_creature(beast,victim)); world[0].sector_type=SECT_INSIDE;
+    assert(!can_blindsense_creature(beast,victim));
+    SET_BIT_AR(AFF_FLAGS(victim),AFF_HIDE); world[0].sector_type=SECT_FOREST;
+    assert(can_see_hidden(beast,victim)); REMOVE_BIT_AR(AFF_FLAGS(victim),AFF_HIDE);
+    world[0].sector_type=SECT_INSIDE;
+    for (j=0;j<6;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
+    assert(!beast->monster_senses[8] && !beast->monster_senses[9] && !beast->monster_senses[10] &&
+      !beast->monster_senses[11] && !beast->monster_senses[12] && !beast->monster_senses[13]);
+    free(d->olc); d->olc=NULL;
+  }
   puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;
 }

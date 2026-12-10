@@ -145,6 +145,7 @@ bool has_aura_of_terror(struct char_data *ch);
 int get_random_chest_dc(int level);
 bool has_blindsight(struct char_data *ch);
 bool can_blindsight_creature(struct char_data *ch, struct char_data *target);
+bool can_lifesense_creature(struct char_data *ch, struct char_data *target);
 bool has_blindsense(struct char_data *ch);
 bool can_blindsense_creature(struct char_data *ch, struct char_data *target);
 int number_of_chests_per_zone(int num_zone_rooms);
@@ -2145,7 +2146,7 @@ char *object_short_description(const struct obj_data *obj);
 // moved this here for connection between vision macros -zusuk
 #define CAN_SEE_VISUALLY_IN_DARK(ch)                                                               \
   (char_has_ultra(ch) || (!IS_NPC(ch) && PRF_FLAGGED(ch, PRF_HOLYLIGHT)) ||                        \
-   (char_has_infra(ch) && OUTSIDE(ch)))
+   ((char_has_infra(ch) || (IS_NPC(ch) && (ch)->monster_senses[12])) && OUTSIDE(ch)))
 #define CAN_SEE_IN_DARK(ch) (CAN_SEE_VISUALLY_IN_DARK(ch) || has_blindsight(ch))
 #define CAN_INFRA_IN_DARK(ch)                                                                      \
   (char_has_infra(ch) || (!IS_NPC(ch) && PRF_FLAGGED(ch, PRF_HOLYLIGHT)))
@@ -2173,8 +2174,8 @@ char *object_short_description(const struct obj_data *obj);
 /** Defines if sub character can see obj character, assuming mortal only
  * settings. */
 #define MORT_CAN_SEE(sub, obj)                                                                    \
-  (LIGHT_OK(sub) && INVIS_OK(sub, obj) &&                                                          \
-   (!(IS_NPC(sub) && (sub)->monster_senses[2]) ||                                                  \
+  ((LIGHT_OK(sub) || can_lifesense_creature(sub, obj)) && INVIS_OK(sub, obj) &&                                                          \
+   (!(IS_NPC(sub) && (sub)->monster_senses[2]) || can_lifesense_creature(sub, obj) ||                                                  \
     (!AFF_FLAGGED(sub, AFF_BLIND) &&                                                               \
      (IS_LIGHT(IN_ROOM(sub)) || CAN_SEE_VISUALLY_IN_DARK(sub) || GET_LEVEL(sub) >= LVL_IMMORT)) || \
     can_blindsight_creature(sub, obj)))

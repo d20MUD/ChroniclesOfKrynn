@@ -2993,7 +2993,7 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   }
   if (value && !matched && !str_cmp(keyword,"MonsterSenses")) {
     int index,amount,used=0; matched=TRUE;
-    if (sscanf(value,"%d %d %n",&index,&amount,&used)==2 && !value[used] && index>=0 && index<8 && amount>=0 && amount<=500)
+    if (sscanf(value,"%d %d %n",&index,&amount,&used)==2 && !value[used] && index>=0 && index<14 && amount>=0 && amount<=500)
       mob_proto[i].monster_senses[index]=amount;
     else log("SYSERR: Invalid MonsterSenses on mob #%d",nr);
   }
