@@ -766,7 +766,12 @@ static bool medit_monster_ability_is_set(struct descriptor_data *d, int category
       case 8: return mob->monster_incorporeal; case 9: return mob->monster_light_blindness;
       case 10: return mob->monster_light_sensitivity; case 11: return mob->monster_natural_invisibility;
       case 12: return mob->monster_negative_affinity; case 13: return mob->monster_poisonous_blood.type;
-      case 14: return mob->monster_psychic_resilience; case 15: return mob->monster_regeneration; default: return FALSE; } }
+      case 14: return mob->monster_psychic_resilience; case 15: return mob->monster_regeneration;
+      case 16: return GET_RESISTANCES(mob,DAM_FIRE)>0 || GET_RESISTANCES(mob,DAM_COLD)>0 || GET_RESISTANCES(mob,DAM_ACID)>0 || GET_RESISTANCES(mob,DAM_ELECTRIC)>0 || GET_RESISTANCES(mob,DAM_SOUND)>0;
+      case 17: return mob->monster_rock_catching; case 18: return mob->monster_spell_resistance;
+      case 19: return mob->monster_split_types; case 20: return mob->monster_sunlight_powerless;
+      case 21: return GET_RESISTANCES(mob,DAM_FIRE)<0 || GET_RESISTANCES(mob,DAM_COLD)<0 || GET_RESISTANCES(mob,DAM_ACID)<0 || GET_RESISTANCES(mob,DAM_ELECTRIC)<0 || GET_RESISTANCES(mob,DAM_SOUND)<0;
+      case 22: return mob->monster_water_dependency; default: return FALSE; } }
   return category == 0 && ((index == 0 && OLC_MOB(d)->monster_ability_damage.ability != 0) ||
                            (index == 1 && OLC_MOB(d)->monster_attach_chance != 0) ||
                            (index == 2 && OLC_MOB(d)->monster_bleed.chance != 0) ||
@@ -1241,10 +1246,10 @@ static void medit_monster_rock_trample_menu(struct descriptor_data *d, int which
 static void medit_monster_defense_menu(struct descriptor_data *d, int which)
 {
   struct char_data *mob=OLC_MOB(d);
-  const char *names[]={"enabled","room","bonus","amount","amount","enabled","chance","selected","enabled","enabled","enabled","enabled","enabled","type","enabled","amount"};
-  int values[]={mob->monster_amorphous,mob->monster_resurrection_room,mob->monster_channel_resistance,mob->monster_dr_amount,mob->monster_fast_healing,mob->monster_ferocity,mob->monster_fortification,mob->monster_immunities,mob->monster_incorporeal,mob->monster_light_blindness,mob->monster_light_sensitivity,mob->monster_natural_invisibility,mob->monster_negative_affinity,mob->monster_poisonous_blood.type,mob->monster_psychic_resilience,mob->monster_regeneration};
+  const char *names[]={"enabled","room","bonus","amount","amount","enabled","chance","selected","enabled","enabled","enabled","enabled","enabled","type","enabled","amount","values","enabled","amount","types","enabled","values","enabled"};
+  int values[]={mob->monster_amorphous,mob->monster_resurrection_room,mob->monster_channel_resistance,mob->monster_dr_amount,mob->monster_fast_healing,mob->monster_ferocity,mob->monster_fortification,mob->monster_immunities,mob->monster_incorporeal,mob->monster_light_blindness,mob->monster_light_sensitivity,mob->monster_natural_invisibility,mob->monster_negative_affinity,mob->monster_poisonous_blood.type,mob->monster_psychic_resilience,mob->monster_regeneration,0,mob->monster_rock_catching,mob->monster_spell_resistance,mob->monster_split_types,mob->monster_sunlight_powerless,0,mob->monster_water_dependency};
   get_char_colors(d->character); medit_monster_ability_help(d,1,which);
-  if (which!=7) write_to_output(d,"%s%s%s: %s%d%s\r\n",grn,names[which],nrm,yel,values[which],nrm);
+  if (which!=7 && which!=16 && which!=21) write_to_output(d,"%s%s%s: %s%d%s\r\n",grn,names[which],nrm,yel,values[which],nrm);
   if (which==3) write_to_output(d,"%sbypass%s: %s%d%s\r\n"
       "  0 none     1 magic      2 silver     3 cold iron\r\n"
       "  4 adamantine  5 good   6 evil       7 lawful\r\n"
@@ -1274,6 +1279,20 @@ static void medit_monster_defense_menu(struct descriptor_data *d, int which)
                     "Set amount <0-100>, bypass <0-31>; %sQ%s to return: ",grn,nrm,yel,mob->monster_regen_bypass,nrm,grn,nrm);
     OLC_MODE(d)=MEDIT_MONSTER_DEFENSE_EDIT+which; return;
   }
+  if (which==16 || which==21) {
+    const char *labels[]={"fire","cold","acid","electric","sonic"};
+    const int types[]={DAM_FIRE,DAM_COLD,DAM_ACID,DAM_ELECTRIC,DAM_SOUND}; int j;
+    for (j=0;j<5;j++) { int n=GET_RESISTANCES(mob,types[j]);
+      write_to_output(d,"%s%-10s%s %s%3d%%%s%s",grn,labels[j],nrm,yel,which==16 ? MAX(0,n) : MAX(0,-n),nrm,j%2 ? "\r\n" : "    "); }
+    write_to_output(d,"\r\nSet fire, cold, acid, electric or sonic <0-100> percent; %sQ%s to return: ",grn,nrm);
+    OLC_MODE(d)=MEDIT_MONSTER_DEFENSE_EDIT+which; return;
+  }
+  if (which==19) {
+    write_to_output(d,"%sminimum HP%s: %s%d%s\r\nTypes: 1 slashing, 2 piercing, 4 electricity (add values).\r\nSet types <0-7>, hp <2-10000>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_split_min_hp,nrm,grn,nrm);
+    OLC_MODE(d)=MEDIT_MONSTER_DEFENSE_EDIT+which; return;
+  }
+  if (which==18) { write_to_output(d,"Set amount <0-100>; %sQ%s to return: ",grn,nrm); OLC_MODE(d)=MEDIT_MONSTER_DEFENSE_EDIT+which; return; }
   if (which==0) write_to_output(d,"Set enabled <0-1>; ");
   else if (which==1) write_to_output(d,"Set room <vnum> (0 disables); ");
   else if (which==2) write_to_output(d,"Set bonus <0-100>; ");
@@ -1290,7 +1309,7 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
-  if (OLC_MODE(d)>=MEDIT_MONSTER_DEFENSE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_DEFENSE_EDIT+15)
+  if (OLC_MODE(d)>=MEDIT_MONSTER_DEFENSE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_DEFENSE_EDIT+22)
   {
     int which=OLC_MODE(d)-MEDIT_MONSTER_DEFENSE_EDIT, number;
     struct char_data *mob=OLC_MOB(d); char field[32],value[32],extra[2]; long parsed;
@@ -1324,6 +1343,17 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     else if (which==14 && !strcasecmp(field,"enabled") && number<=1) mob->monster_psychic_resilience=number;
     else if (which==15 && !strcasecmp(field,"amount") && number<=100) mob->monster_regeneration=number;
     else if (which==15 && !strcasecmp(field,"bypass") && number<=31) mob->monster_regen_bypass=number;
+    else if ((which==16 || which==21) && number<=100 &&
+             (!strcasecmp(field,"fire") || !strcasecmp(field,"cold") || !strcasecmp(field,"acid") || !strcasecmp(field,"electric") || !strcasecmp(field,"sonic"))) {
+      int t=!strcasecmp(field,"fire") ? DAM_FIRE : !strcasecmp(field,"cold") ? DAM_COLD : !strcasecmp(field,"acid") ? DAM_ACID : !strcasecmp(field,"electric") ? DAM_ELECTRIC : DAM_SOUND;
+      int v=which==16 ? number : -number; GET_RESISTANCES(mob,t)=GET_REAL_RESISTANCES(mob,t)=v;
+    }
+    else if (which==17 && !strcasecmp(field,"enabled") && number<=1) mob->monster_rock_catching=number;
+    else if (which==18 && !strcasecmp(field,"amount") && number<=100) mob->monster_spell_resistance=number;
+    else if (which==19 && !strcasecmp(field,"types") && number<=7) { mob->monster_split_types=number; if (!mob->monster_split_min_hp) mob->monster_split_min_hp=10; }
+    else if (which==19 && !strcasecmp(field,"hp") && number>=2 && number<=10000) mob->monster_split_min_hp=number;
+    else if (which==20 && !strcasecmp(field,"enabled") && number<=1) mob->monster_sunlight_powerless=number;
+    else if (which==22 && !strcasecmp(field,"enabled") && number<=1) mob->monster_water_dependency=number;
     else { write_to_output(d,"Invalid field or value (room must exist): "); return; }
     if (which==13 && mob->monster_poisonous_blood.type) {
       if (!mob->monster_poisonous_blood.dc) mob->monster_poisonous_blood.dc=10;
@@ -1649,7 +1679,7 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
   if (category==1) {
-    for (n=0;n<16;n++) if ((*arg && strspn(arg,"0123456789")==strlen(arg) && atoi(arg)==(int)n+1) || !strcasecmp(arg,monster_reference_1[n].name))
+    for (n=0;n<23;n++) if ((*arg && strspn(arg,"0123456789")==strlen(arg) && atoi(arg)==(int)n+1) || !strcasecmp(arg,monster_reference_1[n].name))
     { medit_monster_defense_menu(d,(int)n); return; }
   }
   if (category==0 && (!strcmp(arg,"32") || !strcasecmp(arg,"rock throwing"))) { medit_monster_rock_trample_menu(d,0); return; }
@@ -1736,7 +1766,7 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
     }
-    if (category==1 && choice<=16)
+    if (category==1 && choice<=23)
     {
       struct char_data *mob=OLC_MOB(d);
       if (choice==1) mob->monster_amorphous=0;
@@ -1754,7 +1784,14 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
       else if (choice==13) mob->monster_negative_affinity=0;
       else if (choice==14) memset(&mob->monster_poisonous_blood,0,sizeof(mob->monster_poisonous_blood));
       else if (choice==15) mob->monster_psychic_resilience=0;
-      else mob->monster_regeneration=mob->monster_regen_bypass=0;
+      else if (choice==16) mob->monster_regeneration=mob->monster_regen_bypass=0;
+      else if (choice==17 || choice==22) { int types[]={DAM_FIRE,DAM_COLD,DAM_ACID,DAM_ELECTRIC,DAM_SOUND}, j;
+        for (j=0;j<5;j++) if ((choice==17 && GET_RESISTANCES(mob,types[j])>0) || (choice==22 && GET_RESISTANCES(mob,types[j])<0)) GET_RESISTANCES(mob,types[j])=GET_REAL_RESISTANCES(mob,types[j])=0; }
+      else if (choice==18) mob->monster_rock_catching=0;
+      else if (choice==19) mob->monster_spell_resistance=0;
+      else if (choice==20) mob->monster_split_types=mob->monster_split_min_hp=0;
+      else if (choice==21) mob->monster_sunlight_powerless=0;
+      else mob->monster_water_dependency=0;
       OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
       write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
@@ -2166,7 +2203,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DEFENSE_EDIT+15)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DEFENSE_EDIT+22)
   {
     medit_monster_reference_parse(d, arg);
     return;

@@ -1229,8 +1229,17 @@ bool monster_rock_trample_round(struct char_data *ch, int which)
   if (!which)
   {
     act("$n hurls a rock at you!",FALSE,ch,NULL,target,TO_VICT);
-    if (attack_roll(ch,target,ATTACK_TYPE_RANGED,FALSE,1)>0)
-      damage(ch,target,dice(1,ch->monster_special[which].die),TYPE_UNDEFINED,DAM_BLUDGEON,FALSE);
+    if (attack_roll(ch,target,ATTACK_TYPE_RANGED,FALSE,1)>0) {
+      bool caught=FALSE;
+      if (IS_NPC(target) && target->monster_rock_catching && GET_SIZE(target)>=SIZE_LARGE &&
+          AWAKE(target) && CAN_SEE(target,ch) && target->char_specials.monster_rock_catch_ready<=time(NULL)) {
+        int dc=GET_SIZE(ch)>=SIZE_GARGANTUAN ? 25 : GET_SIZE(ch)>=SIZE_HUGE ? 20 : 15;
+        target->char_specials.monster_rock_catch_ready=time(NULL)+6;
+        caught=savingthrow_destiny(ch,target,SAVING_REFL,dc,0);
+      }
+      if (caught) act("$n catches the rock!",FALSE,target,NULL,NULL,TO_ROOM);
+      else damage(ch,target,dice(1,ch->monster_special[which].die),TYPE_UNDEFINED,DAM_BLUDGEON,FALSE);
+    }
     return TRUE;
   }
   for (i=0;i<area.count;i++)
@@ -4202,7 +4211,7 @@ void raw_kill(struct char_data *ch, struct char_data *killer)
 
   /* ordinary commands work in scripts -welcor */
   GET_POS(ch) = POS_STANDING;
-  if (killer)
+  if (killer && !(IS_NPC(ch) && ch->monster_split_spawn))
   {
     if (death_mtrigger(ch, killer))
     {
@@ -4217,13 +4226,13 @@ void raw_kill(struct char_data *ch, struct char_data *killer)
   /* end making ordinary commands work in scripts */
 
   /* make sure group gets credit for kill if ch involved in autoquest auto-quest */
-  kill_quest_completion_check(killer, ch);
+  if (!IS_NPC(ch) || !ch->monster_split_spawn) kill_quest_completion_check(killer, ch);
 
   /* Clear the action queue */
   clear_action_queue(GET_QUEUE(ch));
 
   /* random treasure drop, other related drops */
-  if (killer && ch && IS_NPC(ch))
+  if (killer && ch && IS_NPC(ch) && !ch->monster_split_spawn)
   {
     determine_treasure(find_treasure_recipient(killer), ch);
     if (IS_NPC(ch) && MOB_FLAGGED(ch, MOB_HUNTS_TARGET))
@@ -7161,6 +7170,8 @@ static int damage_handling_epic(struct char_data *ch, struct char_data *victim, 
   int damage_reduction = 0, dr_reduction = 0;
   float damtype_reduction = 0;
 
+  if (ch && victim && ch!=victim && IS_NPC(ch) && ch->monster_sunlight_powerless &&
+      IN_ROOM(ch)!=NOWHERE && IN_SUNLIGHT(ch)) return 0;
   /* lets figure out if this attacktype is magical or not */
   if (is_spell_or_spell_like(attacktype))
     is_spell = TRUE;
@@ -8717,6 +8728,24 @@ static int resolve_damage_measured(struct char_data *ch, struct char_data *victi
        (dam_type==DAM_SOUND && (victim->monster_regen_bypass&16))))
     victim->char_specials.monster_regen_suppressed_until=time(NULL)+12;
   GET_HIT(victim) -= dam;
+  if (dam>0 && IS_NPC(victim) && IS_MOB(victim) && !victim->master && !MOB_FLAGGED(victim,MOB_SPEC) &&
+      !MOB_FLAGGED(victim,MOB_HUNTS_TARGET) && IN_ROOM(victim)!=NOWHERE &&
+      GET_HIT(victim)>=MAX(2,victim->monster_split_min_hp) &&
+      ((dam_type==DAM_SLICE && (victim->monster_split_types&1)) ||
+       (dam_type==DAM_PUNCTURE && (victim->monster_split_types&2)) ||
+       (dam_type==DAM_ELECTRIC && (victim->monster_split_types&4)))) {
+    struct char_data *split=read_mobile(GET_MOB_VNUM(victim),VIRTUAL);
+    if (split) {
+      int half=GET_HIT(victim)/2;
+      split->monster_split_types=victim->monster_split_types; split->monster_split_min_hp=victim->monster_split_min_hp;
+      split->monster_split_spawn=TRUE; GET_EXP(split)=0; GET_GOLD(split)=0;
+      GET_HIT(victim)=half; GET_HIT(split)=half;
+      GET_REAL_MAX_HIT(split)=GET_MAX_HIT(split)=MAX(half,GET_MAX_HIT(split));
+      char_to_room(split,IN_ROOM(victim));
+      act("$n splits into two creatures!",FALSE,victim,NULL,NULL,TO_ROOM);
+      if (ch && ch!=victim && IN_ROOM(ch)==IN_ROOM(split) && GET_POS(ch)>POS_DEAD) set_fighting(split,ch);
+    }
+  }
   if (dam > 0 && ch && ch != victim && IS_NPC(victim) && victim->monster_blood_rage &&
       !affected_by_spell(victim, AFFECT_MONSTER_BLOOD_RAGE))
     victim->char_specials.monster_rage_pending = 1;
@@ -17449,6 +17478,7 @@ int hit(struct char_data *ch, struct char_data *victim, int type, int dam_type, 
   long attacker_id;
   bool previous_charge_active;
   if (ch) ch->spell_portent_half_critical = FALSE;
+  if (ch && IS_NPC(ch) && ch->monster_sunlight_powerless && IN_ROOM(ch)!=NOWHERE && IN_SUNLIGHT(ch)) return HIT_MISS;
   if (ch && affected_by_spell(ch, PSIONIC_CRYSTALLINE_BONDS)) return HIT_MISS;
   if (!class_reaction_allow_hit()) return HIT_MISS;
   if (!ch || !victim || IN_ROOM(ch) == NOWHERE || IN_ROOM(ch) != IN_ROOM(victim))

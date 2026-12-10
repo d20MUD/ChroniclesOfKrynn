@@ -279,3 +279,23 @@ The monster ability editor's second category configures the following defenses:
   following combat round, allowing death normally during suppression. Death
   effects and other ways to die outside the hit-point damage pipeline retain
   their existing behavior.
+* **Resistance** and **Vulnerabilities**: Configure fire, cold, acid,
+  electricity and sonic as percentages, using the existing resistance system.
+  An energy type can have one signed value: setting its vulnerability replaces
+  its resistance and vice versa.
+* **Rock Catching**: A Large or larger monster that can see an incoming monster
+  rock throw can attempt a Reflex save once per round. The DC is 15, 20 or 25
+  based on the rock thrower's size. Successful catches negate the damage.
+* **Spell Resistance**: Set a resistance value; it competes with the existing
+  spell-resistance sources and uses their caster checks and exemptions.
+* **Split**: Configure a minimum remaining HP and a bitmask of triggering
+  damage: slashing 1, piercing 2, electricity 4. After qualifying damage the
+  monster splits into two, each with half the remaining HP. Spawned copies
+  grant no experience or generated treasure and do not run death triggers or
+  satisfy kill quests. Owned, scripted-special and hunt mobs cannot split.
+* **Sunlight Powerlessness**: In direct natural sunlight the monster is
+  staggered and cannot make weapon attacks or deal hostile damage. A daylight
+  spell alone does not trigger it.
+* **Water Dependency**: The monster can remain out of water for one minute per
+  Constitution point, then begins suffocating. Returning to a water sector
+  resets the timer and the suffocation progression.

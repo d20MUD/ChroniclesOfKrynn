@@ -1042,6 +1042,74 @@ int __wrap_main(int argc, char **argv)
            !beast->monster_poisonous_blood.type && !beast->monster_psychic_resilience && !beast->monster_regeneration);
     free(d->olc); d->olc=NULL;
   }
+  {
+    struct char_data *beast=fixture(800031,true), *attacker=fixture(800032,false);
+    struct descriptor_data *d=attacker->desc; char open[]="t", category[]="2",quit[]="q";
+    char choices[][4]={"17","18","19","20","21","22","23"};
+    char fire[]="fire 20",cold[]="cold 50",enabled[]="enabled 1",sr[]="amount 27",types[]="types 3",minhp[]="hp 10";
+    char *contents=NULL; size_t length=0; FILE *out; int j;
+    time_t saved_time=fixture_time;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,category);
+    for (j=0;j<7;j++) {
+      medit_parse(d,choices[j]);
+      if (j==0) medit_parse(d,fire);
+      else if (j==2) medit_parse(d,sr);
+      else if (j==3) { medit_parse(d,types); medit_parse(d,minhp); }
+      else if (j==5) medit_parse(d,cold);
+      else medit_parse(d,enabled);
+      medit_parse(d,quit);
+    }
+    assert(GET_RESISTANCES(beast,DAM_FIRE)==20 && GET_RESISTANCES(beast,DAM_COLD)==-50);
+    assert(compute_spell_res(attacker,beast,0)>=27);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterRockCatching: 1\n") && strstr(contents,"MonsterSpellResistance: 27\n") &&
+           strstr(contents,"MonsterSplitTypes: 3\nMonsterSplitMinHP: 10\n") &&
+           strstr(contents,"MonsterSunlightPowerless: 1\n") && strstr(contents,"MonsterWaterDependency: 1\n") &&
+           strstr(contents,"ResFire: 20\n") && strstr(contents,"ResCold: -50\n")); free(contents);
+    beast->monster_sunlight_powerless=0; affect_update(); assert(beast->char_specials.monster_dry_since==fixture_time);
+    fixture_time+=60*GET_CON(beast); affect_update(); assert(beast->char_specials.monster_water_stage==1 && GET_POS(beast)==POS_INCAP);
+    world[0].sector_type=SECT_WATER_SWIM; affect_update(); assert(!beast->char_specials.monster_water_stage && !beast->char_specials.monster_dry_since);
+    world[0].sector_type=SECT_INSIDE; fixture_time=saved_time; GET_HIT(beast)=100; GET_POS(beast)=POS_STANDING;
+    {
+      struct char_data *copy;
+      mob_proto=calloc(1,sizeof(*mob_proto)); assert(mob_proto); *mob_proto=*beast;
+      mob_proto[0].nr=0; IN_ROOM(&mob_proto[0])=NOWHERE; mob_proto[0].affected=NULL;
+      GET_HIT(&mob_proto[0])=100; GET_PSP(&mob_proto[0])=100; GET_MAX_HIT(&mob_proto[0])=100;
+      beast->nr=0; beast->monster_sunlight_powerless=0;
+      damage(attacker,beast,10,TYPE_UNDEFINED,DAM_SLICE,FALSE);
+      for (copy=character_list;copy && !copy->monster_split_spawn;copy=copy->next) {}
+      assert(copy && IN_ROOM(copy)==IN_ROOM(beast) && GET_EXP(copy)==0 && GET_GOLD(copy)==0);
+      assert(GET_HIT(copy)==GET_HIT(beast));
+      beast->nr=NOBODY;
+    }
+    beast->monster_sunlight_powerless=1;
+    {
+      struct char_data *thrower=fixture(800029,true), *catcher=fixture(800030,true);
+      thrower->monster_special[0].chance=100; thrower->monster_special[0].die=1;
+      thrower->monster_special[0].dc=10; thrower->monster_special[0].recharge=1;
+      catcher->monster_rock_catching=1; catcher->points.size=catcher->real_points.size=SIZE_LARGE;
+      FIGHTING(thrower)=catcher; world[0].light++;
+      for (j=0;j<100 && !catcher->char_specials.monster_rock_catch_ready;j++) {
+        event_cancel_specific(thrower,eSTANDARDACTION); thrower->char_specials.monster_special_ready[0]=0;
+        monster_rock_trample_round(thrower,0);
+      }
+      assert(catcher->char_specials.monster_rock_catch_ready==fixture_time+6);
+      FIGHTING(thrower)=NULL; world[0].light--;
+    }
+    {
+      int oldsun=weather_info.sunlight, oldsky=weather_info.sky;
+      world[0].sector_type=SECT_FIELD; weather_info.sunlight=SUN_LIGHT; weather_info.sky=SKY_CLOUDLESS;
+      assert(IN_SUNLIGHT(beast)); affect_update(); assert(affected_by_spell(beast,AFFECT_MONSTER_SUNLIGHT));
+      assert(hit(beast,attacker,TYPE_HIT,DAM_BLUDGEON,0,ATTACK_TYPE_UNARMED)==0);
+      world[0].sector_type=SECT_INSIDE; weather_info.sunlight=oldsun; weather_info.sky=oldsky;
+      affect_update(); assert(!affected_by_spell(beast,AFFECT_MONSTER_SUNLIGHT));
+    }
+    for (j=0;j<7;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
+    assert(!beast->monster_rock_catching && !beast->monster_spell_resistance && !beast->monster_split_types &&
+           !beast->monster_sunlight_powerless && !beast->monster_water_dependency && !GET_RESISTANCES(beast,DAM_FIRE) && !GET_RESISTANCES(beast,DAM_COLD));
+    free(d->olc); d->olc=NULL;
+  }
   puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;
 }

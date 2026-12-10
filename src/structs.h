@@ -7153,6 +7153,8 @@ struct char_special_data
   time_t monster_resurrection_avoid_until;
   bool monster_light_exposed;
   time_t monster_regen_suppressed_until;
+  time_t monster_rock_catch_ready, monster_dry_since;
+  int monster_water_stage;
   long monster_rend_target;
   int monster_rend_hits;
   bool monster_rend_used;
@@ -8427,6 +8429,9 @@ struct char_data
   int monster_light_sensitivity, monster_natural_invisibility, monster_negative_affinity, monster_psychic_resilience;
   struct { int type, chance, save, dc; } monster_poisonous_blood;
   int monster_regeneration, monster_regen_bypass;
+  int monster_rock_catching, monster_spell_resistance, monster_split_types, monster_split_min_hp;
+  int monster_sunlight_powerless, monster_water_dependency;
+  bool monster_split_spawn;
   struct { int chance, die, dc, recharge; } monster_special[7]; /* rock, trample, smother, strangle, trip, web, whirlwind */
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;

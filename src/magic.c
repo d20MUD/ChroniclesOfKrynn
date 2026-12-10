@@ -114,7 +114,7 @@ int compute_spell_res(struct char_data *ch, struct char_data *vict, int modifier
 
   /* Start with the character's base spell resistance value
    * This could come from race, class features, or equipment */
-  resist = GET_SPELL_RES(vict);
+  resist = MAX(GET_SPELL_RES(vict), IS_NPC(vict) ? vict->monster_spell_resistance : 0);
 
   /* NOTE: The 'ch' parameter serves dual purposes:
    * 1. In combat - represents the caster trying to overcome this SR
@@ -2068,6 +2068,34 @@ void affect_update(void)
   {                      /* go through everything */
     next_char = i->next; /* Cache next pointer in case character is extracted */
     religion_blessing_tick(i);
+    if (IS_NPC(i) && i->monster_sunlight_powerless) {
+      if (IN_ROOM(i)!=NOWHERE && IN_SUNLIGHT(i)) {
+        if (!affected_by_spell(i,AFFECT_MONSTER_SUNLIGHT)) {
+          struct affected_type sun; new_affect(&sun); sun.spell=AFFECT_MONSTER_SUNLIGHT; sun.duration=-1;
+          SET_BIT_AR(sun.bitvector,AFF_STAGGERED); affect_to_char(i,&sun);
+        }
+      } else if (affected_by_spell(i,AFFECT_MONSTER_SUNLIGHT)) affect_from_char(i,AFFECT_MONSTER_SUNLIGHT);
+    }
+    if (IS_NPC(i) && i->monster_water_dependency && IN_ROOM(i)!=NOWHERE && GET_POS(i)>POS_DEAD) {
+      if (IN_WATER(i)) {
+        if (i->char_specials.monster_water_stage && GET_HIT(i)<=0) {
+          GET_HIT(i)=1; change_position(i,POS_RESTING);
+          send_to_char(i,"The water lets you breathe again.\r\n");
+        }
+        i->char_specials.monster_dry_since=0; i->char_specials.monster_water_stage=0;
+      }
+      else {
+        if (!i->char_specials.monster_dry_since) i->char_specials.monster_dry_since=time(NULL);
+        if (time(NULL)-i->char_specials.monster_dry_since >= 60*MAX(1,GET_CON(i))) {
+          if (i->char_specials.monster_water_stage==0) {
+            GET_HIT(i)=MIN(GET_HIT(i),0); change_position(i,POS_INCAP); i->char_specials.monster_water_stage=1;
+            send_to_char(i,"You cannot breathe out of water!\r\n");
+          } else if (i->char_specials.monster_water_stage==1) {
+            GET_HIT(i)=MIN(GET_HIT(i),-1); i->char_specials.monster_water_stage=2;
+          } else { die(i,i); continue; }
+        }
+      }
+    }
     if (IS_NPC(i) && i->monster_regeneration>0 && GET_POS(i)>POS_DEAD &&
         i->char_specials.monster_regen_suppressed_until<=time(NULL) && GET_HIT(i)<GET_MAX_HIT(i)) {
       GET_HIT(i)=MIN(GET_MAX_HIT(i),GET_HIT(i)+i->monster_regeneration); update_pos(i);
@@ -2611,6 +2639,8 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
 
   if (victim == NULL || ch == NULL)
     return (0);
+  if (ch!=victim && IS_NPC(ch) && ch->monster_sunlight_powerless &&
+      IN_ROOM(ch)!=NOWHERE && IN_SUNLIGHT(ch)) return 0;
 
   if (is_moon_phase_affected(ch))
   {
