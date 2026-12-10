@@ -2984,6 +2984,16 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   if (value)
     num_arg = atoi(value);
 
+  if (value && !matched && (!str_cmp(keyword,"MonsterPull") || !str_cmp(keyword,"MonsterPush")))
+  {
+    int chance,feet,used=0,which=!str_cmp(keyword,"MonsterPush"); matched=TRUE;
+    if (sscanf(value,"%d %d %n",&chance,&feet,&used)==2 && !value[used] && chance>=1 && chance<=100 && feet>=1 && feet<=100)
+    { mob_proto[i].monster_displace[which].chance=chance; mob_proto[i].monster_displace[which].feet=feet; }
+    else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
+  }
+  CASE("MonsterRake") { RANGE(0,4); mob_proto[i].monster_rake_count=num_arg; }
+  CASE("MonsterRakeDie") { RANGE(0,100); mob_proto[i].monster_rake_die=num_arg; }
+  CASE("MonsterRend") { RANGE(0,100); mob_proto[i].monster_rend_die=num_arg; }
   CASE("MonsterPounce") { RANGE(0,1); mob_proto[i].monster_pounce=num_arg; }
   CASE("MonsterPowerfulBlows") { RANGE(0,100); mob_proto[i].monster_powerful_blows=num_arg; }
   CASE("MonsterPowerfulCharge") { RANGE(0,100); mob_proto[i].monster_powerful_charge_die=num_arg; }

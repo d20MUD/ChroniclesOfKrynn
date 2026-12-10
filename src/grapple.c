@@ -249,7 +249,8 @@ ACMD(do_grapple)
   struct char_data *vict = NULL;
   int grapple_mod = 0;
 
-  if (!(IS_NPC(ch) && (ch->monster_constrict_die || ch->monster_restriction[3].chance)) && !can_npc_command(ch))
+  if (!(IS_NPC(ch) && (ch->monster_constrict_die || ch->monster_restriction[3].chance ||
+                       ch->monster_rake_count)) && !can_npc_command(ch))
     return;
 
   if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL))

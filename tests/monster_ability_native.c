@@ -191,9 +191,10 @@ int __wrap_main(int argc, char **argv)
     assert(beast->monster_pounce && beast->monster_powerful_blows==5 && beast->monster_powerful_charge_die==1);
     out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
     assert(strstr(contents,"MonsterPounce: 1\n") && strstr(contents,"MonsterPowerfulBlows: 5\n") && strstr(contents,"MonsterPowerfulCharge: 1\n")); free(contents);
-    beast->monster_natural.bite=1; beast->monster_natural.claw=2;
+    beast->monster_natural.bite=1; beast->monster_natural.claw=2; beast->monster_rake_count=2;
     GET_ATTACKS_THIS_ROUND(beast)=0; monster_charge_attacks(beast,target);
     assert(GET_ATTACKS_THIS_ROUND(beast)==3 && !beast->char_specials.monster_charge_pending);
+    assert(beast->char_specials.monster_rake_ready==fixture_time+6);
     if (FIGHTING(beast)) stop_fighting(beast); if (FIGHTING(target)) stop_fighting(target);
     beast->monster_pounce=0; GET_ATTACKS_THIS_ROUND(beast)=0; monster_charge_attacks(beast,target);
     assert(GET_ATTACKS_THIS_ROUND(beast)==1 && !beast->char_specials.monster_charge_pending);
@@ -219,6 +220,69 @@ int __wrap_main(int argc, char **argv)
     assert(!mob_try_monster_charge(beast,target));
     if (FIGHTING(beast)) stop_fighting(beast); if (FIGHTING(target)) stop_fighting(target);
     character_list=saved_list; beast->next=saved_next; beast->nr=NOBODY;
+  }
+  {
+    struct char_data *beast=fixture(800095,true), *target=fixture(800096,false);
+    struct descriptor_data *d=target->desc; char open[]="t",offense[]="1",pull[]="28",push[]="29",rake[]="30",rend[]="31";
+    char chance[]="chance 100",feet[]="feet 10",attacks[]="attacks 2",rake_die[]="die 1",die[]="die 4",quit[]="q",clear[]="delete 28";
+    char *contents=NULL; size_t length=0; FILE *out; int j;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,pull); medit_parse(d,chance); medit_parse(d,feet); medit_parse(d,quit);
+    medit_parse(d,push); medit_parse(d,chance); medit_parse(d,feet); medit_parse(d,quit);
+    medit_parse(d,rake); medit_parse(d,attacks); medit_parse(d,rake_die); medit_parse(d,quit); medit_parse(d,rend); medit_parse(d,die); medit_parse(d,quit);
+    assert(beast->monster_displace[0].chance==100 && beast->monster_displace[1].feet==10 && beast->monster_rake_count==2 && beast->monster_rake_die==1 && beast->monster_rend_die==4);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterPull: 100 10\n") && strstr(contents,"MonsterPush: 100 10\n") && strstr(contents,"MonsterRake: 2\n") && strstr(contents,"MonsterRakeDie: 1\n") && strstr(contents,"MonsterRend: 4\n")); free(contents);
+    for (j=0;j<100 && combat_distance(beast,target)<10;j++) monster_displace_hit(beast,target,1);
+    assert(combat_distance(beast,target)>=10);
+    SET_BIT_AR(AFF_FLAGS(target),AFF_FREE_MOVEMENT);
+    assert(!monster_displace_hit(beast,target,0)); REMOVE_BIT_AR(AFF_FLAGS(target),AFF_FREE_MOVEMENT);
+    for (j=0;j<100 && combat_distance(beast,target)>0;j++) monster_displace_hit(beast,target,0);
+    assert(combat_distance(beast,target)==0);
+    beast->monster_displace[0].chance=beast->monster_displace[1].chance=0;
+    FIGHTING(beast)=target;
+    for (j=0;j<100 && !beast->char_specials.monster_rend_used;j++)
+      perform_natural_attack(beast,0,0,ATTACK_TYPE_PRIMARY_EVO_CLAWS,2,FALSE);
+    assert(beast->char_specials.monster_rend_used);
+    beast->char_specials.monster_rend_until=fixture_time;
+    for (j=0;j<100 && beast->char_specials.monster_rend_until==fixture_time;j++)
+      perform_natural_attack(beast,0,0,ATTACK_TYPE_PRIMARY_EVO_CLAWS,2,FALSE);
+    assert(beast->char_specials.monster_rend_until==fixture_time+6 && !beast->char_specials.monster_rend_used);
+    {
+      int before, delta=0;
+      beast->monster_rend_die=0; beast->monster_rake_count=1;
+      for (j=0;j<100 && !delta;j++) {
+        beast->char_specials.monster_rake_ready=0; before=GET_HIT(target);
+        monster_rake_attacks(beast,TRUE); delta=before-GET_HIT(target);
+      }
+      assert(delta==3); /* 1d1 plus half of the fixture's +4 Strength bonus. */
+      beast->monster_rake_count=2; beast->monster_rend_die=4;
+      beast->char_specials.monster_rake_ready=0;
+    }
+    monster_rake_attacks(beast,FALSE); assert(!beast->char_specials.monster_rake_ready);
+    {
+      struct char_data *grappler=fixture(800090,true), *opponent=fixture(800089,false);
+      char argument[]="";
+      grappler->monster_rake_count=2; FIGHTING(grappler)=opponent;
+      assert(is_action_available(grappler,atSTANDARD,FALSE));
+      do_grapple(grappler,argument,0,0);
+      assert(!is_action_available(grappler,atSTANDARD,FALSE));
+      if (GRAPPLE_TARGET(grappler)) { grapple_cleanup(grappler); grapple_cleanup(opponent); }
+      FIGHTING(grappler)=NULL;
+    }
+    set_grapple(beast,target);
+    {
+      struct char_data *saved_list=character_list, *saved_next=beast->next;
+      beast->nr=0; character_list=beast; beast->next=NULL;
+      SET_BIT_AR(MOB_FLAGS(beast),MOB_NO_AI); mobile_activity();
+      assert(!beast->char_specials.monster_rake_ready);
+      REMOVE_BIT_AR(MOB_FLAGS(beast),MOB_NO_AI); mobile_activity();
+      assert(beast->char_specials.monster_rake_ready==fixture_time+6);
+      character_list=saved_list; beast->next=saved_next; beast->nr=NOBODY;
+    }
+    grapple_cleanup(beast); grapple_cleanup(target); FIGHTING(beast)=NULL;
+    beast->monster_displace[0].chance=100; medit_parse(d,clear); assert(!beast->monster_displace[0].chance);
+    free(d->olc); d->olc=NULL;
   }
   mob->monster_ability_damage.ability=1; mob->monster_ability_damage.chance=0;
   mob->monster_ability_damage.die=1; mob->monster_ability_damage.dc=100;

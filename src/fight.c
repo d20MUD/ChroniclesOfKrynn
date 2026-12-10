@@ -1180,6 +1180,29 @@ void monster_paralysis_hit(struct char_data *ch, struct char_data *victim)
   send_to_char(victim,"Your muscles lock up in paralysis!\r\n");
 }
 
+/* Forced movement changes only the pair's separation and never moves rooms. */
+bool monster_displace_hit(struct char_data *ch, struct char_data *victim, int which)
+{
+  struct combat_distance_data *entry;
+  int distance, next, chance, feet;
+  if (!ch || !victim || !IS_NPC(ch) || which<0 || which>1 || ch==victim ||
+      IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(victim) ||
+      GRAPPLE_TARGET(ch) || GRAPPLE_ATTACKER(ch) || GRAPPLE_TARGET(victim) || GRAPPLE_ATTACKER(victim) ||
+      affected_by_spell(ch,AFFECT_MONSTER_CONTAINED) || affected_by_spell(victim,AFFECT_MONSTER_CONTAINED) ||
+      AFF_FLAGGED(victim,AFF_FREE_MOVEMENT) || legendary_grounded(victim)) return FALSE;
+  chance=ch->monster_displace[which].chance; feet=ch->monster_displace[which].feet;
+  if (chance<1 || chance>100 || feet<1 || feet>100 || rand_number(1,100)>chance) return FALSE;
+  distance=combat_distance(ch,victim);
+  if (distance<0) return FALSE;
+  next=which ? MIN(ROOM_SIZE(IN_ROOM(ch)),distance+feet) : MAX(0,distance-feet);
+  if (next==distance || combat_maneuver_check(ch,victim,COMBAT_MANEUVER_TYPE_FORCED_MOVEMENT,0)<=0) return FALSE;
+  start_combat_distance(ch,victim); entry=find_combat_distance(ch,victim);
+  if (!entry) return FALSE;
+  entry->distance=next;
+  act(which ? "$n pushes you away!" : "$n pulls you closer!",FALSE,ch,NULL,victim,TO_VICT);
+  return TRUE;
+}
+
 /* Resolve the configured riders exactly once per successful physical hit.
  * Return -1 if retaliation kills the attacker, 1 if the victim dies. */
 static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *victim,
@@ -1189,7 +1212,7 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
-                       !ch->monster_attach_chance && !ch->monster_poison.type && !ch->monster_paralysis.chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
+                       !ch->monster_displace[0].chance && !ch->monster_displace[1].chance && !ch->monster_attach_chance && !ch->monster_poison.type && !ch->monster_paralysis.chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
       (!IS_NPC(victim) || (!victim->monster_burn.die && !victim->monster_heat_die && !victim->monster_poison.type))) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
   if (monster_energy_drain_hit(ch,victim,critical)) return 1;
@@ -1212,6 +1235,7 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
       monster_poison_hit(victim,ch);
     if (find_char(attacker_id)!=ch) return -1;
     if (find_char(victim_id)!=victim) return 1;
+    if (IS_NPC(ch) && !monster_displace_hit(ch,victim,0)) monster_displace_hit(ch,victim,1);
     monster_paralysis_hit(ch,victim);
     if (IS_NPC(ch) && ch->monster_grab_chance &&
         rand_number(1,100)<=ch->monster_grab_chance &&
@@ -1240,8 +1264,8 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   return 0;
 }
 
-int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack_type,
-                           int total_natural_attacks, bool secondary)
+static int perform_natural_attack_with_die(struct char_data *ch, int mode, int phase, int attack_type,
+                                    int total_natural_attacks, bool secondary, int damage_die)
 {
   struct char_data *vict = NULL;
   int attack_mod = 0;
@@ -1265,11 +1289,12 @@ int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack
       return 0;
 
     vict = FIGHTING(ch);
+    if (!combat_attack_in_range(ch, vict, attack_type, NULL)) return 0;
     if (IS_NPC(ch) && ch->char_specials.monster_charge_pending)
     { charge_strike=TRUE; ch->char_specials.monster_charge_pending=FALSE; }
     if (attack_roll(ch, vict, attack_type, FALSE, 1) + attack_mod > 0)
     {
-      dam = natural_attack_damage_roll(ch, attack_type);
+      dam = damage_die > 0 && damage_die <= 100 ? dice(1,damage_die) : natural_attack_damage_roll(ch, attack_type);
       dam += natural_attack_strength_bonus(ch, total_natural_attacks, secondary);
       if (IS_NPC(ch)) dam += ch->monster_powerful_blows;
       if (charge_strike && ch->monster_powerful_charge_die > 0 && ch->monster_powerful_charge_die <= 100)
@@ -1286,6 +1311,23 @@ int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack
       ch->epic_prechecked_victim=0;
       if(damage_result<0) return -1;
       if (monster_weapon_hit_riders(ch, vict, attack_type, TRUE, FALSE) != 0) return -1;
+      if (IS_NPC(ch) && attack_type==ATTACK_TYPE_PRIMARY_EVO_CLAWS && ch->monster_rend_die>0 &&
+          ch->monster_rend_die<=100)
+      {
+        if (ch->char_specials.monster_rend_until<=time(NULL))
+        { ch->char_specials.monster_rend_hits=0; ch->char_specials.monster_rend_target=0;
+          ch->char_specials.monster_rend_used=FALSE; ch->char_specials.monster_rend_until=time(NULL)+6; }
+        if (!ch->char_specials.monster_rend_used && ch->char_specials.monster_rend_target!=GET_ID(vict))
+        { ch->char_specials.monster_rend_target=GET_ID(vict); ch->char_specials.monster_rend_hits=0; }
+        if (!ch->char_specials.monster_rend_used && ++ch->char_specials.monster_rend_hits>=2)
+        {
+          ch->char_specials.monster_rend_used=TRUE;
+          act("$n tears into you with a savage rend!",FALSE,ch,NULL,vict,TO_VICT);
+          long attacker_id=GET_ID(ch), victim_id=GET_ID(vict);
+          if (damage(ch,vict,dice(1,ch->monster_rend_die),TYPE_UNDEFINED,DAM_SLICE,FALSE)<0 ||
+              find_char(attacker_id)!=ch || find_char(victim_id)!=vict) return -1;
+        }
+      }
       damage_shield_check(ch, vict, attack_type, TRUE, dam_type);
       return dam;
     }
@@ -1302,6 +1344,31 @@ int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack
   }
 
   return 0;
+}
+
+int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack_type,
+                           int total_natural_attacks, bool secondary)
+{
+  return perform_natural_attack_with_die(ch,mode,phase,attack_type,total_natural_attacks,secondary,0);
+}
+
+/* Rake is available once per six-second round during a grapple or pounce. */
+void monster_rake_attacks(struct char_data *ch, bool pounce)
+{
+  int i; long attacker_id, victim_id; struct char_data *victim;
+  if (!ch || !IS_NPC(ch) || ch->monster_rake_count<1 || ch->monster_rake_count>4 ||
+      !(victim=FIGHTING(ch)) || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(victim) ||
+      (!pounce && (GRAPPLE_TARGET(ch)!=victim || !AFF_FLAGGED(ch,AFF_GRAPPLED))) ||
+      !AWAKE(ch) || IS_CASTING(ch) || AFF_FLAGGED(ch,AFF_STUN) || AFF_FLAGGED(ch,AFF_PARALYZED) ||
+      AFF_FLAGGED(ch,AFF_DAZED) || AFF_FLAGGED(ch,AFF_NAUSEATED) ||
+      ch->char_specials.monster_rake_ready>time(NULL)) return;
+  ch->char_specials.monster_rake_ready=time(NULL)+6;
+  attacker_id=GET_ID(ch); victim_id=GET_ID(victim);
+  for (i=0;i<ch->monster_rake_count;i++)
+  {
+    if (perform_natural_attack_with_die(ch,0,0,ATTACK_TYPE_PRIMARY_EVO_CLAWS,ch->monster_rake_count,TRUE,ch->monster_rake_die)<0 ||
+        find_char(attacker_id)!=ch || find_char(victim_id)!=victim || FIGHTING(ch)!=victim) break;
+  }
 }
 
 static int feral_mutagen_damage_roll(struct char_data *ch, int attack_type)
@@ -18388,7 +18455,10 @@ void monster_charge_attacks(struct char_data *ch, struct char_data *victim)
   if (!FIGHTING(victim)) set_fighting(victim,ch);
   ch->char_specials.monster_charge_pending=TRUE;
   if (ch->monster_pounce)
+  {
     perform_attacks(ch,NORMAL_ATTACK_ROUTINE,PHASE_0);
+    if (find_char(attacker_id)==ch && FIGHTING(ch)==victim) monster_rake_attacks(ch,TRUE);
+  }
   else if (monster_uses_natural_routine(ch))
     monster_natural_routine(ch,NORMAL_ATTACK_ROUTINE,PHASE_0,TRUE);
   else

@@ -176,3 +176,23 @@ NULL in that case. Each context applies to its specified spell only.
   charge an out-of-reach enemy if they can close the gap within twice their
   speed. Charging requires both standard and move actions, and is unavailable
   while the monster is incapacitated, restrained, casting, or AI-disabled.
+
+* **Pull** (28) and **Push** (29): Set `chance 0-100` and `feet 1-100`.
+  A melee hit can attempt a forced-movement maneuver. Success changes the
+  distance between the combatants within the room, capped by the room size.
+  Freedom of movement, grounded targets, grapples, and containment prevent it.
+  If both abilities are configured, Push is attempted when Pull does not move
+  the target. Zero chance disables either ability.
+* **Rake** (30): Set `attacks 0-4` and `die 0-100`. The monster makes that
+  many additional secondary claw attacks while it holds a grapple, or after
+  pouncing. Each claw uses 1dN damage when a die is configured; die 0 uses
+  the existing size-based claw damage. Strength and Powerful Blows apply as
+  normal. Rake can trigger once per six seconds. Zero attacks disables it.
+* **Rend** (31): Set `die 0-100`. Two successful natural claw attacks against
+  the same opponent within six seconds deal 1dN additional slashing damage.
+  Rend triggers at most once per six seconds; rake claws can contribute.
+  Zero disables it.
+
+  A mob configured with Rake can choose to initiate a grapple in combat. Pull
+  and Push are automatic follow-ups to qualifying melee hits; they do not
+  require the mob to choose a separate AI action.

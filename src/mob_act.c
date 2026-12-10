@@ -147,6 +147,11 @@ void mobile_activity(void)
         monster_swallow_attempt(ch,TRUE);
         if (find_char(source_id)!=ch || DEAD(ch) || IN_ROOM(ch)==NOWHERE || !FIGHTING(ch)) continue;
       }
+      {
+        long source_id=GET_ID(ch);
+        monster_rake_attacks(ch,FALSE);
+        if (find_char(source_id)!=ch || DEAD(ch) || IN_ROOM(ch)==NOWHERE || !FIGHTING(ch)) continue;
+      }
       if (mob_try_monster_charge(ch,FIGHTING(ch))) continue;
       monster_gaze_round(ch);
       monster_fear_round(ch, 0); /* Aura is a free action. */
@@ -165,9 +170,12 @@ void mobile_activity(void)
           !FIGHTING(ch) || used_breath) continue;
     }
 
-    /* Constrict creatures actively attempt a grapple (or a pin while holding). */
-    if (FIGHTING(ch) && (ch->monster_constrict_die > 0 || ch->monster_restriction[3].chance > 0) &&
+    /* Rake, constrict and swallow creatures can seek a hold during combat. */
+    if (FIGHTING(ch) && (ch->monster_constrict_die > 0 || ch->monster_restriction[3].chance > 0 ||
+                         ch->monster_rake_count > 0) &&
         IN_ROOM(ch) == IN_ROOM(FIGHTING(ch)) && !GRAPPLE_ATTACKER(ch) &&
+        (!GRAPPLE_TARGET(ch) || ch->monster_constrict_die > 0 || ch->monster_restriction[3].chance > 0) &&
+        combat_distance(ch, FIGHTING(ch)) <= combat_melee_range(ch, NULL) &&
         is_action_available(ch, atSTANDARD, FALSE) && rand_number(1, 4) == 1)
     {
       char argument[] = "";

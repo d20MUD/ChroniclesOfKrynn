@@ -7147,6 +7147,10 @@ struct char_special_data
   time_t monster_breath_ready;
   time_t monster_paralysis_ready;
   bool monster_charge_pending, monster_charge_active;
+  time_t monster_rake_ready, monster_rend_until;
+  long monster_rend_target;
+  int monster_rend_hits;
+  bool monster_rend_used;
   time_t monster_fear_ready[2];
   int monster_drain_temp_hp;
   time_t monster_drain_temp_expiry;
@@ -8399,6 +8403,8 @@ struct char_data
   struct { int chance, dc, duration, recharge; } monster_paralysis;
   struct { int type, delivery, chance, save, dc; } monster_poison;
   int monster_pounce, monster_powerful_blows, monster_powerful_charge_die;
+  struct { int chance, feet; } monster_displace[2]; /* pull, push */
+  int monster_rake_count, monster_rake_die, monster_rend_die;
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;
   int clan_artisan_bonus;
