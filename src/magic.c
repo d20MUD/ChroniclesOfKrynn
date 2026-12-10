@@ -445,7 +445,7 @@ int compute_mag_saves(struct char_data *vict, int type, int modifier)
     saves += SPELLBATTLE(vict);
   if (HAS_FEAT(vict, FEAT_SAVES))
     saves += CLASS_LEVEL(vict, CLASS_CLERIC) / 6;
-  if (!IS_NPC(vict) && IS_DAYLIT(IN_ROOM(vict)) && HAS_FEAT(vict, FEAT_LIGHT_BLINDNESS))
+  if (IN_ROOM(vict)!=NOWHERE && IS_DAYLIT(IN_ROOM(vict)) && ((!IS_NPC(vict) && HAS_FEAT(vict, FEAT_LIGHT_BLINDNESS)) || (IS_NPC(vict) && vict->monster_light_blindness)))
     saves -= 1;
   if (!IS_NPC(vict) && HAS_FEAT(vict, FEAT_SHADOW_MASTER) && IS_SHADOW_CONDITIONS(vict))
     saves += 2;
@@ -2067,6 +2067,17 @@ void affect_update(void)
   {                      /* go through everything */
     next_char = i->next; /* Cache next pointer in case character is extracted */
     religion_blessing_tick(i);
+    if (IS_NPC(i) && i->monster_light_blindness && IN_ROOM(i)!=NOWHERE)
+    {
+      bool bright=IS_DAYLIT(IN_ROOM(i));
+      if (bright && !i->char_specials.monster_light_exposed) {
+        struct affected_type light;
+        new_affect(&light); light.spell=AFFECT_MONSTER_LIGHT_BLIND; light.duration=1;
+        SET_BIT_AR(light.bitvector,AFF_BLIND); affect_to_char(i,&light);
+        send_to_char(i,"The sudden bright light blinds you!\r\n");
+      }
+      i->char_specials.monster_light_exposed=bright;
+    }
     if (IS_NPC(i) && i->monster_fast_healing > 0 && GET_POS(i) > POS_DEAD &&
         GET_HIT(i) < GET_MAX_HIT(i))
     {
@@ -4579,6 +4590,14 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
   if (casttype == CAST_SPELL && GET_CASTING_CLASS(ch) == CLASS_SORCERER)
     element = bloodline_convert_energy(ch, spellnum, element);
 
+  /* Negate an immune elemental spell before it can apply damage-linked conditions. */
+  if ((element==DAM_FIRE && MON_HAS_IMM(victim,MON_IMM_FIRE)) ||
+      (element==DAM_COLD && MON_HAS_IMM(victim,MON_IMM_COLD)) ||
+      (element==DAM_ACID && MON_HAS_IMM(victim,MON_IMM_ACID)) ||
+      (element==DAM_ELECTRIC && MON_HAS_IMM(victim,MON_IMM_ELECTRIC)) ||
+      (element==DAM_SOUND && MON_HAS_IMM(victim,MON_IMM_SONIC)) ||
+      (element==DAM_POISON && MON_HAS_IMM(victim,MON_IMM_POISON))) return 0;
+
   /* Apply Energy Specialization DC bonus for energy-type powers */
   if (!IS_NPC(ch) && (spellnum >= PSIONIC_POWER_START && spellnum <= PSIONIC_POWER_END))
   {
@@ -5480,8 +5499,10 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
   {
     enchantment_bonus -= 2; /* arcana golem */
   }
-  2 illusion_bonus += 2; /* gnome */
-}
+  if (HAS_FEAT(victim, FEAT_RESISTANCE_TO_ILLUSIONS))
+  {
+    illusion_bonus += 2; /* gnome */
+  }
 if (HAS_FEAT(victim, FEAT_PARALYSIS_RESIST))
 {
   paralysis_bonus += 4; /* duergar*/

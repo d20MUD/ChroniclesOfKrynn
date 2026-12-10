@@ -7151,6 +7151,7 @@ struct char_special_data
   time_t monster_special_ready[7];
   time_t monster_whirlwind_cooldown;
   time_t monster_resurrection_avoid_until;
+  bool monster_light_exposed;
   long monster_rend_target;
   int monster_rend_hits;
   bool monster_rend_used;
@@ -8142,6 +8143,17 @@ struct affected_type
 };
 
 /* The Maximum number of types that can be required to bypass DR. */
+#define MON_IMM_FIRE       (1 << 0)
+#define MON_IMM_COLD       (1 << 1)
+#define MON_IMM_ACID       (1 << 2)
+#define MON_IMM_ELECTRIC   (1 << 3)
+#define MON_IMM_SONIC      (1 << 4)
+#define MON_IMM_POISON     (1 << 5)
+#define MON_IMM_DISEASE    (1 << 6)
+#define MON_IMM_PARALYSIS  (1 << 7)
+#define MON_IMM_SLEEP      (1 << 8)
+#define MON_HAS_IMM(ch, flag) (IS_NPC(ch) && ((ch)->monster_immunities & (flag)))
+
 #define MAX_DR_BYPASS 3
 
 #define DR_BYPASS_CAT_UNUSED 0    /* Unused bypass - skip. */
@@ -8410,6 +8422,7 @@ struct char_data
   int monster_rake_count, monster_rake_die, monster_rend_die;
   int monster_amorphous, monster_resurrection_room, monster_channel_resistance;
   int monster_dr_amount, monster_dr_bypass, monster_fast_healing;
+  int monster_ferocity, monster_fortification, monster_immunities, monster_incorporeal, monster_light_blindness;
   struct { int chance, die, dc, recharge; } monster_special[7]; /* rock, trample, smother, strangle, trip, web, whirlwind */
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;

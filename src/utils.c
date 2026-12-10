@@ -1512,6 +1512,11 @@ int is_immune_to_crits(struct char_data *attacker, struct char_data *target)
   int powerful_being = 0;
 
   if (target && IS_NPC(target) && target->monster_amorphous) return TRUE;
+  if (target && attacker && IS_NPC(target) && target->monster_incorporeal &&
+      !is_using_ghost_touch_weapon(attacker)) return TRUE;
+  if (target && IS_NPC(target) && target->monster_fortification>0 &&
+      rand_number(1,100)<=target->monster_fortification &&
+      (!affected_by_spell(target,PSIONIC_EXPOSE_WEAKNESS) || rand_number(1,100)<=target->monster_fortification)) return TRUE;
 
   /* new code to help really powerful beings overcome checks here */
   if (IS_POWERFUL_BEING(attacker))
@@ -2603,6 +2608,7 @@ int skill_roll(struct char_data *ch, int skillnum)
   int roll = bloodline_conviction_roll(ch, d20(ch), BLOODLINE_ROLL_SKILL);
   int guidance = 0;
 
+  if (IS_NPC(ch) && ch->monster_light_blindness && IN_ROOM(ch)!=NOWHERE && IS_DAYLIT(IN_ROOM(ch))) roll--;
   if (affected_by_spell(ch, SPELL_GUIDANCE))
   {
     guidance = dice(1, 4);
@@ -6706,7 +6712,7 @@ int calculate_cp(struct obj_data *obj)
 
 bool is_incorporeal(struct char_data *ch)
 {
-  if (AFF_FLAGGED(ch, AFF_IMMATERIAL) || HAS_SUBRACE(ch, SUBRACE_INCORPOREAL))
+  if ((IS_NPC(ch) && ch->monster_incorporeal) || AFF_FLAGGED(ch, AFF_IMMATERIAL) || HAS_SUBRACE(ch, SUBRACE_INCORPOREAL))
     return true;
 
   // not the most elegant... but we can fix later if we want.
@@ -6715,6 +6721,7 @@ bool is_incorporeal(struct char_data *ch)
 
 bool paralysis_immunity(struct char_data *ch)
 {
+  if (ch && MON_HAS_IMM(ch,MON_IMM_PARALYSIS)) return TRUE;
   if (!ch)
     return FALSE;
   if (IS_NPC(ch) && MOB_FLAGGED(ch, MOB_NOPARALYZE))
@@ -6739,6 +6746,7 @@ bool paralysis_immunity(struct char_data *ch)
 
 bool sleep_immunity(struct char_data *ch)
 {
+  if (ch && MON_HAS_IMM(ch,MON_IMM_SLEEP)) return TRUE;
   if (!ch)
     return FALSE;
   if (ORACLE_HAS_CURSE(ch, ORACLE_RESTLESS) && CLASS_LEVEL(ch, CLASS_ORACLE) >= 15)
@@ -8592,6 +8600,7 @@ bool can_deafen(struct char_data *ch)
 // returns true if the target doesn't have immunity to disease
 bool can_disease(struct char_data *ch)
 {
+  if (MON_HAS_IMM(ch,MON_IMM_DISEASE)) return FALSE;
   if (ORACLE_HAS_CURSE(ch, ORACLE_WASTING) && CLASS_LEVEL(ch, CLASS_ORACLE) >= 10)
     return false;
   if (affected_by_spell(ch, SPELL_PANACEA))
@@ -8781,6 +8790,7 @@ bool can_blindsense_creature(struct char_data *ch, struct char_data *target)
 // returns true if the target doesn't have immunity to poison
 bool can_poison(struct char_data *ch)
 {
+  if (MON_HAS_IMM(ch,MON_IMM_POISON)) return FALSE;
   if (HAS_FEAT(ch, FEAT_DEMONIC_MIGHT))
     return FALSE;
   if (affected_by_spell(ch, SPELL_PANACEA))

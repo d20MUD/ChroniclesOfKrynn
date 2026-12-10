@@ -3087,6 +3087,10 @@ void update_damage_and_effects_over_time(void)
     if (!ch)
       return;
 
+    if (IS_NPC(ch) && ch->monster_ferocity && GET_HIT(ch)<0 && GET_POS(ch)>POS_DEAD)
+    {
+      if (damage(ch,ch,1,TYPE_SUFFERING,DAM_RESERVED_DBC,FALSE)<0) continue;
+    }
     monster_blood_drain_tick(ch);
 
     if (HAS_EVOLUTION(ch, EVOLUTION_GILLS))

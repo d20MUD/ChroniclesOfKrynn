@@ -3107,8 +3107,27 @@ int compute_armor_class(struct char_data *attacker, struct char_data *ch, int is
 
 // the whole update_pos system probably needs to be rethought -zusuk
 
+static bool monster_ferocity_position(struct char_data *victim)
+{
+  struct affected_type af;
+  if (!IS_NPC(victim) || !victim->monster_ferocity) return FALSE;
+  if (GET_HIT(victim)<=-MAX(1,GET_CON(victim))) { change_position(victim,POS_DEAD); return TRUE; }
+  if (GET_HIT(victim)<=0)
+  {
+    if (!affected_by_spell(victim,AFFECT_MONSTER_FEROCITY)) {
+      new_affect(&af); af.spell=AFFECT_MONSTER_FEROCITY; af.duration=-1;
+      SET_BIT_AR(af.bitvector,AFF_STAGGERED); affect_to_char(victim,&af);
+    }
+    if (GET_POS(victim)<POS_FIGHTING) change_position(victim,POS_FIGHTING);
+    return TRUE;
+  }
+  if (affected_by_spell(victim,AFFECT_MONSTER_FEROCITY)) affect_from_char(victim,AFFECT_MONSTER_FEROCITY);
+  return FALSE;
+}
+
 void update_pos_dam(struct char_data *victim)
 {
+  if (monster_ferocity_position(victim)) return;
   if (HAS_FEAT(victim, FEAT_DEATHLESS_FRENZY) && affected_by_spell(victim, SKILL_RAGE))
   {
     if (GET_HIT(victim) <= -121)
@@ -3213,6 +3232,7 @@ void update_pos_dam(struct char_data *victim)
 void update_pos(struct char_data *victim)
 {
   legendary_loadout_invalidate(victim);
+  if (monster_ferocity_position(victim)) return;
   if (HAS_FEAT(victim, FEAT_DEATHLESS_FRENZY) && affected_by_spell(victim, SKILL_RAGE))
   {
     if (GET_HIT(victim) <= -121)
@@ -7121,8 +7141,29 @@ static int damage_handling_epic(struct char_data *ch, struct char_data *victim, 
   /* checking for actual damage, acceptable attacktypes and other dummy checks */
   if (dam > 0 && ok_damage_handling(attacktype) && victim != ch)
   {
+    if ((dam_type==DAM_FIRE && MON_HAS_IMM(victim,MON_IMM_FIRE)) ||
+        (dam_type==DAM_COLD && MON_HAS_IMM(victim,MON_IMM_COLD)) ||
+        (dam_type==DAM_ACID && MON_HAS_IMM(victim,MON_IMM_ACID)) ||
+        (dam_type==DAM_ELECTRIC && MON_HAS_IMM(victim,MON_IMM_ELECTRIC)) ||
+        (dam_type==DAM_SOUND && MON_HAS_IMM(victim,MON_IMM_SONIC)) ||
+        (dam_type==DAM_POISON && MON_HAS_IMM(victim,MON_IMM_POISON))) return 0;
     if (dam_type == DAM_POISON && !can_poison(victim))
       return 0;
+    if (IS_NPC(victim) && victim->monster_incorporeal && !IS_INCORPOREAL(ch) &&
+        !is_using_ghost_touch_weapon(ch) && !AFF_FLAGGED(ch,AFF_BLINKING) &&
+        dam_type!=DAM_FORCE && attacktype!=ABILITY_CHANNEL_POSITIVE_ENERGY &&
+        attacktype!=ABILITY_CHANNEL_NEGATIVE_ENERGY)
+    {
+      struct obj_data *strike=NULL;
+      if (attack_type==ATTACK_TYPE_OFFHAND || attack_type==ATTACK_TYPE_OFFHAND_SNEAK)
+        strike=GET_EQ(ch,WEAR_WIELD_OFFHAND);
+      else if (attack_type==ATTACK_TYPE_RANGED) strike=weapon;
+      else if (attack_type==ATTACK_TYPE_PRIMARY || attack_type==ATTACK_TYPE_PRIMARY_SNEAK || attack_type==ATTACK_TYPE_TWOHAND)
+        strike=GET_EQ(ch,WEAR_WIELD_2H) ? GET_EQ(ch,WEAR_WIELD_2H) : GET_EQ(ch,WEAR_WIELD_1);
+      if (!is_spell && !(strike && IS_SET_AR(GET_OBJ_EXTRA(strike),ITEM_MAGIC)) &&
+          !HAS_EVOLUTION(ch,EVOLUTION_MAGIC_ATTACKS) && !AFF2_FLAGGED(ch,AFF2_MAGIC_ATTACKS)) return 0;
+      dam/=2;
+    }
 
     if (!origin && !(ch->epic_attack_depth<=1 && ch->epic_prechecked_victim==GET_ID(victim)) &&
         native_weapon_avoidance(ch,victim,attacktype,dam_type,attack_type)<0) return -1;
@@ -7342,7 +7383,7 @@ static int damage_handling_epic(struct char_data *ch, struct char_data *victim, 
       // We want to handle incorporeal affect on damage before applying damage reduction
       // damage by a spell will always do full damage to incorporeal creatures
       // we halve damage against an incorporeal person in most circumstances
-      if (IS_INCORPOREAL(victim))
+      if (IS_INCORPOREAL(victim) && !(IS_NPC(victim) && victim->monster_incorporeal))
       {
         // damage is normal if you're using a ghost touch weapon, or you're incorporeal yourself
         if (is_using_ghost_touch_weapon(ch) || IS_INCORPOREAL(ch) || AFF_FLAGGED(ch, AFF_BLINKING))
@@ -10441,7 +10482,7 @@ int compute_damage_bonus(struct char_data *ch, struct char_data *vict, struct ob
   }
 
   /* light blindness - dayblind, underdark/underworld penalties */
-  if (!IS_NPC(ch) && IS_DAYLIT(IN_ROOM(ch)) && HAS_FEAT(ch, FEAT_LIGHT_BLINDNESS))
+  if (IN_ROOM(ch)!=NOWHERE && IS_DAYLIT(IN_ROOM(ch)) && ((!IS_NPC(ch) && HAS_FEAT(ch, FEAT_LIGHT_BLINDNESS)) || (IS_NPC(ch) && ch->monster_light_blindness)))
   {
     dambonus -= 1;
     if (display_mode)
@@ -12123,7 +12164,7 @@ int compute_hit_damage(struct char_data *ch, struct char_data *victim, int w_typ
   }
 
   /* Inquisitor Instant Death: 3% proc chance on hit vs studied target */
-  if (mode == MODE_NORMAL_HIT && !IS_NPC(ch) && victim && !(IS_NPC(victim) && victim->monster_amorphous) && has_inquisitor_instant_death(ch) &&
+  if (mode == MODE_NORMAL_HIT && !IS_NPC(ch) && victim && !(IS_NPC(victim) && (victim->monster_amorphous || (victim->monster_fortification && is_immune_to_crits(ch,victim)))) && has_inquisitor_instant_death(ch) &&
       is_inquisitor_studied_target(ch, victim))
   {
     if (rand_number(1, 100) <= 3) /* 3% chance */
@@ -13731,7 +13772,7 @@ int compute_attack_bonus_full(struct char_data *ch,     /* Attacker */
   }
 #endif
   /* light blindness - dayblind, underdark/underworld penalties */
-  if (!IS_NPC(ch) && IS_DAYLIT(IN_ROOM(ch)) && HAS_FEAT(ch, FEAT_LIGHT_BLINDNESS))
+  if (IN_ROOM(ch)!=NOWHERE && IS_DAYLIT(IN_ROOM(ch)) && ((!IS_NPC(ch) && HAS_FEAT(ch, FEAT_LIGHT_BLINDNESS)) || (IS_NPC(ch) && ch->monster_light_blindness)))
   {
     bonuses[BONUS_TYPE_RACIAL] -= 1;
     if (display)
@@ -15438,7 +15479,8 @@ static int can_sneak_attack_anatomy(struct char_data *ch,struct char_data *victi
   if (!HAS_FEAT(ch, FEAT_SNEAK_ATTACK) && get_monk_deadly_precision_dice(ch) <= 0)
     return FALSE;
 
-  if (IS_NPC(victim) && victim->monster_amorphous) return FALSE;
+  if (IS_NPC(victim) && (victim->monster_amorphous ||
+      (victim->monster_incorporeal && !is_using_ghost_touch_weapon(ch)))) return FALSE;
 
   if (!bypass && HAS_REAL_FEAT(victim, FEAT_ESSENCE_OF_UNDEATH))
     return FALSE;
@@ -16280,7 +16322,8 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     can_sneak_attack_anatomy(ch,victim,TRUE) && epic_third_anatomy(ch,victim,wielded);
   /* impromptu sneak attack */
   if ((attack_type == ATTACK_TYPE_PRIMARY_SNEAK || attack_type == ATTACK_TYPE_OFFHAND_SNEAK) &&
-      !(IS_NPC(victim) && victim->monster_amorphous) &&
+      !(IS_NPC(victim) && victim->monster_fortification && is_immune_to_crits(ch,victim)) &&
+      !(IS_NPC(victim) && (victim->monster_amorphous || (victim->monster_incorporeal && !is_using_ghost_touch_weapon(ch)))) &&
       (!HAS_REAL_FEAT(victim,FEAT_ESSENCE_OF_UNDEATH) || anatomy_bypass))
   {
     /* Display why we are sneak attacking */
@@ -16304,7 +16347,8 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     /* Calculate regular sneak attack damage. */
   }
 
-  else if (!(IS_NPC(victim) && victim->monster_amorphous) &&
+  else if (!(IS_NPC(victim) && (victim->monster_amorphous || (victim->monster_incorporeal && !is_using_ghost_touch_weapon(ch)))) &&
+           !(IS_NPC(victim) && victim->monster_fortification && is_immune_to_crits(ch,victim)) &&
            (!HAS_REAL_FEAT(victim,FEAT_ESSENCE_OF_UNDEATH) || anatomy_bypass) &&
            (anatomy_bypass || can_sneak_attack(ch, victim) || (type == TYPE_ATTACK_OF_OPPORTUNITY && !IS_NPC(ch) &&
                                             has_perk(ch, PERK_ROGUE_OPPORTUNIST_2))))

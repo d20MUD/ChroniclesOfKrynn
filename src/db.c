@@ -2991,6 +2991,11 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
     { mob_proto[i].monster_displace[which].chance=chance; mob_proto[i].monster_displace[which].feet=feet; }
     else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
   }
+  CASE("MonsterFerocity") { RANGE(0,1); mob_proto[i].monster_ferocity=num_arg; }
+  CASE("MonsterFortification") { RANGE(0,100); mob_proto[i].monster_fortification=num_arg; }
+  CASE("MonsterImmunities") { RANGE(0,511); mob_proto[i].monster_immunities=num_arg; }
+  CASE("MonsterIncorporeal") { RANGE(0,1); mob_proto[i].monster_incorporeal=num_arg; }
+  CASE("MonsterLightBlindness") { RANGE(0,1); mob_proto[i].monster_light_blindness=num_arg; }
   CASE("MonsterAmorphous") { RANGE(0,1); mob_proto[i].monster_amorphous=num_arg; }
   CASE("MonsterResurrectionRoom") { RANGE(0,2147483647); mob_proto[i].monster_resurrection_room=num_arg; }
   CASE("MonsterChannelResistance") { RANGE(0,100); mob_proto[i].monster_channel_resistance=num_arg; }

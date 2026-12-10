@@ -10,6 +10,7 @@
 #include "monster_area.h"
 #include <sys/stat.h>
 int can_sneak_attack(struct char_data *, struct char_data *);
+int damage_handling(struct char_data *,struct char_data *,int,int,int,int);
 void update_damage_and_effects_over_time(void);
 
 int __wrap_main(int argc, char **argv)
@@ -959,6 +960,44 @@ int __wrap_main(int argc, char **argv)
     assert(IN_ROOM(item)==0 && !beast->carrying);
     out=fopen("etc/monster_resurrection_1","r"); assert(out); fclose(out);
     assert(monster_resurrection_cooldown(1)==fixture_time+SECS_PER_MUD_YEAR);
+  }
+  {
+    struct char_data *beast=fixture(800051,true), *attacker=fixture(800052,false);
+    struct descriptor_data *d=attacker->desc; char open[]="t", category[]="2",quit[]="q";
+    char choices[][4]={"6","7","8","9","10"};
+    char enabled[]="enabled 1", chance[]="chance 100", fire[]="toggle 1", poison[]="toggle 6", paralysis[]="toggle 8";
+    char *contents=NULL; size_t length=0; FILE *out;
+    int hp;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,category);
+    medit_parse(d,choices[0]); medit_parse(d,enabled); medit_parse(d,quit);
+    medit_parse(d,choices[1]); medit_parse(d,chance); medit_parse(d,quit);
+    medit_parse(d,choices[2]); medit_parse(d,fire); medit_parse(d,poison); medit_parse(d,paralysis); medit_parse(d,quit);
+    medit_parse(d,choices[3]); medit_parse(d,enabled); medit_parse(d,quit);
+    medit_parse(d,choices[4]); medit_parse(d,enabled); medit_parse(d,quit);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterFerocity: 1\n") && strstr(contents,"MonsterFortification: 100\n") &&
+           strstr(contents,"MonsterImmunities: 161\n") && strstr(contents,"MonsterIncorporeal: 1\n") &&
+           strstr(contents,"MonsterLightBlindness: 1\n")); free(contents);
+    assert(is_immune_to_crits(attacker,beast) && !can_poison(beast) && paralysis_immunity(beast));
+    assert(IS_INCORPOREAL(beast));
+    assert(damage_handling(attacker,beast,20,TYPE_HIT,DAM_FIRE,ATTACK_TYPE_UNARMED)==0);
+    assert(damage_handling(attacker,beast,20,TYPE_HIT,DAM_BLUDGEON,ATTACK_TYPE_UNARMED)==0);
+    beast->monster_incorporeal=0;
+    GET_HIT(beast)=-1; update_pos(beast);
+    assert(GET_POS(beast)>=POS_FIGHTING && AFF_FLAGGED(beast,AFF_STAGGERED));
+    hp=GET_HIT(beast); update_damage_and_effects_over_time(); assert(GET_HIT(beast)==hp-1);
+    GET_HIT(beast)=1; update_pos(beast); assert(!affected_by_spell(beast,AFFECT_MONSTER_FEROCITY));
+    SET_BIT(ROOM_AFFECTIONS(0),RAFF_LIGHT); affect_update(); assert(AFF_FLAGGED(beast,AFF_BLIND));
+    affect_update(); assert(!affected_by_spell(beast,AFFECT_MONSTER_LIGHT_BLIND));
+    affect_update(); assert(!affected_by_spell(beast,AFFECT_MONSTER_LIGHT_BLIND));
+    REMOVE_BIT(ROOM_AFFECTIONS(0),RAFF_LIGHT); affect_update();
+    SET_BIT(ROOM_AFFECTIONS(0),RAFF_LIGHT); affect_update(); assert(AFF_FLAGGED(beast,AFF_BLIND));
+    REMOVE_BIT(ROOM_AFFECTIONS(0),RAFF_LIGHT); affect_from_char(beast,AFFECT_MONSTER_LIGHT_BLIND);
+    GET_HIT(beast)=-GET_CON(beast); update_pos(beast); assert(GET_POS(beast)==POS_DEAD); GET_HIT(beast)=1; GET_POS(beast)=POS_STANDING;
+    { int j; for (j=0;j<5;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); } }
+    assert(!beast->monster_ferocity && !beast->monster_fortification && !beast->monster_immunities && !beast->monster_incorporeal && !beast->monster_light_blindness);
+    free(d->olc); d->olc=NULL;
   }
   puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;

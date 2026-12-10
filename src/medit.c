@@ -761,7 +761,9 @@ static bool medit_monster_ability_is_set(struct descriptor_data *d, int category
   if (category==1) { struct char_data *mob=OLC_MOB(d);
     switch (index) { case 0: return mob->monster_amorphous; case 1: return mob->monster_resurrection_room;
       case 2: return mob->monster_channel_resistance; case 3: return mob->monster_dr_amount;
-      case 4: return mob->monster_fast_healing; default: return FALSE; } }
+      case 4: return mob->monster_fast_healing; case 5: return mob->monster_ferocity;
+      case 6: return mob->monster_fortification; case 7: return mob->monster_immunities;
+      case 8: return mob->monster_incorporeal; case 9: return mob->monster_light_blindness; default: return FALSE; } }
   return category == 0 && ((index == 0 && OLC_MOB(d)->monster_ability_damage.ability != 0) ||
                            (index == 1 && OLC_MOB(d)->monster_attach_chance != 0) ||
                            (index == 2 && OLC_MOB(d)->monster_bleed.chance != 0) ||
@@ -1231,19 +1233,29 @@ static void medit_monster_rock_trample_menu(struct descriptor_data *d, int which
 static void medit_monster_defense_menu(struct descriptor_data *d, int which)
 {
   struct char_data *mob=OLC_MOB(d);
-  const char *names[]={"enabled","room","bonus","amount","amount"};
-  int values[]={mob->monster_amorphous,mob->monster_resurrection_room,mob->monster_channel_resistance,mob->monster_dr_amount,mob->monster_fast_healing};
+  const char *names[]={"enabled","room","bonus","amount","amount","enabled","chance","selected","enabled","enabled"};
+  int values[]={mob->monster_amorphous,mob->monster_resurrection_room,mob->monster_channel_resistance,mob->monster_dr_amount,mob->monster_fast_healing,mob->monster_ferocity,mob->monster_fortification,mob->monster_immunities,mob->monster_incorporeal,mob->monster_light_blindness};
   get_char_colors(d->character); medit_monster_ability_help(d,1,which);
-  write_to_output(d,"%s%s%s: %s%d%s\r\n",grn,names[which],nrm,yel,values[which],nrm);
+  if (which!=7) write_to_output(d,"%s%s%s: %s%d%s\r\n",grn,names[which],nrm,yel,values[which],nrm);
   if (which==3) write_to_output(d,"%sbypass%s: %s%d%s\r\n"
       "  0 none     1 magic      2 silver     3 cold iron\r\n"
       "  4 adamantine  5 good   6 evil       7 lawful\r\n"
       "  8 chaotic  9 bludgeon  10 slashing  11 piercing\r\n",grn,nrm,yel,mob->monster_dr_bypass,nrm);
+  if (which==7) {
+    const char *labels[]={"fire","cold","acid","electricity","sonic","poison","disease","paralysis","sleep"};
+    int j;
+    write_to_output(d,"\r\n");
+    for (j=0;j<9;j++) write_to_output(d,"%s%2d%s) %-12s %s%-3s%s%s",grn,j+1,nrm,labels[j],yel,(mob->monster_immunities & (1<<j)) ? "ON" : "off",nrm,j%2 ? "\r\n" : "    ");
+    write_to_output(d,"\r\nMultiple immunities can be ON at once. Use toggle <1-9> to change each one; %sQ%s to return: ",grn,nrm);
+    OLC_MODE(d)=MEDIT_MONSTER_DEFENSE_EDIT+which; return;
+  }
   if (which==0) write_to_output(d,"Set enabled <0-1>; ");
   else if (which==1) write_to_output(d,"Set room <vnum> (0 disables); ");
   else if (which==2) write_to_output(d,"Set bonus <0-100>; ");
   else if (which==3) write_to_output(d,"Set amount <0-100>, bypass <0-11>; ");
-  else write_to_output(d,"Set amount <0-100> hp/round; ");
+  else if (which==4) write_to_output(d,"Set amount <0-100> hp/round; ");
+  else if (which==6) write_to_output(d,"Set chance <0-100> percent; ");
+  else write_to_output(d,"Set enabled <0-1>; ");
   write_to_output(d,"%sQ%s to return: ",grn,nrm);
   OLC_MODE(d)=MEDIT_MONSTER_DEFENSE_EDIT+which;
 }
@@ -1253,7 +1265,7 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
-  if (OLC_MODE(d)>=MEDIT_MONSTER_DEFENSE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_DEFENSE_EDIT+4)
+  if (OLC_MODE(d)>=MEDIT_MONSTER_DEFENSE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_DEFENSE_EDIT+9)
   {
     int which=OLC_MODE(d)-MEDIT_MONSTER_DEFENSE_EDIT, number;
     struct char_data *mob=OLC_MOB(d); char field[32],value[32],extra[2]; long parsed;
@@ -1268,6 +1280,11 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     else if (which==3 && !strcasecmp(field,"amount") && number<=100) mob->monster_dr_amount=number;
     else if (which==3 && !strcasecmp(field,"bypass") && number<=11) mob->monster_dr_bypass=number;
     else if (which==4 && !strcasecmp(field,"amount") && number<=100) mob->monster_fast_healing=number;
+    else if (which==5 && !strcasecmp(field,"enabled") && number<=1) mob->monster_ferocity=number;
+    else if (which==6 && !strcasecmp(field,"chance") && number<=100) mob->monster_fortification=number;
+    else if (which==7 && !strcasecmp(field,"toggle") && number>=1 && number<=9) mob->monster_immunities^=(1<<(number-1));
+    else if (which==8 && !strcasecmp(field,"enabled") && number<=1) mob->monster_incorporeal=number;
+    else if (which==9 && !strcasecmp(field,"enabled") && number<=1) mob->monster_light_blindness=number;
     else { write_to_output(d,"Invalid field or value (room must exist): "); return; }
     OLC_VAL(d)=1; medit_monster_defense_menu(d,which); return;
   }
@@ -1589,7 +1606,7 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
   if (category==1) {
-    for (n=0;n<5;n++) if ((strlen(arg)==1 && arg[0]=='1'+n) || !strcasecmp(arg,monster_reference_1[n].name))
+    for (n=0;n<10;n++) if ((*arg && strspn(arg,"0123456789")==strlen(arg) && atoi(arg)==(int)n+1) || !strcasecmp(arg,monster_reference_1[n].name))
     { medit_monster_defense_menu(d,(int)n); return; }
   }
   if (category==0 && (!strcmp(arg,"32") || !strcasecmp(arg,"rock throwing"))) { medit_monster_rock_trample_menu(d,0); return; }
@@ -1676,14 +1693,19 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
     }
-    if (category==1 && choice<=5)
+    if (category==1 && choice<=10)
     {
       struct char_data *mob=OLC_MOB(d);
       if (choice==1) mob->monster_amorphous=0;
       else if (choice==2) mob->monster_resurrection_room=0;
       else if (choice==3) mob->monster_channel_resistance=0;
       else if (choice==4) mob->monster_dr_amount=mob->monster_dr_bypass=0;
-      else mob->monster_fast_healing=0;
+      else if (choice==5) mob->monster_fast_healing=0;
+      else if (choice==6) mob->monster_ferocity=0;
+      else if (choice==7) mob->monster_fortification=0;
+      else if (choice==8) mob->monster_immunities=0;
+      else if (choice==9) mob->monster_incorporeal=0;
+      else mob->monster_light_blindness=0;
       OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
       write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
@@ -2095,7 +2117,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DEFENSE_EDIT+4)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DEFENSE_EDIT+9)
   {
     medit_monster_reference_parse(d, arg);
     return;

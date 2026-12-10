@@ -21140,7 +21140,8 @@ int get_perk_weapon_damage_bonus(struct char_data *ch, struct obj_data *wielded,
   bonus += get_bard_warchanters_dominance_damage_bonus(ch);
 
   /* Add Bard Swashbuckler perks; their extra damage is precision. */
-  if (!victim || !IS_NPC(victim) || !victim->monster_amorphous)
+  if (!victim || !IS_NPC(victim) || (!victim->monster_amorphous && (!victim->monster_incorporeal || is_using_ghost_touch_weapon(ch)) &&
+      (!victim->monster_fortification || !is_immune_to_crits(ch,victim))))
   {
   /* Precise Strike I: +1 precision damage per rank with appropriate weapons */
   bonus += get_bard_precise_strike_i_bonus(ch);

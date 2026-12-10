@@ -243,3 +243,20 @@ The monster ability editor's second category configures the following defenses:
   weapon and natural attacks. Existing legacy flat DR remains in effect.
 * **Fast Healing**: The configured number of hit points is recovered each
   combat round while alive, up to maximum HP, including during combat.
+* **Ferocity**: The monster remains conscious and staggered at zero or negative
+  HP. It loses one HP per combat round below zero and dies at negative
+  Constitution. Healing above zero removes the ferocity stagger.
+* **Fortification**: Set the percentage chance to negate critical hits and
+  precision attacks. Expose Weakness causes two checks, both of which must
+  block the attack.
+* **Immunity**: Toggle individual immunities to fire, cold, acid, electricity,
+  sonic, poison, disease, paralysis and sleep. Damage immunity is applied in
+  the damage pipeline; disease, poison, paralysis and sleep also use their
+  existing immunity checks.
+* **Incorporeal**: Nonmagical attacks from corporeal attackers do no damage;
+  magic weapons and spells deal half damage. Force, channeled energy, ghost
+  touch and incorporeal attackers deal full damage. Existing incorporeal
+  interaction rules also apply.
+* **Light Blindness**: On exposure to sunlight or a daylight room effect, the
+  monster is blinded for one round. Continued exposure imposes -1 on attacks,
+  weapon damage, saves and skill checks. Darkness resets the exposure trigger.

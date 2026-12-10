@@ -440,6 +440,11 @@ int write_mobile_espec(mob_vnum mvnum, struct char_data *mob, FILE *fd)
   if (mob->monster_rake_count) fprintf(fd,"MonsterRake: %d\n",mob->monster_rake_count);
   if (mob->monster_rake_die) fprintf(fd,"MonsterRakeDie: %d\n",mob->monster_rake_die);
   if (mob->monster_rend_die) fprintf(fd,"MonsterRend: %d\n",mob->monster_rend_die);
+  if (mob->monster_ferocity) fprintf(fd,"MonsterFerocity: 1\n");
+  if (mob->monster_fortification) fprintf(fd,"MonsterFortification: %d\n",mob->monster_fortification);
+  if (mob->monster_immunities) fprintf(fd,"MonsterImmunities: %d\n",mob->monster_immunities);
+  if (mob->monster_incorporeal) fprintf(fd,"MonsterIncorporeal: 1\n");
+  if (mob->monster_light_blindness) fprintf(fd,"MonsterLightBlindness: 1\n");
   if (mob->monster_amorphous) fprintf(fd,"MonsterAmorphous: 1\n");
   if (mob->monster_resurrection_room) fprintf(fd,"MonsterResurrectionRoom: %d\n",mob->monster_resurrection_room);
   if (mob->monster_channel_resistance) fprintf(fd,"MonsterChannelResistance: %d\n",mob->monster_channel_resistance);
