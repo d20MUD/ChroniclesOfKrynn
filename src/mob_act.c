@@ -287,7 +287,7 @@ void mobile_activity(void)
     }
 
     /* Aggressive Mobs */
-    if (!MOB_FLAGGED(ch, MOB_HELPER) &&
+    if (!MOB_FLAGGED(ch, MOB_HELPER) && ch->char_specials.monster_resurrection_avoid_until<=time(NULL) &&
         (!AFF_FLAGGED(ch, AFF_BLIND) || !AFF_FLAGGED(ch, AFF_CHARM)))
     {
       found = FALSE;

@@ -410,7 +410,7 @@ int get_perk_spell_points_bonus(struct char_data *ch);
 int get_perk_ac_bonus(struct char_data *ch);
 int get_perk_save_bonus(struct char_data *ch, int save_type);
 int get_perk_skill_bonus(struct char_data *ch, int skill_num);
-int get_perk_weapon_damage_bonus(struct char_data *ch, struct obj_data *wielded);
+int get_perk_weapon_damage_bonus(struct char_data *ch, struct obj_data *wielded, struct char_data *victim);
 int get_perk_weapon_tohit_bonus(struct char_data *ch, struct obj_data *wielded);
 
 /* Alchemist Mutagenist helper functions */

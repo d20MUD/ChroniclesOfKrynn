@@ -16162,7 +16162,7 @@ ACMD(do_curtain_call)
     num_targets++;
 
     /* Simple hit/miss and damage */
-    damage = get_bard_curtain_call_damage_bonus(ch) + dice(1, 4) + 2;
+    damage = ((IS_NPC(victim) && victim->monster_amorphous) ? 0 : get_bard_curtain_call_damage_bonus(ch)) + dice(1, 4) + 2;
 
     if (GET_HIT(victim) > 0 && damage >= GET_HIT(victim) &&
         combat_death_knight_survive_execution(ch, victim, DAM_SOUND))

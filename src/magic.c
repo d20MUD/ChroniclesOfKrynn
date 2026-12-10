@@ -185,9 +185,9 @@ int compute_spell_res(struct char_data *ch, struct char_data *vict, int modifier
   /* === CREATURE TYPE SPELL RESISTANCE === */
 
   /* Liches are powerful undead with strong spell resistance */
-  if (IS_LICH(vict) && !epic_destiny_undead_level(vict,DESTINY_LICH))
+  if (IS_LICH(vict) && !epic_destiny_undead_level(vict, DESTINY_LICH))
     resist = MAX(resist, 15 + GET_LEVEL(vict));
-  resist=MAX(resist,epic_destiny_undead_sr(vict));
+  resist = MAX(resist, epic_destiny_undead_sr(vict));
 
   /* Dragons naturally have spell resistance
    * Base dragon SR is a flat 25 (powerful but doesn't scale) */
@@ -297,7 +297,7 @@ int mag_resistance(struct char_data *ch, struct char_data *vict, int modifier)
   if (!IS_NPC(ch) && HAS_FEAT(ch, FEAT_EPIC_SPELL_PENETRATION))
     challenge += 4;
   challenge += get_spell_penetration_bonus(ch);
-  challenge += epic_destiny_cast_bonus(ch,ED_PENETRATION,ch->epic_spell_context);
+  challenge += epic_destiny_cast_bonus(ch, ED_PENETRATION, ch->epic_spell_context);
   /* Blackguard: Warding Malice - reduce caster's penetration vs blackguard */
   if (!IS_NPC(vict) && has_blackguard_warding_malice(vict) && ch)
   {
@@ -345,7 +345,8 @@ int mag_resistance(struct char_data *ch, struct char_data *vict, int modifier)
   }
 
   challenge += epic_device_penetration(ch);
-  if(!ch->epic_reaction_depth) challenge = bloodline_retry_spell_resistance(ch, challenge, resist, penetration_die);
+  if (!ch->epic_reaction_depth)
+    challenge = bloodline_retry_spell_resistance(ch, challenge, resist, penetration_die);
 
   // success?
   if (resist > challenge)
@@ -376,7 +377,8 @@ int compute_mag_saves(struct char_data *vict, int type, int modifier)
   {
   case SAVING_FORT:
     saves += GET_CON_BONUS(vict);
-    if (epic_feat_rank(vict, FEAT_EPIC_FORTITUDE)) saves += 4;
+    if (epic_feat_rank(vict, FEAT_EPIC_FORTITUDE))
+      saves += 4;
     if (!IS_NPC(vict) && HAS_FEAT(vict, FEAT_GREAT_FORTITUDE))
       saves += 2;
     if (!IS_NPC(vict) && GET_SKILL(vict, SKILL_EPIC_FORTITUDE))
@@ -386,7 +388,8 @@ int compute_mag_saves(struct char_data *vict, int type, int modifier)
     break;
   case SAVING_REFL:
     saves += GET_DEX_BONUS(vict);
-    if (epic_feat_rank(vict, FEAT_EPIC_REFLEXES)) saves += 4;
+    if (epic_feat_rank(vict, FEAT_EPIC_REFLEXES))
+      saves += 4;
     if (!IS_NPC(vict) && HAS_FEAT(vict, FEAT_LIGHTNING_REFLEXES))
       saves += 2;
     if (!IS_NPC(vict) && HAS_FEAT(vict, FEAT_GRACE))
@@ -414,7 +417,8 @@ int compute_mag_saves(struct char_data *vict, int type, int modifier)
 
   case SAVING_WILL:
     saves += GET_WIS_BONUS(vict);
-    if (epic_feat_rank(vict, FEAT_EPIC_WILL)) saves += 4;
+    if (epic_feat_rank(vict, FEAT_EPIC_WILL))
+      saves += 4;
     if (!IS_NPC(vict) && HAS_FEAT(vict, FEAT_IRON_WILL))
       saves += 2;
     if (!IS_NPC(vict) && GET_SKILL(vict, SKILL_EPIC_WILL))
@@ -486,20 +490,25 @@ int compute_mag_saves(struct char_data *vict, int type, int modifier)
   saves += class_rally_save(vict, type);
   if (ORACLE_HEAVENS_FINAL(vict))
   {
-    int location = type == SAVING_FORT ? APPLY_SAVING_FORT : type == SAVING_REFL ? APPLY_SAVING_REFL :
-                   type == SAVING_WILL ? APPLY_SAVING_WILL : type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
+    int location = type == SAVING_FORT     ? APPLY_SAVING_FORT
+                   : type == SAVING_REFL   ? APPLY_SAVING_REFL
+                   : type == SAVING_WILL   ? APPLY_SAVING_WILL
+                   : type == SAVING_POISON ? APPLY_SAVING_POISON
+                                           : APPLY_SAVING_DEATH;
     saves += epic_typed_increment(vict, location, 0, BONUS_TYPE_RESISTANCE, 2);
   }
   {
-    int location = type == SAVING_FORT ? APPLY_SAVING_FORT :
-                   type == SAVING_REFL ? APPLY_SAVING_REFL :
-                   type == SAVING_WILL ? APPLY_SAVING_WILL :
-                   type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
+    int location = type == SAVING_FORT     ? APPLY_SAVING_FORT
+                   : type == SAVING_REFL   ? APPLY_SAVING_REFL
+                   : type == SAVING_WILL   ? APPLY_SAVING_WILL
+                   : type == SAVING_POISON ? APPLY_SAVING_POISON
+                                           : APPLY_SAVING_DEATH;
     saves += epic_typed_increment(vict, location, 0, BONUS_TYPE_MORALE, oracle_battle_morale(vict));
   }
-  if (type == SAVING_REFL) saves += final_batch_bonus(vict, APPLY_SAVING_REFL);
+  if (type == SAVING_REFL)
+    saves += final_batch_bonus(vict, APPLY_SAVING_REFL);
   /* No originating attack is known here: include only unconditional bonuses. */
-  saves += epic_destiny_save_bonus(vict,type,0,-1);
+  saves += epic_destiny_save_bonus(vict, type, 0, -1);
   return MIN(99, saves);
 }
 
@@ -547,12 +556,16 @@ const char *save_names[NUM_SAVINGS] = {"Fort", "Refl", "Will", "Poison", "Death"
 /* Resolve contextual Heavens bonuses as typed increments over existing gear/effects. */
 static int oracle_heavens_save_location(int type)
 {
-  return type == SAVING_FORT ? APPLY_SAVING_FORT : type == SAVING_REFL ? APPLY_SAVING_REFL :
-         type == SAVING_WILL ? APPLY_SAVING_WILL : type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
+  return type == SAVING_FORT     ? APPLY_SAVING_FORT
+         : type == SAVING_REFL   ? APPLY_SAVING_REFL
+         : type == SAVING_WILL   ? APPLY_SAVING_WILL
+         : type == SAVING_POISON ? APPLY_SAVING_POISON
+                                 : APPLY_SAVING_DEATH;
 }
 static int oracle_heavens_insight_consume(struct char_data *vict, int type)
 {
-  if (vict->char_specials.oracle_heavens_insight_until <= time(NULL)) return 0;
+  if (vict->char_specials.oracle_heavens_insight_until <= time(NULL))
+    return 0;
   vict->char_specials.oracle_heavens_insight_until = 0;
   send_to_char(vict, "Your starry insight guides your saving throw.\r\n");
   return epic_typed_increment(vict, oracle_heavens_save_location(type), 0, BONUS_TYPE_INSIGHT, 2);
@@ -560,20 +573,28 @@ static int oracle_heavens_insight_consume(struct char_data *vict, int type)
 static int oracle_heavens_ward_increment(struct char_data *vict, int type, int effect, int school)
 {
   if (vict->char_specials.oracle_heavens_ward_until <= time(NULL) || ORACLE_HEAVENS_FINAL(vict) ||
-      !(is_spell_mind_affecting(effect) || is_fear_spell(effect) || school == ENCHANTMENT)) return 0;
-  return epic_typed_increment(vict, oracle_heavens_save_location(type), 0, BONUS_TYPE_RESISTANCE, 2);
+      !(is_spell_mind_affecting(effect) || is_fear_spell(effect) || school == ENCHANTMENT))
+    return 0;
+  return epic_typed_increment(vict, oracle_heavens_save_location(type), 0, BONUS_TYPE_RESISTANCE,
+                              2);
 }
-static int savingthrow_resolve(struct char_data *,struct char_data *,int,int,int,int,int,int,int);
-int savingthrow_full(struct char_data *ch,struct char_data *vict,int type,int modifier,
-    int casttype,int level,int school,int spellnum)
-{ return savingthrow_resolve(ch,vict,type,modifier,casttype,level,school,spellnum,0); }
-int savingthrow_destiny(struct char_data *ch,struct char_data *vict,int type,int dc,int spell)
-{ return savingthrow_resolve(ch,vict,type,0,CAST_INNATE,dc-10,NOSCHOOL,spell,dc); }
+static int savingthrow_resolve(struct char_data *, struct char_data *, int, int, int, int, int, int,
+                               int);
+int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int modifier,
+                     int casttype, int level, int school, int spellnum)
+{
+  return savingthrow_resolve(ch, vict, type, modifier, casttype, level, school, spellnum, 0);
+}
+int savingthrow_destiny(struct char_data *ch, struct char_data *vict, int type, int dc, int spell)
+{
+  return savingthrow_resolve(ch, vict, type, 0, CAST_INNATE, dc - 10, NOSCHOOL, spell, dc);
+}
 static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int type, int modifier,
-                     int casttype, int level, int school, int spellnum,int explicit_dc)
+                               int casttype, int level, int school, int spellnum, int explicit_dc)
 {
   int challenge = 10, // 10 is base DC
-      diceroll = bloodline_conviction_roll(vict, d20(vict), BLOODLINE_ROLL_SAVE), stat_bonus = 0, savethrow = 0;
+      diceroll = bloodline_conviction_roll(vict, d20(vict), BLOODLINE_ROLL_SAVE), stat_bonus = 0,
+      savethrow = 0;
   int retry_insight = bloodline_affect_bonus(vict, AFFECT_TOUCH_OF_DESTINY);
   int heavens_insight_added = 0, heavens_resistance_added = 0;
   struct affected_type *af = NULL;
@@ -633,15 +654,17 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
   }
 
   /* Warlock Dark Master's Will - auto-succeed a will save if not on cooldown */
-  if (!IS_NPC(vict) && type == SAVING_WILL && has_warlock_dark_masters_will(vict) && 
+  if (!IS_NPC(vict) && type == SAVING_WILL && has_warlock_dark_masters_will(vict) &&
       !char_has_mud_event(vict, eDARK_MASTERS_WILL))
   {
-    send_to_char(vict, "\tY[Dark Master's Will: Your patron grants you intervention over this will save!]\tn\r\n");
+    send_to_char(
+        vict,
+        "\tY[Dark Master's Will: Your patron grants you intervention over this will save!]\tn\r\n");
     if (ch)
       send_to_char(ch, "\tR%s's patron intervenes, causing %s to resist your magic!\tn\r\n",
                    PERS(vict, ch), HMHR(vict));
-    act("\tY$n's expression hardens as $s patron's will flows through $m!\tn", FALSE, vict, NULL, ch,
-        TO_NOTVICT);
+    act("\tY$n's expression hardens as $s patron's will flows through $m!\tn", FALSE, vict, NULL,
+        ch, TO_NOTVICT);
 
     /* Set cooldown (5 minutes = 300 seconds) */
     attach_mud_event(new_mud_event(eDARK_MASTERS_WILL, vict, NULL), 300 * PASSES_PER_SEC);
@@ -661,18 +684,24 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
   {
     int effect = spellnum ? spellnum : (ch && ch->epic_spell_depth ? ch->epic_spell_context : 0);
     bool poison_disease = type == SAVING_POISON || casttype == CAST_WEAPON_POISON ||
-                          is_poison_spell(effect) || effect == SPELL_CONTAGION || effect == SPELL_EYEBITE;
+                          is_poison_spell(effect) || effect == SPELL_CONTAGION ||
+                          effect == SPELL_EYEBITE;
     int bonus = 0;
     if (poison_disease)
     {
       if (vict->char_specials.oracle_nature_ward_until > time(NULL))
         bonus = vict->char_specials.oracle_nature_ward_bonus;
-      if (ORACLE_NATURE_FINAL(vict)) bonus = MAX(bonus, 4);
+      if (ORACLE_NATURE_FINAL(vict))
+        bonus = MAX(bonus, 4);
       if (bonus)
       {
-        int location = type == SAVING_FORT ? APPLY_SAVING_FORT : type == SAVING_REFL ? APPLY_SAVING_REFL :
-                       type == SAVING_WILL ? APPLY_SAVING_WILL : type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
-        savethrow += MAX(0, epic_typed_increment(vict, location, 0, BONUS_TYPE_RESISTANCE, bonus) - heavens_resistance_added);
+        int location = type == SAVING_FORT     ? APPLY_SAVING_FORT
+                       : type == SAVING_REFL   ? APPLY_SAVING_REFL
+                       : type == SAVING_WILL   ? APPLY_SAVING_WILL
+                       : type == SAVING_POISON ? APPLY_SAVING_POISON
+                                               : APPLY_SAVING_DEATH;
+        savethrow += MAX(0, epic_typed_increment(vict, location, 0, BONUS_TYPE_RESISTANCE, bonus) -
+                                heavens_resistance_added);
       }
     }
     if (ch && IS_ANIMAL(ch) &&
@@ -693,32 +722,45 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
       vict->player_specials->saved.oracle_mystery == ORACLE_BONES)
   {
     int bonus = 0, ol = CLASS_LEVEL(vict, CLASS_ORACLE);
-    int effect_spell = spellnum ? spellnum : (ch && ch->epic_spell_depth ? ch->epic_spell_context : 0);
+    int effect_spell =
+        spellnum ? spellnum : (ch && ch->epic_spell_depth ? ch->epic_spell_context : 0);
     bool death = type == SAVING_DEATH || effect_spell == SPELL_FINGER_OF_DEATH ||
-                 effect_spell == SPELL_WAIL_OF_THE_BANSHEE || effect_spell == SPELL_CIRCLE_OF_DEATH ||
-                 effect_spell == SPELL_UNDEATH_TO_DEATH || effect_spell == PSIONIC_RECALL_DEATH ||
-                 effect_spell == PSIONIC_DEATH_URGE || effect_spell == PSIONIC_DEADLY_FEAR;
-    bool negative = effect_spell == SPELL_NEGATIVE_ENERGY_RAY || effect_spell == SPELL_ENERGY_DRAIN ||
-                    effect_spell == SPELL_HARM;
+                 effect_spell == SPELL_WAIL_OF_THE_BANSHEE ||
+                 effect_spell == SPELL_CIRCLE_OF_DEATH || effect_spell == SPELL_UNDEATH_TO_DEATH ||
+                 effect_spell == PSIONIC_RECALL_DEATH || effect_spell == PSIONIC_DEATH_URGE ||
+                 effect_spell == PSIONIC_DEADLY_FEAR;
+    bool negative = effect_spell == SPELL_NEGATIVE_ENERGY_RAY ||
+                    effect_spell == SPELL_ENERGY_DRAIN || effect_spell == SPELL_HARM;
     if ((death || negative || effect_spell == SPELL_CONTAGION || effect_spell == SPELL_EYEBITE) &&
-        ORACLE_HAS_BONES_REVELATION(vict, ORACLE_BONES_RESIST_LIFE)) bonus = ol >= 11 ? 4 : 2;
-    if (death && ol >= 20) bonus = MAX(bonus, 4);
+        ORACLE_HAS_BONES_REVELATION(vict, ORACLE_BONES_RESIST_LIFE))
+      bonus = ol >= 11 ? 4 : 2;
+    if (death && ol >= 20)
+      bonus = MAX(bonus, 4);
     if (bonus)
     {
-      int location = type == SAVING_FORT ? APPLY_SAVING_FORT : type == SAVING_REFL ? APPLY_SAVING_REFL :
-                     type == SAVING_WILL ? APPLY_SAVING_WILL : type == SAVING_POISON ? APPLY_SAVING_POISON : APPLY_SAVING_DEATH;
-      savethrow += MAX(0, epic_typed_increment(vict, location, 0, BONUS_TYPE_RESISTANCE, bonus) - heavens_resistance_added);
+      int location = type == SAVING_FORT     ? APPLY_SAVING_FORT
+                     : type == SAVING_REFL   ? APPLY_SAVING_REFL
+                     : type == SAVING_WILL   ? APPLY_SAVING_WILL
+                     : type == SAVING_POISON ? APPLY_SAVING_POISON
+                                             : APPLY_SAVING_DEATH;
+      savethrow += MAX(0, epic_typed_increment(vict, location, 0, BONUS_TYPE_RESISTANCE, bonus) -
+                              heavens_resistance_added);
     }
   }
-  if (ORACLE_HAS_CURSE(vict, ORACLE_MARKED) && CLASS_LEVEL(vict, CLASS_ORACLE) >= 5 && school == DIVINATION)
+  if (ORACLE_HAS_CURSE(vict, ORACLE_MARKED) && CLASS_LEVEL(vict, CLASS_ORACLE) >= 5 &&
+      school == DIVINATION)
     savethrow += 2;
   if (ORACLE_HAS_CURSE(vict, ORACLE_WASTING) &&
       (spellnum == SPELL_CONTAGION || (!spellnum && ch && CASTING_SPELLNUM(ch) == SPELL_CONTAGION)))
     savethrow += 4;
-  savethrow += legendary_signature_save(vict,type,spellnum?spellnum:ch?CASTING_SPELLNUM(ch):0);
+  savethrow += legendary_signature_save(vict, type,
+                                        spellnum ? spellnum
+                                        : ch     ? CASTING_SPELLNUM(ch)
+                                                 : 0);
 
   /* Inquisitor Legendary Resilience: +3 vs ability-penalty effects */
-  if (!IS_NPC(vict) && has_inquisitor_legendary_resilience(vict) && spell_has_ability_penalty(spellnum))
+  if (!IS_NPC(vict) && has_inquisitor_legendary_resilience(vict) &&
+      spell_has_ability_penalty(spellnum))
     savethrow += 3;
 
   /* Paladin Sacred Defender perk: Bulwark of Defense - +1 to all saves per rank when wielding shield */
@@ -891,9 +933,10 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
     break;
   }
 
-  if(ch && !explicit_dc && (casttype==CAST_SPELL ||
-      (casttype==CAST_INNATE && ch->epic_spell_context==WARLOCK_ELDRITCH_BLAST)))
-    challenge+=epic_destiny_cast_bonus(ch,ED_DC,spellnum ? spellnum:ch->epic_spell_context);
+  if (ch && !explicit_dc &&
+      (casttype == CAST_SPELL ||
+       (casttype == CAST_INNATE && ch->epic_spell_context == WARLOCK_ELDRITCH_BLAST)))
+    challenge += epic_destiny_cast_bonus(ch, ED_DC, spellnum ? spellnum : ch->epic_spell_context);
 
   if (ch && casttype == CAST_WEAPON_SPELL && CLASS_LEVEL(ch, CLASS_SPELLSWORD) > 0)
   {
@@ -1226,10 +1269,13 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
         (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_FRIGHTFUL_BLAST ||
          GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BEWITCHING_BLAST))
       epic_spell = GET_ELDRITCH_ESSENCE(ch);
-    int destiny_casttype=casttype;
-    if(ch && !explicit_dc && casttype==CAST_INNATE && ch->epic_spell_context==WARLOCK_ELDRITCH_BLAST &&
-        epic_destiny_ordinary_cast(ch,spellnum ? spellnum:ch->epic_spell_context)) destiny_casttype=CAST_SPELL;
-    savethrow += epic_destiny_save_bonus(vict,type,epic_spell,destiny_casttype)-epic_destiny_save_bonus(vict,type,0,-1);
+    int destiny_casttype = casttype;
+    if (ch && !explicit_dc && casttype == CAST_INNATE &&
+        ch->epic_spell_context == WARLOCK_ELDRITCH_BLAST &&
+        epic_destiny_ordinary_cast(ch, spellnum ? spellnum : ch->epic_spell_context))
+      destiny_casttype = CAST_SPELL;
+    savethrow += epic_destiny_save_bonus(vict, type, epic_spell, destiny_casttype) -
+                 epic_destiny_save_bonus(vict, type, 0, -1);
     savethrow += epic_mind_save_bonus(vict, type, epic_spell);
     savethrow += epic_planar_save_bonus(vict, type, epic_spell);
   }
@@ -1254,29 +1300,36 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
     }
   }
 
-  if(explicit_dc>0) challenge=explicit_dc; /* Snapshot DC: never add caster stats twice. */
+  if (explicit_dc > 0)
+    challenge = explicit_dc; /* Snapshot DC: never add caster stats twice. */
   savethrow = MAX(1, savethrow);
 
-    /* Inquisitor Legendary Resilience: 10% chance to auto-succeed, once per 5 minutes */
-    if (!IS_NPC(vict) && has_inquisitor_legendary_resilience(vict) &&
-        !char_has_mud_event(vict, eLEGENDARY_RESILIENCE_USED))
-    {
-      if (dice(1, 100) <= 10)
-      {
-        send_to_char(vict, "\tYYour legendary resilience allows you to automatically succeed on this saving throw!\tn\r\n");
-        if (ch && vict != ch)
-        {
-          send_to_char(ch, "\tR%s's legendary resilience allows them to automatically succeed!\tn\r\n", PERS(vict, ch));
-        }
-        attach_mud_event(new_mud_event(eLEGENDARY_RESILIENCE_USED, vict, NULL), 300 RL_SEC);
-        return (TRUE);
-      }
-    }
-
-  if (diceroll==1 || (diceroll!=20 && savethrow<challenge))
+  /* Inquisitor Legendary Resilience: 10% chance to auto-succeed, once per 5 minutes */
+  if (!IS_NPC(vict) && has_inquisitor_legendary_resilience(vict) &&
+      !char_has_mud_event(vict, eLEGENDARY_RESILIENCE_USED))
   {
-    int sentinel=epic_third_sentinel(vict,spellnum?spellnum:(ch?ch->epic_spell_context:0),type,savethrow-diceroll,challenge,retry_insight);
-    if(sentinel>=0) return sentinel;
+    if (dice(1, 100) <= 10)
+    {
+      send_to_char(vict, "\tYYour legendary resilience allows you to automatically succeed on this "
+                         "saving throw!\tn\r\n");
+      if (ch && vict != ch)
+      {
+        send_to_char(ch,
+                     "\tR%s's legendary resilience allows them to automatically succeed!\tn\r\n",
+                     PERS(vict, ch));
+      }
+      attach_mud_event(new_mud_event(eLEGENDARY_RESILIENCE_USED, vict, NULL), 300 RL_SEC);
+      return (TRUE);
+    }
+  }
+
+  if (diceroll == 1 || (diceroll != 20 && savethrow < challenge))
+  {
+    int sentinel =
+        epic_third_sentinel(vict, spellnum ? spellnum : (ch ? ch->epic_spell_context : 0), type,
+                            savethrow - diceroll, challenge, retry_insight);
+    if (sentinel >= 0)
+      return sentinel;
   }
   if (diceroll != 1 && (savethrow >= challenge || diceroll == 20))
   {
@@ -1334,8 +1387,9 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
     }
 
     /* Overwhelm perk - force a second save if victim passes first one */
-    if (!explicit_dc && ch && type == SAVING_WILL && psionic_powers[spellnum].power_type == TELEPATHY &&
-        has_overwhelm(ch) && !overwhelm_used_this_combat(ch))
+    if (!explicit_dc && ch && type == SAVING_WILL &&
+        psionic_powers[spellnum].power_type == TELEPATHY && has_overwhelm(ch) &&
+        !overwhelm_used_this_combat(ch))
     {
       static bool in_overwhelm_save = FALSE;
 
@@ -1376,7 +1430,8 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
     return (TRUE);
   }
 
-  epic_third_failed_save(ch,vict,spellnum?spellnum:(ch?ch->epic_spell_context:0),type,challenge);
+  epic_third_failed_save(ch, vict, spellnum ? spellnum : (ch ? ch->epic_spell_context : 0), type,
+                         challenge);
 
   /* failed! */
   if (diceroll == 1)
@@ -1553,14 +1608,18 @@ static void oracle_bones_release_servant(struct char_data *mob)
   mob->char_specials.oracle_bones_owner = 0;
   mob->char_specials.oracle_bones_summoned = FALSE;
   mob->char_specials.oracle_bones_servant_until = 0;
-  if (mob->master) stop_follower(mob);
-  else REMOVE_BIT_AR(AFF_FLAGS(mob), AFF_CHARM);
-  if (summoned && !MOB_FLAGGED(mob, MOB_NOTDEADYET)) extract_char(mob);
+  if (mob->master)
+    stop_follower(mob);
+  else
+    REMOVE_BIT_AR(AFF_FLAGS(mob), AFF_CHARM);
+  if (summoned && !MOB_FLAGGED(mob, MOB_NOTDEADYET))
+    extract_char(mob);
 }
 void oracle_bones_release_owned(struct char_data *owner)
 {
   struct char_data *mob, *next;
-  if (!owner) return;
+  if (!owner)
+    return;
   for (mob = character_list; mob; mob = next)
   {
     next = mob->next;
@@ -1572,63 +1631,71 @@ void oracle_bones_release_owned(struct char_data *owner)
 void oracle_life_link_tick(struct char_data *ch)
 {
   if (!IS_NPC(ch) && ch->char_specials.oracle_life_link_rounds > 0)
+  {
+    struct char_data *linked = NULL;
+    int transfer;
+    if (IN_ROOM(ch) != NOWHERE)
+      for (linked = world[IN_ROOM(ch)].people; linked; linked = linked->next_in_room)
+        if (GET_ID(linked) == ch->char_specials.oracle_life_link_target)
+          break;
+    if (!linked || linked == ch || !GROUP(ch) || GROUP(ch) != GROUP(linked) || !AWAKE(ch) ||
+        !AWAKE(linked) || GET_HIT(ch) < 2 || GET_HIT(linked) < 1 ||
+        !ORACLE_HAS_LIFE_REVELATION(ch, ORACLE_LIFE_LIFE_LINK))
+      ch->char_specials.oracle_life_link_rounds = 0;
+    else
     {
-      struct char_data *linked = NULL;
-      int transfer;
-      if (IN_ROOM(ch) != NOWHERE)
-        for (linked = world[IN_ROOM(ch)].people; linked; linked = linked->next_in_room)
-          if (GET_ID(linked) == ch->char_specials.oracle_life_link_target) break;
-      if (!linked || linked == ch || !GROUP(ch) || GROUP(ch) != GROUP(linked) ||
-          !AWAKE(ch) || !AWAKE(linked) || GET_HIT(ch) < 2 || GET_HIT(linked) < 1 ||
-          !ORACLE_HAS_LIFE_REVELATION(ch, ORACLE_LIFE_LIFE_LINK))
-        ch->char_specials.oracle_life_link_rounds = 0;
-      else
+      transfer = MIN(5, MIN(GET_HIT(ch) - 1, MAX(0, GET_MAX_HIT(linked) - GET_HIT(linked))));
+      if (transfer > 0)
       {
-        transfer = MIN(5, MIN(GET_HIT(ch) - 1, MAX(0, GET_MAX_HIT(linked) - GET_HIT(linked))));
-        if (transfer > 0)
-        {
-          GET_HIT(linked) += transfer;
-          GET_HIT(ch) -= transfer;
-          update_pos(linked);
-          update_pos(ch);
-          send_to_char(ch, "Your life link transfers %d damage to you.\r\n", transfer);
-          send_to_char(linked, "A life link transfers %d of your wounds.\r\n", transfer);
-        }
-        ch->char_specials.oracle_life_link_rounds--;
+        GET_HIT(linked) += transfer;
+        GET_HIT(ch) -= transfer;
+        update_pos(linked);
+        update_pos(ch);
+        send_to_char(ch, "Your life link transfers %d damage to you.\r\n", transfer);
+        send_to_char(linked, "A life link transfers %d of your wounds.\r\n", transfer);
       }
+      ch->char_specials.oracle_life_link_rounds--;
     }
+  }
 }
 
 /* Standard disease rules. The infection and its accumulated ability damage
  * are separate saved affects, so curing an infection does not heal its damage. */
-static const char *const disease_names[] = { "none", "blinding sickness", "cackle fever",
-  "filth fever", "mindfire", "red ache", "shakes", "slimy doom",
-  "bubonic plague", "demon fever", "devil chills", "leprosy", "mummy rot", "dementia dust" };
+static const char *const disease_names[] = {
+    "none",      "blinding sickness", "cackle fever",   "filth fever", "mindfire",     "red ache",
+    "shakes",    "slimy doom",        "bubonic plague", "demon fever", "devil chills", "leprosy",
+    "mummy rot", "dementia dust"};
 
 static bool has_disease_type(struct char_data *victim, int type)
 {
   struct affected_type *af;
   for (af = victim->affected; af; af = af->next)
-    if (af->spell == AFFECT_DISEASE_INFECTION && af->specific == type) return TRUE;
+    if (af->spell == AFFECT_DISEASE_INFECTION && af->specific == type)
+      return TRUE;
   return FALSE;
 }
 
 bool disease_has_mummy_rot(struct char_data *victim)
-{ return victim && has_disease_type(victim, DISEASE_MUMMY_ROT); }
+{
+  return victim && has_disease_type(victim, DISEASE_MUMMY_ROT);
+}
 
 int dementia_dust_stage(struct char_data *victim)
 {
   struct affected_type *af;
-  if (!victim) return 0;
-  for (af=victim->affected; af; af=af->next)
-    if (af->spell==AFFECT_DEMENTIA_SYMPTOMS) return af->modifier;
+  if (!victim)
+    return 0;
+  for (af = victim->affected; af; af = af->next)
+    if (af->spell == AFFECT_DEMENTIA_SYMPTOMS)
+      return af->modifier;
   return 0;
 }
 
 bool dementia_dust_comatose(struct char_data *victim)
 {
   struct affected_type *af;
-  if (!victim) return FALSE;
+  if (!victim)
+    return FALSE;
   for (af = victim->affected; af; af = af->next)
     if (af->spell == AFFECT_DEMENTIA_SYMPTOMS)
       return af->modifier >= 5 && af->epic_save_type != 0;
@@ -1637,9 +1704,10 @@ bool dementia_dust_comatose(struct char_data *victim)
 
 static void dementia_coma_check(struct char_data *victim, struct affected_type *af)
 {
-  if (FIGHTING(victim) || GET_POS(victim) <= POS_STUNNED) return;
-  if (savingthrow_destiny(NULL, victim, SAVING_FORT,
-                         af->epic_save_dc > 0 ? af->epic_save_dc : 14, SPELL_CONTAGION))
+  if (FIGHTING(victim) || GET_POS(victim) <= POS_STUNNED)
+    return;
+  if (savingthrow_destiny(NULL, victim, SAVING_FORT, af->epic_save_dc > 0 ? af->epic_save_dc : 14,
+                          SPELL_CONTAGION))
   {
     send_to_char(victim, "You hold the dementia's drowsiness at bay.\r\n");
     return;
@@ -1648,7 +1716,8 @@ static void dementia_coma_check(struct char_data *victim, struct affected_type *
   af->epic_cast_serial = (int64_t)time(NULL) + 30;
   SET_BIT_AR(af->bitvector, AFF_SLEEP);
   affect_total(victim);
-  if (GET_POS(victim) > POS_SLEEPING) change_position(victim, POS_SLEEPING);
+  if (GET_POS(victim) > POS_SLEEPING)
+    change_position(victim, POS_SLEEPING);
   send_to_char(victim, "Dementia overwhelms you and you fall into a deep sleep.\r\n");
 }
 
@@ -1657,9 +1726,10 @@ static void dementia_sleep_update(struct char_data *victim, struct affected_type
   if (af->epic_save_dc <= 0)
   {
     struct affected_type *infection;
-    for (infection=victim->affected; infection; infection=infection->next)
+    for (infection = victim->affected; infection; infection = infection->next)
       if (infection->spell == AFFECT_DISEASE_INFECTION &&
-          infection->specific == DISEASE_DEMENTIA_DUST) break;
+          infection->specific == DISEASE_DEMENTIA_DUST)
+        break;
     af->epic_save_dc = infection ? infection->epic_save_dc : 14;
   }
   /* Also convert symptom records created before timed coma was introduced. */
@@ -1680,7 +1750,8 @@ static void dementia_sleep_update(struct char_data *victim, struct affected_type
   else if (af->epic_source <= time(NULL))
   {
     af->epic_source = time(NULL) + 3 * SECS_PER_MUD_HOUR;
-    if (!af->epic_save_type) dementia_coma_check(victim, af);
+    if (!af->epic_save_type)
+      dementia_coma_check(victim, af);
   }
 }
 
@@ -1688,23 +1759,34 @@ void dementia_dust_sleep_update(void)
 {
   struct char_data *victim;
   struct affected_type *af;
-  for (victim=character_list; victim; victim=victim->next)
-    for (af=victim->affected; af; af=af->next)
+  for (victim = character_list; victim; victim = victim->next)
+    for (af = victim->affected; af; af = af->next)
       if (af->spell == AFFECT_DEMENTIA_SYMPTOMS && af->modifier >= 5)
-      { dementia_sleep_update(victim, af); break; }
+      {
+        dementia_sleep_update(victim, af);
+        break;
+      }
 }
 
 bool dementia_dust_action_lost(struct char_data *victim)
 {
   struct affected_type *af;
   int64_t round;
-  if (dementia_dust_stage(victim) < 3) return FALSE;
-  if (dementia_dust_comatose(victim)) return TRUE;
-  for (af=victim->affected; af && af->spell!=AFFECT_DEMENTIA_SYMPTOMS; af=af->next) {}
-  if (!af) return FALSE;
-  round=(int64_t)time(NULL)/6;
+  if (dementia_dust_stage(victim) < 3)
+    return FALSE;
+  if (dementia_dust_comatose(victim))
+    return TRUE;
+  for (af = victim->affected; af && af->spell != AFFECT_DEMENTIA_SYMPTOMS; af = af->next)
+  {
+  }
+  if (!af)
+    return FALSE;
+  round = (int64_t)time(NULL) / 6;
   if (af->epic_baseline != round)
-  { af->epic_baseline=round; af->epic_flags=rand_number(0,1); }
+  {
+    af->epic_baseline = round;
+    af->epic_flags = rand_number(0, 1);
+  }
   return af->epic_flags != 0;
 }
 
@@ -1718,36 +1800,63 @@ static void dementia_set_stage(struct char_data *victim, int stage, int dc)
     LAUGHING_TOUCH_USES(victim) = MAX(0, LAUGHING_TOUCH_USES(victim) - bonus);
     GRAVE_TOUCH_USES(victim) = MAX(0, GRAVE_TOUCH_USES(victim) - bonus);
   }
-  for (af=victim->affected; af && af->spell!=AFFECT_DEMENTIA_SYMPTOMS; af=af->next) {}
-  if (af) affect_remove(victim,af);
-  new_affect(&symptom); symptom.spell=AFFECT_DEMENTIA_SYMPTOMS;
-  symptom.duration=-1; symptom.modifier=stage; symptom.epic_save_dc=dc;
-  if (stage >= 5) symptom.epic_source = time(NULL) + 3 * SECS_PER_MUD_HOUR;
-  if (stage>=1) SET_BIT_AR(symptom.bitvector,AFF_SHAKEN);
-  affect_to_char(victim,&symptom);
-  switch (stage) {
-    case 1: send_to_char(victim,"Your thoughts grow unsteady and fear clouds your mind.\r\n"); break;
-    case 2: send_to_char(victim,"Your mental strength and command of magic falter.\r\n"); break;
-    case 3: send_to_char(victim,"Your thoughts wander beyond your control.\r\n"); break;
-    case 4: send_to_char(victim,"The world twists into strange and unfamiliar shapes.\r\n"); break;
-    case 5: send_to_char(victim,"You struggle to hold onto consciousness.\r\n"); break;
+  for (af = victim->affected; af && af->spell != AFFECT_DEMENTIA_SYMPTOMS; af = af->next)
+  {
   }
-  if (stage>=5) {
-    for (af=victim->affected; af && af->spell!=AFFECT_DEMENTIA_SYMPTOMS; af=af->next) {}
-    if (af) dementia_coma_check(victim, af);
+  if (af)
+    affect_remove(victim, af);
+  new_affect(&symptom);
+  symptom.spell = AFFECT_DEMENTIA_SYMPTOMS;
+  symptom.duration = -1;
+  symptom.modifier = stage;
+  symptom.epic_save_dc = dc;
+  if (stage >= 5)
+    symptom.epic_source = time(NULL) + 3 * SECS_PER_MUD_HOUR;
+  if (stage >= 1)
+    SET_BIT_AR(symptom.bitvector, AFF_SHAKEN);
+  affect_to_char(victim, &symptom);
+  switch (stage)
+  {
+  case 1:
+    send_to_char(victim, "Your thoughts grow unsteady and fear clouds your mind.\r\n");
+    break;
+  case 2:
+    send_to_char(victim, "Your mental strength and command of magic falter.\r\n");
+    break;
+  case 3:
+    send_to_char(victim, "Your thoughts wander beyond your control.\r\n");
+    break;
+  case 4:
+    send_to_char(victim, "The world twists into strange and unfamiliar shapes.\r\n");
+    break;
+  case 5:
+    send_to_char(victim, "You struggle to hold onto consciousness.\r\n");
+    break;
+  }
+  if (stage >= 5)
+  {
+    for (af = victim->affected; af && af->spell != AFFECT_DEMENTIA_SYMPTOMS; af = af->next)
+    {
+    }
+    if (af)
+      dementia_coma_check(victim, af);
   }
 }
 
 static bool mummy_curse_lifted(const struct affected_type *af)
-{ return af->specific != DISEASE_MUMMY_ROT || (af->epic_baseline > 0 && time(NULL) <= af->epic_baseline); }
+{
+  return af->specific != DISEASE_MUMMY_ROT ||
+         (af->epic_baseline > 0 && time(NULL) <= af->epic_baseline);
+}
 
 static void disease_cure_available(struct char_data *victim)
 {
   struct affected_type *af, *next;
-  for (af=victim->affected; af; af=next)
+  for (af = victim->affected; af; af = next)
   {
-    next=af->next;
-    if (af->spell==AFFECT_DISEASE_INFECTION && af->specific!=DISEASE_MUMMY_ROT) affect_remove(victim,af);
+    next = af->next;
+    if (af->spell == AFFECT_DISEASE_INFECTION && af->specific != DISEASE_MUMMY_ROT)
+      affect_remove(victim, af);
   }
 }
 
@@ -1757,31 +1866,53 @@ bool disease_expose(struct char_data *source, struct char_data *victim, int type
   int onset;
   if (!victim || type < 1 || type > NUM_MONSTER_DISEASES || dc < 1 || dc > 100 ||
       !can_disease(victim) || has_disease_type(victim, type) ||
-      savingthrow_destiny(source, victim, SAVING_FORT, dc, SPELL_CONTAGION)) return FALSE;
-  onset = type == DISEASE_DEMENTIA_DUST ? 7 : (type == 1 || type == 3 || type == 5) ? dice(1, 3) :
-          type == DISEASE_DEVIL_CHILLS ? dice(1, 4) : type == DISEASE_LEPROSY ? dice(2,4)*7 : 1;
-  new_affect(&af); af.spell = AFFECT_DISEASE_INFECTION; af.specific = type;
+      savingthrow_destiny(source, victim, SAVING_FORT, dc, SPELL_CONTAGION))
+    return FALSE;
+  onset = type == DISEASE_DEMENTIA_DUST           ? 7
+          : (type == 1 || type == 3 || type == 5) ? dice(1, 3)
+          : type == DISEASE_DEVIL_CHILLS          ? dice(1, 4)
+          : type == DISEASE_LEPROSY               ? dice(2, 4) * 7
+                                                  : 1;
+  new_affect(&af);
+  af.spell = AFFECT_DISEASE_INFECTION;
+  af.specific = type;
   af.duration = type == DISEASE_MUMMY_ROT ? 10 : onset * (SECS_PER_MUD_DAY / 6);
   af.epic_save_dc = dc;
-  SET_BIT_AR(af.bitvector, AFF_DISEASE); affect_to_char(victim, &af);
+  SET_BIT_AR(af.bitvector, AFF_DISEASE);
+  affect_to_char(victim, &af);
   send_to_char(victim, "You have contracted %s.\r\n", disease_names[type]);
   return TRUE;
 }
 
-static void disease_apply_damage(struct char_data *victim, int disease, int location, int amount, bool drain)
+static void disease_apply_damage(struct char_data *victim, int disease, int location, int amount,
+                                 bool drain)
 {
   struct affected_type af, *old;
-  int score = location == APPLY_STR ? GET_STR(victim) : location == APPLY_DEX ? GET_DEX(victim) :
-              location == APPLY_CON ? GET_CON(victim) : location == APPLY_INT ? GET_INT(victim) :
-              location == APPLY_CHA ? GET_CHA(victim) : GET_WIS(victim);
+  int score = location == APPLY_STR   ? GET_STR(victim)
+              : location == APPLY_DEX ? GET_DEX(victim)
+              : location == APPLY_CON ? GET_CON(victim)
+              : location == APPLY_INT ? GET_INT(victim)
+              : location == APPLY_CHA ? GET_CHA(victim)
+                                      : GET_WIS(victim);
   int spell = drain ? AFFECT_MONSTER_ABILITY_DRAIN : AFFECT_DISEASE_DAMAGE;
   amount = MIN(amount, MAX(0, score - 1));
-  if (amount <= 0) return;
-  new_affect(&af); af.spell = spell; af.location = location; af.modifier = -amount;
-  af.bonus_type = BONUS_TYPE_UNDEFINED; af.specific = disease; af.duration = drain ? -1 : SECS_PER_MUD_DAY / 6;
+  if (amount <= 0)
+    return;
+  new_affect(&af);
+  af.spell = spell;
+  af.location = location;
+  af.modifier = -amount;
+  af.bonus_type = BONUS_TYPE_UNDEFINED;
+  af.specific = disease;
+  af.duration = drain ? -1 : SECS_PER_MUD_DAY / 6;
   for (old = victim->affected; old; old = old->next)
     if (old->spell == spell && old->location == location && old->specific == disease)
-    { af.modifier += old->modifier; af.duration = old->duration; affect_remove(victim, old); break; }
+    {
+      af.modifier += old->modifier;
+      af.duration = old->duration;
+      affect_remove(victim, old);
+      break;
+    }
   affect_to_char(victim, &af);
   send_to_char(victim, "Your disease causes %d point%s of ability %s.\r\n", amount,
                amount == 1 ? "" : "s", drain ? "drain" : "damage");
@@ -1791,78 +1922,129 @@ static void disease_tick(struct char_data *victim, struct affected_type *af)
 {
   int type = af->specific, amount, drain = 0;
   if (type < 1 || type > NUM_MONSTER_DISEASES || af->epic_save_dc < 1 || !can_disease(victim))
-  { affect_remove(victim, af); return; }
+  {
+    affect_remove(victim, af);
+    return;
+  }
   if (type == DISEASE_DEMENTIA_DUST && af->epic_flags == 1)
   {
-    if (!FIGHTING(victim)) {
+    if (!FIGHTING(victim))
+    {
       af->epic_flags = 0;
       dementia_set_stage(victim, 5, af->epic_save_dc);
     }
     return;
   }
-  if (af->duration > 0) { af->duration--; return; }
-  af->duration = (type == DISEASE_LEPROSY || type == DISEASE_DEMENTIA_DUST ? 7 : 1) * (SECS_PER_MUD_DAY / 6);
+  if (af->duration > 0)
+  {
+    af->duration--;
+    return;
+  }
+  af->duration =
+      (type == DISEASE_LEPROSY || type == DISEASE_DEMENTIA_DUST ? 7 : 1) * (SECS_PER_MUD_DAY / 6);
   if (savingthrow_destiny(NULL, victim, SAVING_FORT,
-                          type == DISEASE_LEPROSY ? MIN(100,af->epic_save_dc+8) : af->epic_save_dc,
+                          type == DISEASE_LEPROSY ? MIN(100, af->epic_save_dc + 8)
+                                                  : af->epic_save_dc,
                           SPELL_CONTAGION))
   {
-    if (type == DISEASE_MUMMY_ROT || type == DISEASE_DEMENTIA_DUST) return;
+    if (type == DISEASE_MUMMY_ROT || type == DISEASE_DEMENTIA_DUST)
+      return;
     if (++af->modifier >= (type == DISEASE_DEVIL_CHILLS ? 3 : 2))
-    { send_to_char(victim, "You recover from %s.\r\n", disease_names[type]); affect_remove(victim, af); }
+    {
+      send_to_char(victim, "You recover from %s.\r\n", disease_names[type]);
+      affect_remove(victim, af);
+    }
     return;
   }
   af->modifier = 0;
   send_to_char(victim, "You suffer the effects of %s.\r\n", disease_names[type]);
   switch (type)
   {
-    case 1:
-      amount = dice(1,4); disease_apply_damage(victim,type,APPLY_STR,amount,FALSE);
-      if (amount > 2 && !savingthrow_destiny(NULL,victim,SAVING_FORT,af->epic_save_dc,SPELL_CONTAGION) &&
-          !AFF_FLAGGED(victim,AFF_BLIND))
-      { struct affected_type blind; new_affect(&blind); blind.spell = SPELL_BLINDNESS; blind.duration = -1;
-        SET_BIT_AR(blind.bitvector,AFF_BLIND); affect_to_char(victim,&blind); }
-      break;
-    case 2: disease_apply_damage(victim,type,APPLY_WIS,dice(1,6),FALSE); break;
-    case 3: disease_apply_damage(victim,type,APPLY_DEX,dice(1,3),FALSE);
-            disease_apply_damage(victim,type,APPLY_CON,dice(1,3),FALSE); break;
-    case 4: disease_apply_damage(victim,type,APPLY_INT,dice(1,4),FALSE); break;
-    case 5: disease_apply_damage(victim,type,APPLY_STR,dice(1,6),FALSE); break;
-    case 6: disease_apply_damage(victim,type,APPLY_DEX,dice(1,8),FALSE); break;
-    case 7:
-      amount = dice(1,4);
-      if (!savingthrow_destiny(NULL,victim,SAVING_FORT,af->epic_save_dc,SPELL_CONTAGION)) drain = 1;
-      disease_apply_damage(victim,type,APPLY_CON,amount-drain,FALSE);
-      if (drain) disease_apply_damage(victim,type,APPLY_CON,1,TRUE);
-      break;
-    case DISEASE_BUBONIC_PLAGUE:
-      disease_apply_damage(victim,type,APPLY_CON,dice(1,4),FALSE);
-      disease_apply_damage(victim,type,APPLY_CHA,1,FALSE);
-      if (!affected_by_spell(victim,AFFECT_DISEASE_FATIGUE))
-      { struct affected_type fatigue; new_affect(&fatigue); fatigue.spell=AFFECT_DISEASE_FATIGUE;
-        fatigue.duration=-1; SET_BIT_AR(fatigue.bitvector,AFF_FATIGUED); affect_to_char(victim,&fatigue); }
-      break;
-    case DISEASE_DEMON_FEVER:
-      amount = dice(1,6);
-      if (!savingthrow_destiny(NULL,victim,SAVING_FORT,af->epic_save_dc,SPELL_CONTAGION)) drain = 1;
-      disease_apply_damage(victim,type,APPLY_CON,amount-drain,FALSE);
-      if (drain) disease_apply_damage(victim,type,APPLY_CON,1,TRUE);
-      break;
-    case DISEASE_DEVIL_CHILLS: disease_apply_damage(victim,type,APPLY_STR,dice(1,4),FALSE); break;
-    case DISEASE_LEPROSY: disease_apply_damage(victim,type,APPLY_CHA,dice(1,2),FALSE); break;
-    case DISEASE_MUMMY_ROT:
-      disease_apply_damage(victim,type,APPLY_CON,dice(1,6),FALSE);
-      disease_apply_damage(victim,type,APPLY_CHA,dice(1,6),FALSE); break;
-    case DISEASE_DEMENTIA_DUST:
-      amount = dementia_dust_stage(victim) + 1;
-      if (amount >= 6)
-      {
-        send_to_char(victim, "The dementia dust overwhelms your mind.\r\n");
-        die(victim,victim);
-        return;
-      }
-      if (amount == 5 && FIGHTING(victim)) { af->epic_flags = 1; return; }
-      dementia_set_stage(victim,amount,af->epic_save_dc);
-      break;
+  case 1:
+    amount = dice(1, 4);
+    disease_apply_damage(victim, type, APPLY_STR, amount, FALSE);
+    if (amount > 2 &&
+        !savingthrow_destiny(NULL, victim, SAVING_FORT, af->epic_save_dc, SPELL_CONTAGION) &&
+        !AFF_FLAGGED(victim, AFF_BLIND))
+    {
+      struct affected_type blind;
+      new_affect(&blind);
+      blind.spell = SPELL_BLINDNESS;
+      blind.duration = -1;
+      SET_BIT_AR(blind.bitvector, AFF_BLIND);
+      affect_to_char(victim, &blind);
+    }
+    break;
+  case 2:
+    disease_apply_damage(victim, type, APPLY_WIS, dice(1, 6), FALSE);
+    break;
+  case 3:
+    disease_apply_damage(victim, type, APPLY_DEX, dice(1, 3), FALSE);
+    disease_apply_damage(victim, type, APPLY_CON, dice(1, 3), FALSE);
+    break;
+  case 4:
+    disease_apply_damage(victim, type, APPLY_INT, dice(1, 4), FALSE);
+    break;
+  case 5:
+    disease_apply_damage(victim, type, APPLY_STR, dice(1, 6), FALSE);
+    break;
+  case 6:
+    disease_apply_damage(victim, type, APPLY_DEX, dice(1, 8), FALSE);
+    break;
+  case 7:
+    amount = dice(1, 4);
+    if (!savingthrow_destiny(NULL, victim, SAVING_FORT, af->epic_save_dc, SPELL_CONTAGION))
+      drain = 1;
+    disease_apply_damage(victim, type, APPLY_CON, amount - drain, FALSE);
+    if (drain)
+      disease_apply_damage(victim, type, APPLY_CON, 1, TRUE);
+    break;
+  case DISEASE_BUBONIC_PLAGUE:
+    disease_apply_damage(victim, type, APPLY_CON, dice(1, 4), FALSE);
+    disease_apply_damage(victim, type, APPLY_CHA, 1, FALSE);
+    if (!affected_by_spell(victim, AFFECT_DISEASE_FATIGUE))
+    {
+      struct affected_type fatigue;
+      new_affect(&fatigue);
+      fatigue.spell = AFFECT_DISEASE_FATIGUE;
+      fatigue.duration = -1;
+      SET_BIT_AR(fatigue.bitvector, AFF_FATIGUED);
+      affect_to_char(victim, &fatigue);
+    }
+    break;
+  case DISEASE_DEMON_FEVER:
+    amount = dice(1, 6);
+    if (!savingthrow_destiny(NULL, victim, SAVING_FORT, af->epic_save_dc, SPELL_CONTAGION))
+      drain = 1;
+    disease_apply_damage(victim, type, APPLY_CON, amount - drain, FALSE);
+    if (drain)
+      disease_apply_damage(victim, type, APPLY_CON, 1, TRUE);
+    break;
+  case DISEASE_DEVIL_CHILLS:
+    disease_apply_damage(victim, type, APPLY_STR, dice(1, 4), FALSE);
+    break;
+  case DISEASE_LEPROSY:
+    disease_apply_damage(victim, type, APPLY_CHA, dice(1, 2), FALSE);
+    break;
+  case DISEASE_MUMMY_ROT:
+    disease_apply_damage(victim, type, APPLY_CON, dice(1, 6), FALSE);
+    disease_apply_damage(victim, type, APPLY_CHA, dice(1, 6), FALSE);
+    break;
+  case DISEASE_DEMENTIA_DUST:
+    amount = dementia_dust_stage(victim) + 1;
+    if (amount >= 6)
+    {
+      send_to_char(victim, "The dementia dust overwhelms your mind.\r\n");
+      die(victim, victim);
+      return;
+    }
+    if (amount == 5 && FIGHTING(victim))
+    {
+      af->epic_flags = 1;
+      return;
+    }
+    dementia_set_stage(victim, amount, af->epic_save_dc);
+    break;
   }
 }
 
@@ -1885,10 +2067,16 @@ void affect_update(void)
   {                      /* go through everything */
     next_char = i->next; /* Cache next pointer in case character is extracted */
     religion_blessing_tick(i);
+    if (IS_NPC(i) && i->monster_fast_healing > 0 && GET_POS(i) > POS_DEAD &&
+        GET_HIT(i) < GET_MAX_HIT(i))
+    {
+      GET_HIT(i) = MIN(GET_MAX_HIT(i), GET_HIT(i) + i->monster_fast_healing);
+      update_pos(i);
+    }
     if (IS_NPC(i) && i->char_specials.oracle_bones_owner &&
         (i->char_specials.oracle_bones_servant_until <= time(NULL) || !i->master ||
-         GET_ID(i->master) != i->char_specials.oracle_bones_owner ||
-         !AFF_FLAGGED(i, AFF_CHARM) || DEAD(i->master)))
+         GET_ID(i->master) != i->char_specials.oracle_bones_owner || !AFF_FLAGGED(i, AFF_CHARM) ||
+         DEAD(i->master)))
       oracle_bones_release_servant(i);
     oracle_life_link_tick(i);
     char_count++;
@@ -1911,116 +2099,174 @@ void affect_update(void)
     { /* loop his/her aff list */
       processed_affects++;
       next = af->next;
-      if (af->spell == AFFECT_MONSTER_ENTRAP && AFF_FLAGGED(i,AFF_FREE_MOVEMENT))
-      { affect_remove(i,af); send_to_char(i,"Your freedom of movement releases you from the binding.\r\n"); continue; }
+      if (af->spell == AFFECT_MONSTER_ENTRAP && AFF_FLAGGED(i, AFF_FREE_MOVEMENT))
+      {
+        affect_remove(i, af);
+        send_to_char(i, "Your freedom of movement releases you from the binding.\r\n");
+        continue;
+      }
       if (af->spell == AFFECT_MONSTER_CHOKE)
       {
-        struct char_data *owner=find_char(af->epic_source);
-        long victim_id=GET_ID(i);
-        int which=af->specific;
-        if (!owner || !IS_NPC(owner) || DEAD(owner) || MOB_FLAGGED(owner,MOB_NOTDEADYET) ||
-            IN_ROOM(owner)==NOWHERE || IN_ROOM(owner)!=IN_ROOM(i) ||
-            GRAPPLE_TARGET(owner)!=i || GRAPPLE_ATTACKER(i)!=owner || AFF_FLAGGED(i,AFF_FREE_MOVEMENT) ||
-            which<2 || which>3 || !owner->monster_special[which].chance)
-        { affect_remove(i,af); send_to_char(i,"The choking hold releases you.\r\n"); continue; }
+        struct char_data *owner = find_char(af->epic_source);
+        long victim_id = GET_ID(i);
+        int which = af->specific;
+        if (!owner || !IS_NPC(owner) || DEAD(owner) || MOB_FLAGGED(owner, MOB_NOTDEADYET) ||
+            IN_ROOM(owner) == NOWHERE || IN_ROOM(owner) != IN_ROOM(i) ||
+            GRAPPLE_TARGET(owner) != i || GRAPPLE_ATTACKER(i) != owner ||
+            AFF_FLAGGED(i, AFF_FREE_MOVEMENT) || which < 2 || which > 3 ||
+            !owner->monster_special[which].chance)
+        {
+          affect_remove(i, af);
+          send_to_char(i, "The choking hold releases you.\r\n");
+          continue;
+        }
         if (IS_LIVING(i) && !IS_OOZE(i) && !IS_ELEMENTAL(i))
         {
           af->epic_cl++;
-          if (af->epic_save_type==2)
-          { send_to_char(i,"You suffocate!\r\n"); die(i,owner); break; }
-          if (af->epic_save_type==1)
-          { GET_HIT(i)=MIN(GET_HIT(i),-1); af->epic_save_type=2; update_pos(i); }
-          else if (af->epic_cl>2*MAX(1,GET_CON(i)) &&
-                   d20(i)+GET_CON_BONUS(i)<10+af->epic_cl-2*MAX(1,GET_CON(i))-1)
-          { GET_HIT(i)=MIN(GET_HIT(i),0); af->epic_save_type=1; update_pos(i);
-            send_to_char(i,"You run out of air!\r\n"); }
+          if (af->epic_save_type == 2)
+          {
+            send_to_char(i, "You suffocate!\r\n");
+            die(i, owner);
+            break;
+          }
+          if (af->epic_save_type == 1)
+          {
+            GET_HIT(i) = MIN(GET_HIT(i), -1);
+            af->epic_save_type = 2;
+            update_pos(i);
+          }
+          else if (af->epic_cl > 2 * MAX(1, GET_CON(i)) &&
+                   d20(i) + GET_CON_BONUS(i) < 10 + af->epic_cl - 2 * MAX(1, GET_CON(i)) - 1)
+          {
+            GET_HIT(i) = MIN(GET_HIT(i), 0);
+            af->epic_save_type = 1;
+            update_pos(i);
+            send_to_char(i, "You run out of air!\r\n");
+          }
         }
-        if (which==3 && owner->monster_special[which].die>0 &&
-            (damage(owner,i,dice(1,owner->monster_special[which].die),TYPE_UNDEFINED,DAM_BLUDGEON,FALSE)<0 ||
-             find_char(victim_id)!=i || !affected_by_spell(i,AFFECT_MONSTER_CHOKE))) break;
+        if (which == 3 && owner->monster_special[which].die > 0 &&
+            (damage(owner, i, dice(1, owner->monster_special[which].die), TYPE_UNDEFINED,
+                    DAM_BLUDGEON, FALSE) < 0 ||
+             find_char(victim_id) != i || !affected_by_spell(i, AFFECT_MONSTER_CHOKE)))
+          break;
         continue;
       }
       if (af->spell == AFFECT_MONSTER_CONTAINED)
       {
-        struct char_data *owner=find_char(af->epic_source);
-        long victim_id=GET_ID(i);
-        int which=af->specific==1 ? 0 : 3;
-        if (!owner || !IS_NPC(owner) || DEAD(owner) || MOB_FLAGGED(owner,MOB_NOTDEADYET) || AFF_FLAGGED(i,AFF_FREE_MOVEMENT) || IN_ROOM(owner)==NOWHERE ||
-            IN_ROOM(owner)!=IN_ROOM(i) || !owner->monster_restriction[which].chance)
-        { affect_remove(i,af); send_to_char(i,"You are released from the creature.\r\n"); continue; }
-        if (af->specific==1 && IS_LIVING(i) && !IS_OOZE(i) && !IS_ELEMENTAL(i))
+        struct char_data *owner = find_char(af->epic_source);
+        long victim_id = GET_ID(i);
+        int which = af->specific == 1 ? 0 : 3;
+        if (!owner || !IS_NPC(owner) || DEAD(owner) || MOB_FLAGGED(owner, MOB_NOTDEADYET) ||
+            AFF_FLAGGED(i, AFF_FREE_MOVEMENT) || IN_ROOM(owner) == NOWHERE ||
+            IN_ROOM(owner) != IN_ROOM(i) || !owner->monster_restriction[which].chance)
+        {
+          affect_remove(i, af);
+          send_to_char(i, "You are released from the creature.\r\n");
+          continue;
+        }
+        if (af->specific == 1 && IS_LIVING(i) && !IS_OOZE(i) && !IS_ELEMENTAL(i))
         {
           af->epic_cl++;
-          if (af->epic_save_type==2)
-          { send_to_char(i,"You suffocate inside the creature!\r\n"); die(i,owner); break; }
-          if (af->epic_save_type==1)
-          { GET_HIT(i)=MIN(GET_HIT(i),-1); af->epic_save_type=2; update_pos(i); }
-          else if (af->epic_cl>2*MAX(1,GET_CON(i)) &&
-                   d20(i)+GET_CON_BONUS(i)<10+af->epic_cl-2*MAX(1,GET_CON(i))-1)
-          { GET_HIT(i)=MIN(GET_HIT(i),0); af->epic_save_type=1; update_pos(i);
-            send_to_char(i,"You run out of air inside the creature!\r\n"); }
+          if (af->epic_save_type == 2)
+          {
+            send_to_char(i, "You suffocate inside the creature!\r\n");
+            die(i, owner);
+            break;
+          }
+          if (af->epic_save_type == 1)
+          {
+            GET_HIT(i) = MIN(GET_HIT(i), -1);
+            af->epic_save_type = 2;
+            update_pos(i);
+          }
+          else if (af->epic_cl > 2 * MAX(1, GET_CON(i)) &&
+                   d20(i) + GET_CON_BONUS(i) < 10 + af->epic_cl - 2 * MAX(1, GET_CON(i)) - 1)
+          {
+            GET_HIT(i) = MIN(GET_HIT(i), 0);
+            af->epic_save_type = 1;
+            update_pos(i);
+            send_to_char(i, "You run out of air inside the creature!\r\n");
+          }
         }
-        if (owner->monster_restriction[which].die>0)
+        if (owner->monster_restriction[which].die > 0)
         {
-          if (damage(owner,i,dice(1,owner->monster_restriction[which].die),TYPE_UNDEFINED,DAM_ACID,FALSE)<0 ||
-              find_char(victim_id)!=i || !affected_by_spell(i,AFFECT_MONSTER_CONTAINED)) break;
+          if (damage(owner, i, dice(1, owner->monster_restriction[which].die), TYPE_UNDEFINED,
+                     DAM_ACID, FALSE) < 0 ||
+              find_char(victim_id) != i || !affected_by_spell(i, AFFECT_MONSTER_CONTAINED))
+            break;
         }
         continue;
       }
       if (af->spell == AFFECT_MONSTER_ENERGY_DRAIN && af->epic_cast_serial > 0 &&
           af->epic_cast_serial <= (int64_t)time(NULL))
       {
-        if (savingthrow_destiny(NULL,i,SAVING_FORT,af->epic_save_dc,SPELL_ENERGY_DRAIN))
+        if (savingthrow_destiny(NULL, i, SAVING_FORT, af->epic_save_dc, SPELL_ENERGY_DRAIN))
         {
-          affect_remove(i,af);
-          if (!IS_NPC(i)) calculate_max_hp(i,FALSE);
-          send_to_char(i,"A negative level fades.\r\n");
+          affect_remove(i, af);
+          if (!IS_NPC(i))
+            calculate_max_hp(i, FALSE);
+          send_to_char(i, "A negative level fades.\r\n");
         }
         else
         {
-          af->epic_cast_serial=0;
-          send_to_char(i,"A negative level becomes permanent.\r\n");
+          af->epic_cast_serial = 0;
+          send_to_char(i, "A negative level becomes permanent.\r\n");
         }
         continue;
       }
       if (af->spell == AFFECT_DEMENTIA_SYMPTOMS && af->modifier >= 5)
         dementia_sleep_update(i, af);
-      if(af->legendary_expiry>0) {
-        if(af->legendary_expiry<=legendary_effects_now())affect_remove(i,af);
+      if (af->legendary_expiry > 0)
+      {
+        if (af->legendary_expiry <= legendary_effects_now())
+          affect_remove(i, af);
         continue;
       }
       if (af->spell == AFFECT_DISEASE_FATIGUE)
       {
         struct affected_type *symptom;
-        for (symptom=i->affected; symptom; symptom=symptom->next)
-          if (symptom->spell==AFFECT_DISEASE_DAMAGE && symptom->specific==DISEASE_BUBONIC_PLAGUE && symptom->location==APPLY_CON) break;
-        if (!symptom) affect_remove(i,af);
+        for (symptom = i->affected; symptom; symptom = symptom->next)
+          if (symptom->spell == AFFECT_DISEASE_DAMAGE &&
+              symptom->specific == DISEASE_BUBONIC_PLAGUE && symptom->location == APPLY_CON)
+            break;
+        if (!symptom)
+          affect_remove(i, af);
         continue;
       }
       if (af->spell == AFFECT_DISEASE_INFECTION)
       {
         struct affected_type *current;
-        long victim_id=GET_ID(i);
-        bool terminal_dementia = af->specific == DISEASE_DEMENTIA_DUST && dementia_dust_stage(i) >= 5;
+        long victim_id = GET_ID(i);
+        bool terminal_dementia =
+            af->specific == DISEASE_DEMENTIA_DUST && dementia_dust_stage(i) >= 5;
         disease_tick(i, af);
-        if (find_char(victim_id)!=i) break;
+        if (find_char(victim_id) != i)
+          break;
         /* A disease tick can replace a later damage affect. Re-read the next
          * pointer from the infection if it survived the tick. */
-        for (current = i->affected; current && current != af; current = current->next) {}
-        if (current) next = current->next;
-        else if (terminal_dementia) next = i->affected;
+        for (current = i->affected; current && current != af; current = current->next)
+        {
+        }
+        if (current)
+          next = current->next;
+        else if (terminal_dementia)
+          next = i->affected;
         continue;
       }
       if ((af->spell == AFFECT_DISEASE_DAMAGE || af->spell == AFFECT_MONSTER_ABILITY_DAMAGE) &&
-          disease_has_mummy_rot(i)) continue;
-      if (af->spell == AFFECT_DISEASE_DAMAGE && has_disease_type(i, af->specific)) continue;
-      if ((af->spell == AFFECT_MONSTER_ABILITY_DAMAGE || af->spell == AFFECT_DISEASE_DAMAGE) && af->duration == 0)
+          disease_has_mummy_rot(i))
+        continue;
+      if (af->spell == AFFECT_DISEASE_DAMAGE && has_disease_type(i, af->specific))
+        continue;
+      if ((af->spell == AFFECT_MONSTER_ABILITY_DAMAGE || af->spell == AFFECT_DISEASE_DAMAGE) &&
+          af->duration == 0)
       {
         struct affected_type healed = *af;
         healed.modifier++;
         healed.duration = SECS_PER_MUD_DAY / 6;
         affect_remove(i, af);
-        if (healed.modifier < 0) affect_to_char(i, &healed);
+        if (healed.modifier < 0)
+          affect_to_char(i, &healed);
         send_to_char(i, "One point of your ability damage heals naturally.\r\n");
         continue;
       }
@@ -2135,9 +2381,9 @@ void mag_loops(int level, struct char_data *ch, struct char_data *victim, struct
     dam = true;
     break;
   case SPELL_MAGIC_STONE:
-      num_times = MIN(5, (level + 1) / 2);
-      dam = true;
-      break; 
+    num_times = MIN(5, (level + 1) / 2);
+    dam = true;
+    break;
   }
 
   for (i = 0; i < num_times; i++)
@@ -2162,12 +2408,18 @@ void mag_loops(int level, struct char_data *ch, struct char_data *victim, struct
  * 0 = protected, 1 = neutral on this axis, 2 = opposed alignment. */
 static int batch_alignment_scale(int spell, struct char_data *victim)
 {
-  switch (spell) {
-  case SPELL_HOLY_SMITE: return IS_GOOD(victim) ? 0 : IS_EVIL(victim) ? 2 : 1;
-  case SPELL_UNHOLY_BLIGHT: return IS_EVIL(victim) ? 0 : IS_GOOD(victim) ? 2 : 1;
-  case SPELL_ORDERS_WRATH: return IS_LAWFUL(victim) ? 0 : IS_CHAOTIC(victim) ? 2 : 1;
-  case SPELL_CHAOS_HAMMER: return IS_CHAOTIC(victim) ? 0 : IS_LAWFUL(victim) ? 2 : 1;
-  default: return 2;
+  switch (spell)
+  {
+  case SPELL_HOLY_SMITE:
+    return IS_GOOD(victim) ? 0 : IS_EVIL(victim) ? 2 : 1;
+  case SPELL_UNHOLY_BLIGHT:
+    return IS_EVIL(victim) ? 0 : IS_GOOD(victim) ? 2 : 1;
+  case SPELL_ORDERS_WRATH:
+    return IS_LAWFUL(victim) ? 0 : IS_CHAOTIC(victim) ? 2 : 1;
+  case SPELL_CHAOS_HAMMER:
+    return IS_CHAOTIC(victim) ? 0 : IS_LAWFUL(victim) ? 2 : 1;
+  default:
+    return 2;
   }
 }
 
@@ -2175,54 +2427,69 @@ static int batch_alignment_scale(int spell, struct char_data *victim)
  * puppetry and five-foot reposition are intentionally not cross-room commands. */
 static bool batch_bone_target(struct char_data *victim, bool carapace)
 {
-  return victim && !IS_INCORPOREAL(victim) && !IS_OOZE(victim) &&
-         !IS_PLANT(victim) && !IS_ELEMENTAL(victim) && !IS_CONSTRUCT(victim) &&
+  return victim && !IS_INCORPOREAL(victim) && !IS_OOZE(victim) && !IS_PLANT(victim) &&
+         !IS_ELEMENTAL(victim) && !IS_CONSTRUCT(victim) &&
          (carapace || (!IS_UNDEAD(victim) && GET_RACE(victim) != RACE_TYPE_VERMIN));
 }
 
 static int burning_disarm_slot(struct char_data *victim)
 {
   const int slots[] = {WEAR_WIELD_2H, WEAR_WIELD_1, WEAR_WIELD_OFFHAND,
-                       WEAR_HOLD_2H, WEAR_HOLD_1, WEAR_HOLD_2};
+                       WEAR_HOLD_2H,  WEAR_HOLD_1,  WEAR_HOLD_2};
   size_t i;
-  for (i = 0; i < sizeof(slots)/sizeof(*slots); i++)
-    if (GET_EQ(victim, slots[i]) &&
-        IS_CONDUCTIVE_METAL(GET_OBJ_MATERIAL(GET_EQ(victim, slots[i]))))
+  for (i = 0; i < sizeof(slots) / sizeof(*slots); i++)
+    if (GET_EQ(victim, slots[i]) && IS_CONDUCTIVE_METAL(GET_OBJ_MATERIAL(GET_EQ(victim, slots[i]))))
       return slots[i];
   return -1;
 }
 
-static void second_batch_damage_condition(struct char_data *ch, struct char_data *victim,
-                                           int spell, int level, bool saved, bool critical)
+static void second_batch_damage_condition(struct char_data *ch, struct char_data *victim, int spell,
+                                          int level, bool saved, bool critical)
 {
   struct affected_type af;
   int slot;
-  if (spell == SPELL_BURNING_DISARM && saved) {
+  if (spell == SPELL_BURNING_DISARM && saved)
+  {
     slot = burning_disarm_slot(victim);
-    if (slot >= 0 && !OBJ_FLAGGED(GET_EQ(victim, slot), ITEM_NODROP)) {
+    if (slot >= 0 && !OBJ_FLAGGED(GET_EQ(victim, slot), ITEM_NODROP))
+    {
       struct obj_data *item = unequip_char(victim, slot);
-      act("The searing heat forces you to stop wielding or holding $p!", FALSE, victim, item, 0, TO_CHAR);
-      act("$n stops wielding or holding $p to escape its searing heat!", FALSE, victim, item, 0, TO_ROOM);
+      act("The searing heat forces you to stop wielding or holding $p!", FALSE, victim, item, 0,
+          TO_CHAR);
+      act("$n stops wielding or holding $p to escape its searing heat!", FALSE, victim, item, 0,
+          TO_ROOM);
       /* Normal disarm custody: the victim retains the item. */
       obj_to_char(item, victim);
     }
     return;
   }
-  if (spell == SPELL_STRICKEN_HEART) {
-    if (IS_IMMUNE_CRITS(ch, victim)) return;
-    new_affect(&af); af.spell = spell; af.duration = critical ? 10 : 1;
+  if (spell == SPELL_STRICKEN_HEART)
+  {
+    if (IS_IMMUNE_CRITS(ch, victim))
+      return;
+    new_affect(&af);
+    af.spell = spell;
+    af.duration = critical ? 10 : 1;
     SET_BIT_AR(af.bitvector, AFF_STAGGERED);
     affect_join(victim, &af, FALSE, FALSE, FALSE, FALSE);
     send_to_char(victim, "A black pain in your heart leaves you staggered!\r\n");
-  } else if (spell == SPELL_BONESHATTER) {
+  }
+  else if (spell == SPELL_BONESHATTER)
+  {
     /* A weaker recast cannot erase an existing exhausted state. */
-    if (saved && get_char_affect_modifier(victim, spell, APPLY_SPECIAL) == 6) return;
-    new_affect(&af); af.spell = spell; af.duration = MAX(1, level) * 10;
-    af.location = APPLY_SPECIAL; af.modifier = saved ? 2 : 6;
+    if (saved && get_char_affect_modifier(victim, spell, APPLY_SPECIAL) == 6)
+      return;
+    new_affect(&af);
+    af.spell = spell;
+    af.duration = MAX(1, level) * 10;
+    af.location = APPLY_SPECIAL;
+    af.modifier = saved ? 2 : 6;
     SET_BIT_AR(af.bitvector, AFF_FATIGUED);
     affect_join(victim, &af, FALSE, FALSE, FALSE, FALSE);
-    if (!saved) {
-      af.location = APPLY_STR; af.modifier = -4;
+    if (!saved)
+    {
+      af.location = APPLY_STR;
+      af.modifier = -4;
       affect_join(victim, &af, FALSE, FALSE, FALSE, FALSE);
       af.location = APPLY_DEX;
       affect_join(victim, &af, FALSE, FALSE, FALSE, FALSE);
@@ -2246,54 +2513,72 @@ static bool batch_area_limit(int spell, int *targets)
   return spell != PSIONIC_ENERGY_MISSILE || (*targets)++ < 5;
 }
 
-static void batch_damage_condition(struct char_data *victim, int spell,
-                                   bool saved, bool critical)
+static void batch_damage_condition(struct char_data *victim, int spell, bool saved, bool critical)
 {
   struct affected_type af;
   int bit = -1, duration = 1;
-  switch (spell) {
+  switch (spell)
+  {
   case SPELL_EAR_PIERCING_SCREAM:
-    if (!saved && can_stun(victim)) bit = AFF_DAZED;
+    if (!saved && can_stun(victim))
+      bit = AFF_DAZED;
     break;
   case SPELL_FRIGID_TOUCH:
-    if (!HAS_FEAT(victim, FEAT_COLD_IMMUNITY)) { bit = AFF_STAGGERED; duration = critical ? 10 : 1; }
+    if (!HAS_FEAT(victim, FEAT_COLD_IMMUNITY))
+    {
+      bit = AFF_STAGGERED;
+      duration = critical ? 10 : 1;
+    }
     break;
   case SPELL_FROST_FALL:
-    if (!saved && !HAS_FEAT(victim, FEAT_COLD_IMMUNITY)) bit = AFF_STAGGERED;
+    if (!saved && !HAS_FEAT(victim, FEAT_COLD_IMMUNITY))
+      bit = AFF_STAGGERED;
     break;
   case SPELL_BURST_OF_RADIANCE:
-    if (can_blind(victim)) bit = saved ? AFF_DAZZLED : AFF_BLIND;
+    if (can_blind(victim))
+      bit = saved ? AFF_DAZZLED : AFF_BLIND;
     duration = dice(1, 4);
     break;
   case SPELL_HOLY_SMITE:
-    if (!saved && IS_EVIL(victim) && can_blind(victim)) bit = AFF_BLIND;
+    if (!saved && IS_EVIL(victim) && can_blind(victim))
+      bit = AFF_BLIND;
     break;
   case SPELL_UNHOLY_BLIGHT:
-    if (!saved && IS_GOOD(victim) && can_nauseate(victim)) bit = AFF_SICKENED;
+    if (!saved && IS_GOOD(victim) && can_nauseate(victim))
+      bit = AFF_SICKENED;
     duration = dice(1, 4);
     break;
   case SPELL_ORDERS_WRATH:
-    if (!saved && IS_CHAOTIC(victim) && can_stun(victim)) bit = AFF_DAZED;
+    if (!saved && IS_CHAOTIC(victim) && can_stun(victim))
+      bit = AFF_DAZED;
     break;
   case SPELL_CHAOS_HAMMER:
-    if (!saved && IS_LAWFUL(victim)) bit = AFF_SLOW;
+    if (!saved && IS_LAWFUL(victim))
+      bit = AFF_SLOW;
     duration = dice(1, 6);
     break;
-  default: break;
+  default:
+    break;
   }
-  if (bit < 0) return;
+  if (bit < 0)
+    return;
   new_affect(&af);
   af.spell = spell;
   af.duration = duration;
   SET_BIT_AR(af.bitvector, bit);
   affect_join(victim, &af, FALSE, FALSE, FALSE, FALSE);
-  if (bit == AFF_BLIND) {
-    af.location = APPLY_HITROLL; af.modifier = -4;
+  if (bit == AFF_BLIND)
+  {
+    af.location = APPLY_HITROLL;
+    af.modifier = -4;
     affect_join(victim, &af, FALSE, FALSE, FALSE, FALSE);
     af.location = APPLY_AC_NEW;
     affect_join(victim, &af, FALSE, FALSE, FALSE, FALSE);
-  } else if (bit == AFF_DAZZLED) {
-    af.location = APPLY_HITROLL; af.modifier = -1;
+  }
+  else if (bit == AFF_DAZZLED)
+  {
+    af.location = APPLY_HITROLL;
+    af.modifier = -1;
     affect_join(victim, &af, FALSE, FALSE, FALSE, FALSE);
   }
   send_to_char(victim, "You are affected by %s.\r\n", spell_info[spell].name);
@@ -2336,52 +2621,69 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
    */
   switch (spellnum)
   {
-
   case SPELL_EAR_PIERCING_SCREAM:
-    element = DAM_SOUND; save = SAVING_FORT;
-    num_dice = MAX(1, MIN(5, level / 2)); size_dice = 6;
+    element = DAM_SOUND;
+    save = SAVING_FORT;
+    num_dice = MAX(1, MIN(5, level / 2));
+    size_dice = 6;
     break;
   case SPELL_FRIGID_TOUCH:
   {
-    int roll = casttype == CAST_WEAPON_SPELL ? 0 :
-      attack_roll_with_critical(ch, victim, ATTACK_TYPE_UNARMED, TRUE, 1, 20);
-    if (roll < 0) {
+    int roll = casttype == CAST_WEAPON_SPELL
+                   ? 0
+                   : attack_roll_with_critical(ch, victim, ATTACK_TYPE_UNARMED, TRUE, 1, 20);
+    if (roll < 0)
+    {
       act("Your freezing touch misses $N.", FALSE, ch, 0, victim, TO_CHAR);
       return 0;
     }
     batch_critical = roll == 999;
-    element = DAM_COLD; save = -1;
-    num_dice = batch_critical ? 8 : 4; size_dice = 6;
+    element = DAM_COLD;
+    save = -1;
+    num_dice = batch_critical ? 8 : 4;
+    size_dice = 6;
     break;
   }
   case SPELL_FROST_FALL:
   case SPELL_FROST_FALL_TICK:
-    element = DAM_COLD; save = SAVING_FORT;
-    num_dice = spellnum == SPELL_FROST_FALL ? 2 : 1; size_dice = 6;
+    element = DAM_COLD;
+    save = SAVING_FORT;
+    num_dice = spellnum == SPELL_FROST_FALL ? 2 : 1;
+    size_dice = 6;
     break;
   case SPELL_BURST_OF_RADIANCE:
-    element = DAM_LIGHT; save = SAVING_REFL;
-    num_dice = MIN(5, MAX(1, level)); size_dice = 4;
+    element = DAM_LIGHT;
+    save = SAVING_REFL;
+    num_dice = MIN(5, MAX(1, level));
+    size_dice = 4;
     break;
   case SPELL_HOLY_SMITE:
   case SPELL_UNHOLY_BLIGHT:
   case SPELL_ORDERS_WRATH:
   case SPELL_CHAOS_HAMMER:
-    if (!batch_alignment_scale(spellnum, victim)) return 0;
+    if (!batch_alignment_scale(spellnum, victim))
+      return 0;
     save = SAVING_WILL;
-    element = spellnum == SPELL_HOLY_SMITE ? DAM_HOLY :
-              spellnum == SPELL_UNHOLY_BLIGHT ? DAM_UNHOLY :
-              spellnum == SPELL_CHAOS_HAMMER ? DAM_CHAOS : DAM_ENERGY;
-    if (batch_alignment_scale(spellnum, victim) == 2 && IS_OUTSIDER(victim)) {
-      num_dice = MIN(10, MAX(1, level)); size_dice = 6;
-    } else {
-      num_dice = MAX(1, MIN(5, level / 2)); size_dice = 8;
+    element = spellnum == SPELL_HOLY_SMITE      ? DAM_HOLY
+              : spellnum == SPELL_UNHOLY_BLIGHT ? DAM_UNHOLY
+              : spellnum == SPELL_CHAOS_HAMMER  ? DAM_CHAOS
+                                                : DAM_ENERGY;
+    if (batch_alignment_scale(spellnum, victim) == 2 && IS_OUTSIDER(victim))
+    {
+      num_dice = MIN(10, MAX(1, level));
+      size_dice = 6;
+    }
+    else
+    {
+      num_dice = MAX(1, MIN(5, level / 2));
+      size_dice = 8;
     }
     break;
   case PSIONIC_ENERGY_MISSILE:
   case PSIONIC_ENERGY_CONE:
     element = IS_NPC(ch) ? DAM_FIRE : GET_PSIONIC_ENERGY_TYPE(ch);
-    if (element != DAM_FIRE && element != DAM_COLD && element != DAM_ELECTRIC && element != DAM_SOUND)
+    if (element != DAM_FIRE && element != DAM_COLD && element != DAM_ELECTRIC &&
+        element != DAM_SOUND)
       element = DAM_FIRE;
     save = element == DAM_COLD ? SAVING_FORT : SAVING_REFL;
     num_dice = (spellnum == PSIONIC_ENERGY_MISSILE ? 3 : 5) + GET_AUGMENT_PSP(ch);
@@ -2391,57 +2693,78 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
     mag_resist_bonus = element == DAM_ELECTRIC ? -2 : 0;
     break;
   case PSIONIC_HAIL_OF_CRYSTALS:
-    mag_resist = FALSE; element = DAM_SLICE; save = SAVING_REFL;
-    num_dice = 9 + GET_AUGMENT_PSP(ch); size_dice = 4;
+    mag_resist = FALSE;
+    element = DAM_SLICE;
+    save = SAVING_REFL;
+    num_dice = 9 + GET_AUGMENT_PSP(ch);
+    size_dice = 4;
     break;
   case PSIONIC_HAIL_OF_CRYSTALS_IMPACT:
-    mag_resist = FALSE; element = DAM_BLUDGEON; save = -1;
-    num_dice = 5; size_dice = 4;
+    mag_resist = FALSE;
+    element = DAM_BLUDGEON;
+    save = -1;
+    num_dice = 5;
+    size_dice = 4;
     break;
   case SPELL_BURNING_DISARM:
   {
     int slot = burning_disarm_slot(victim);
-    if (slot < 0) {
+    if (slot < 0)
+    {
       send_to_char(ch, "Your target holds no metal item that you can heat.\r\n");
       return 0;
     }
-    element = DAM_FIRE; save = OBJ_FLAGGED(GET_EQ(victim, slot), ITEM_NODROP) ? -1 : SAVING_REFL;
-    num_dice = MIN(5, MAX(1, level)); size_dice = 4;
+    element = DAM_FIRE;
+    save = OBJ_FLAGGED(GET_EQ(victim, slot), ITEM_NODROP) ? -1 : SAVING_REFL;
+    num_dice = MIN(5, MAX(1, level));
+    size_dice = 4;
     break;
   }
   case SPELL_BONESHAKER:
-    if (!batch_bone_target(victim, false)) {
+    if (!batch_bone_target(victim, false))
+    {
       send_to_char(ch, "Boneshaker requires a living target with a skeleton.\r\n");
       return 0;
     }
-    element = DAM_BLUDGEON; save = SAVING_FORT;
-    num_dice = 3 + MAX(1, level) / 2; size_dice = 6;
+    element = DAM_BLUDGEON;
+    save = SAVING_FORT;
+    num_dice = 3 + MAX(1, level) / 2;
+    size_dice = 6;
     break;
   case SPELL_BONESHATTER:
-    if (!batch_bone_target(victim, true)) {
+    if (!batch_bone_target(victim, true))
+    {
       send_to_char(ch, "Your target has no suitable bones or carapace to shatter.\r\n");
       return 0;
     }
-    element = DAM_BLUDGEON; save = SAVING_FORT;
-    num_dice = MIN(15, MAX(1, level)); size_dice = 6;
+    element = DAM_BLUDGEON;
+    save = SAVING_FORT;
+    num_dice = MIN(15, MAX(1, level));
+    size_dice = 6;
     break;
   case SPELL_STRICKEN_HEART:
   {
     int roll;
-    if (!IS_LIVING(victim) || is_immune_death_magic(ch, victim, TRUE)) return 0;
-    roll = casttype == CAST_WEAPON_SPELL ? 0 :
-      attack_roll_with_critical(ch, victim, ATTACK_TYPE_UNARMED, TRUE, 1, 20);
-    if (roll < 0) {
+    if (!IS_LIVING(victim) || is_immune_death_magic(ch, victim, TRUE))
+      return 0;
+    roll = casttype == CAST_WEAPON_SPELL
+               ? 0
+               : attack_roll_with_critical(ch, victim, ATTACK_TYPE_UNARMED, TRUE, 1, 20);
+    if (roll < 0)
+    {
       act("Your blackened touch misses $N.", FALSE, ch, 0, victim, TO_CHAR);
       return 0;
     }
     batch_critical = roll == 999;
-    element = DAM_NEGATIVE; save = -1;
-    num_dice = batch_critical ? 4 : 2; size_dice = 6;
+    element = DAM_NEGATIVE;
+    save = -1;
+    num_dice = batch_critical ? 4 : 2;
+    size_dice = 6;
     break;
   }
   case PSIONIC_CORROSIVE_AURA_DAMAGE:
-    element = DAM_ACID; save = SAVING_REFL;
+    element = DAM_ACID;
+    save = SAVING_REFL;
     num_dice = MAX(1, get_char_affect_modifier(ch, PSIONIC_CORROSIVE_AURA, APPLY_SPECIAL));
     GET_DC_BONUS(ch) += (num_dice - 1) / 2;
     size_dice = 6;
@@ -2574,7 +2897,8 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
       /* Warlock Eldritch Mastery perk: Eldritch Annihilation AoE bonus */
       if (get_warlock_eldritch_annihilation_aoe_bonus_pct(ch) > 0)
       {
-        int annihilation_bonus = MAX(1, (num_dice * get_warlock_eldritch_annihilation_aoe_bonus_pct(ch)) / 10);
+        int annihilation_bonus =
+            MAX(1, (num_dice * get_warlock_eldritch_annihilation_aoe_bonus_pct(ch)) / 10);
         bonus += annihilation_bonus;
       }
     }
@@ -2589,7 +2913,8 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
       /* Warlock Eldritch Mastery perk: Eldritch Annihilation AoE bonus */
       if (get_warlock_eldritch_annihilation_aoe_bonus_pct(ch) > 0)
       {
-        int annihilation_bonus = MAX(1, (num_dice * get_warlock_eldritch_annihilation_aoe_bonus_pct(ch)) / 10);
+        int annihilation_bonus =
+            MAX(1, (num_dice * get_warlock_eldritch_annihilation_aoe_bonus_pct(ch)) / 10);
         bonus += annihilation_bonus;
       }
     }
@@ -4261,7 +4586,8 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
   }
 
   /* Check for Druid Elemental Mastery */
-  if (!IS_EPIC_SPELL(spellnum) && !IS_NPC(ch) && GET_CASTING_CLASS(ch) == CLASS_DRUID && GET_ELEMENTAL_MASTERY_ACTIVE(ch) &&
+  if (!IS_EPIC_SPELL(spellnum) && !IS_NPC(ch) && GET_CASTING_CLASS(ch) == CLASS_DRUID &&
+      GET_ELEMENTAL_MASTERY_ACTIVE(ch) &&
       (element == DAM_FIRE || element == DAM_COLD || element == DAM_ELECTRIC ||
        element == DAM_ACID))
   {
@@ -4633,34 +4959,52 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
     dam *= 2;
   else if (batch_damage_spell(spellnum))
   {
-    bool saved = save != -1 && savingthrow_full(ch, victim, save, race_bonus + dc_mod,
-                                                casttype, level, spell_school,
-                                                spellnum == SPELL_FROST_FALL_TICK ? SPELL_FROST_FALL :
-                                                spellnum == PSIONIC_CORROSIVE_AURA_DAMAGE ? PSIONIC_CORROSIVE_AURA : spellnum);
-    if (spellnum == SPELL_BURST_OF_RADIANCE) {
+    bool saved =
+        save != -1 &&
+        savingthrow_full(ch, victim, save, race_bonus + dc_mod, casttype, level, spell_school,
+                         spellnum == SPELL_FROST_FALL_TICK           ? SPELL_FROST_FALL
+                         : spellnum == PSIONIC_CORROSIVE_AURA_DAMAGE ? PSIONIC_CORROSIVE_AURA
+                                                                     : spellnum);
+    if (spellnum == SPELL_BURST_OF_RADIANCE)
+    {
       /* Only evil creatures take damage, and the flash save never halves it. */
-      if (!IS_EVIL(victim)) dam = 0;
-    } else if (saved) {
-      if ((save == SAVING_REFL && (HAS_FEAT(victim, FEAT_EVASION) ||
-                                  HAS_FEAT(victim, FEAT_IMPROVED_EVASION))) ||
-          (save != SAVING_REFL && HAS_FEAT(victim, FEAT_STALWART))) dam = 0;
-      else dam /= 2;
-    } else if (save == SAVING_REFL && HAS_FEAT(victim, FEAT_IMPROVED_EVASION))
+      if (!IS_EVIL(victim))
+        dam = 0;
+    }
+    else if (saved)
+    {
+      if ((save == SAVING_REFL &&
+           (HAS_FEAT(victim, FEAT_EVASION) || HAS_FEAT(victim, FEAT_IMPROVED_EVASION))) ||
+          (save != SAVING_REFL && HAS_FEAT(victim, FEAT_STALWART)))
+        dam = 0;
+      else
+        dam /= 2;
+    }
+    else if (save == SAVING_REFL && HAS_FEAT(victim, FEAT_IMPROVED_EVASION))
       dam /= 2;
-    if (spellnum == SPELL_BURNING_DISARM) {
-      if (saved) dam = 0;
-      if (IN_ROOM(victim) != NOWHERE && SECT(IN_ROOM(victim)) == SECT_UNDERWATER) dam /= 2;
+    if (spellnum == SPELL_BURNING_DISARM)
+    {
+      if (saved)
+        dam = 0;
+      if (IN_ROOM(victim) != NOWHERE && SECT(IN_ROOM(victim)) == SECT_UNDERWATER)
+        dam /= 2;
     }
     second_batch_damage_condition(ch, victim, spellnum, level, saved, batch_critical);
-    if (batch_alignment_scale(spellnum, victim) == 1) dam /= 2;
+    if (batch_alignment_scale(spellnum, victim) == 1)
+      dam /= 2;
     batch_damage_condition(victim, spellnum, saved, batch_critical);
     if (dam == 0)
       return damage(ch, victim, 0, spellnum, element, FALSE);
   }
   else if (dam && (save != -1))
   {
-    // saving throw for half damage if applies
-    if (savingthrow(ch, victim, save, race_bonus + dc_mod, casttype, level, spell_school))
+    // Channel resistance applies only to channel energy saving throws.
+    int channel_bonus = IS_NPC(victim) && (spellnum == ABILITY_CHANNEL_POSITIVE_ENERGY ||
+                                           spellnum == ABILITY_CHANNEL_NEGATIVE_ENERGY)
+                            ? victim->monster_channel_resistance
+                            : 0;
+    if (savingthrow(ch, victim, save, race_bonus + dc_mod + channel_bonus, casttype, level,
+                    spell_school))
     {
       if (IS_EPIC_SPELL(spellnum))
       {
@@ -4709,10 +5053,9 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
     send_to_char(victim, "[\tRSURPRISE SPELL\tn] ");
   }
 
-  dam = dam * (get_spell_potency_bonus(ch) +
-                get_spell_focus_potency_bonus(ch, spell_school)) / 100;
-  dam = epic_destiny_cast_amount(ch,spellnum,dam,false);
-  dam = epic_destiny_energy_amount(ch,spellnum,element,dam);
+  dam = dam * (get_spell_potency_bonus(ch) + get_spell_focus_potency_bonus(ch, spell_school)) / 100;
+  dam = epic_destiny_cast_amount(ch, spellnum, dam, false);
+  dam = epic_destiny_energy_amount(ch, spellnum, element, dam);
 
   /* Check for Spell Critical - arcane casters with Evoker perk */
   if (!IS_NPC(ch) && dam > 0)
@@ -4799,7 +5142,8 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
 
     /* Only a single-target, directly cast Oracle cold spell can nominate its
      * initial damage packet. Immunity or a zero-damage save cannot spend it. */
-    bool waves_packet = !IS_NPC(ch) && dam > 0 && element == DAM_COLD && casttype == CAST_SPELL &&
+    bool waves_packet =
+        !IS_NPC(ch) && dam > 0 && element == DAM_COLD && casttype == CAST_SPELL &&
         GET_CASTING_CLASS(ch) == CLASS_ORACLE && ch->epic_spell_depth == 1 &&
         ch->epic_cast_context == CAST_SPELL && ch->epic_spell_context == spellnum &&
         ORACLE_HAS_WAVES_REVELATION(ch, ORACLE_WAVES_FREEZING) &&
@@ -4996,7 +5340,8 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
   if (victim == NULL || ch == NULL)
     return;
 
-  victim->epic_last_save_dc=0;victim->epic_last_save_spell=0;
+  victim->epic_last_save_dc = 0;
+  victim->epic_last_save_spell = 0;
   level = MAX(1, level);
 
   if (is_moon_phase_affected(ch))
@@ -5135,5269 +5480,1892 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
   {
     enchantment_bonus -= 2; /* arcana golem */
   }
-  if (HAS_FEAT(victim, FEAT_RESISTANCE_TO_ILLUSIONS))
-  {
-    illusion_bonus += 2; /* gnome */
-  }
-  if (HAS_FEAT(victim, FEAT_PARALYSIS_RESIST))
-  {
-    paralysis_bonus += 4; /* duergar*/
-  }
+  2 illusion_bonus += 2; /* gnome */
+}
+if (HAS_FEAT(victim, FEAT_PARALYSIS_RESIST))
+{
+  paralysis_bonus += 4; /* duergar*/
+}
 
-  illusion_bonus += GET_RESISTANCES(victim, DAM_ILLUSION);
-  enchantment_bonus += GET_RESISTANCES(victim, DAM_MENTAL);
+illusion_bonus += GET_RESISTANCES(victim, DAM_ILLUSION);
+enchantment_bonus += GET_RESISTANCES(victim, DAM_MENTAL);
 
-  /****/
+/****/
 
-  /* note, hopefully we have calculated the proper level for this spell
+/* note, hopefully we have calculated the proper level for this spell
      in call_magic() */
 
-  spell_school = spell_info[spellnum].schoolOfMagic;
+spell_school = spell_info[spellnum].schoolOfMagic;
 
-  if (is_poison_spell(spellnum) && casttype != CAST_MONSTER_POISON)
-    if (passed_poison_checks(ch, victim, casttype, level))
-      return;
-
-  switch (spellnum)
-  {
-
-  case SPELL_DEFENDING_BONE:
-  case SPELL_RIGHTEOUS_MIGHT:
-  case SPELL_THORN_BODY:
-  case SPELL_VINE_STRIKE:
-  case SPELL_DAZZLING_BLADE:
-  case SPELL_DEBILITATING_PORTENT:
-  case SPELL_BLESSING_OF_FERVOR:
-  case PSIONIC_CRYSTALLINE_BONDS:
-  case PSIONIC_BATTLESENSE:
-    final_batch_affect(level, ch, victim, spellnum, metamagic);
+if (is_poison_spell(spellnum) && casttype != CAST_MONSTER_POISON)
+  if (passed_poison_checks(ch, victim, casttype, level))
     return;
 
-  case SPELL_BURST_OF_SPEED:
-    if (victim != ch) return;
-    af[0].duration = 1;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = compute_gear_armor_type(ch) >= ARMOR_TYPE_MEDIUM ? 10 : 20;
-    to_vict = "Your movements accelerate in a sudden burst of speed!";
-    break;
-  case PSIONIC_CORROSIVE_AURA:
-    if (victim != ch) return;
-    af[0].duration = level;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1 + GET_AUGMENT_PSP(ch);
-    af[0].specific = GET_CASTING_CLASS(ch);
-    af[0].epic_cl = level;
-    to_vict = "A mist of corrosive acid swirls around you.";
-    to_room = "A mist of corrosive acid swirls around $n.";
-    break;
-  case PSIONIC_EXPOSE_WEAKNESS:
-    if (power_resistance(ch, victim, 0) ||
-        savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL, spellnum)) return;
-    /* An unaugmented recast cannot remove the stronger flat-footed effect. */
-    if (GET_AUGMENT_PSP(ch) < 6 &&
-        get_char_affect_modifier(victim, spellnum, APPLY_SPECIAL) >= 6) return;
-    af[0].duration = level;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = GET_AUGMENT_PSP(ch) >= 6 ? 6 : 0;
-    if (GET_AUGMENT_PSP(ch) >= 6) SET_BIT_AR(af[0].bitvector, AFF_FLAT_FOOTED);
-    to_vict = "Your movements betray your defenses, exposing your weaknesses!";
-    to_room = "$n moves clumsily, exposing $s weaknesses!";
-    break;
+switch (spellnum)
+{
+case SPELL_DEFENDING_BONE:
+case SPELL_RIGHTEOUS_MIGHT:
+case SPELL_THORN_BODY:
+case SPELL_VINE_STRIKE:
+case SPELL_DAZZLING_BLADE:
+case SPELL_DEBILITATING_PORTENT:
+case SPELL_BLESSING_OF_FERVOR:
+case PSIONIC_CRYSTALLINE_BONDS:
+case PSIONIC_BATTLESENSE:
+  final_batch_affect(level, ch, victim, spellnum, metamagic);
+  return;
 
-  case PSIONIC_DESTINY_DISSONANCE:
-    if (!IS_LIVING(victim) || !can_nauseate(victim) || power_resistance(ch, victim, 0)) return;
-    if (casttype != CAST_WEAPON_SPELL &&
-        attack_roll(ch, victim, ATTACK_TYPE_UNARMED, TRUE, 1) < 0) {
-      act("You fail to touch $N.", FALSE, ch, 0, victim, TO_CHAR);
-      return;
-    }
-    af[0].duration = level;
-    SET_BIT_AR(af[0].bitvector, AFF_SICKENED);
-    to_vict = "Conflicting visions of your future leave you sickened.";
-    to_room = "$n reels from conflicting visions of the future.";
-    break;
-    // poisons
+case SPELL_BURST_OF_SPEED:
+  if (victim != ch)
+    return;
+  af[0].duration = 1;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = compute_gear_armor_type(ch) >= ARMOR_TYPE_MEDIUM ? 10 : 20;
+  to_vict = "Your movements accelerate in a sudden burst of speed!";
+  break;
+case PSIONIC_CORROSIVE_AURA:
+  if (victim != ch)
+    return;
+  af[0].duration = level;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1 + GET_AUGMENT_PSP(ch);
+  af[0].specific = GET_CASTING_CLASS(ch);
+  af[0].epic_cl = level;
+  to_vict = "A mist of corrosive acid swirls around you.";
+  to_room = "A mist of corrosive acid swirls around $n.";
+  break;
+case PSIONIC_EXPOSE_WEAKNESS:
+  if (power_resistance(ch, victim, 0) ||
+      savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL, spellnum))
+    return;
+  /* An unaugmented recast cannot remove the stronger flat-footed effect. */
+  if (GET_AUGMENT_PSP(ch) < 6 && get_char_affect_modifier(victim, spellnum, APPLY_SPECIAL) >= 6)
+    return;
+  af[0].duration = level;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = GET_AUGMENT_PSP(ch) >= 6 ? 6 : 0;
+  if (GET_AUGMENT_PSP(ch) >= 6)
+    SET_BIT_AR(af[0].bitvector, AFF_FLAT_FOOTED);
+  to_vict = "Your movements betray your defenses, exposing your weaknesses!";
+  to_room = "$n moves clumsily, exposing $s weaknesses!";
+  break;
 
-  case POISON_TYPE_SCORPION_WEAK:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_CON;
-    af[0].duration = 10;
+case PSIONIC_DESTINY_DISSONANCE:
+  if (!IS_LIVING(victim) || !can_nauseate(victim) || power_resistance(ch, victim, 0))
+    return;
+  if (casttype != CAST_WEAPON_SPELL && attack_roll(ch, victim, ATTACK_TYPE_UNARMED, TRUE, 1) < 0)
+  {
+    act("You fail to touch $N.", FALSE, ch, 0, victim, TO_CHAR);
+    return;
+  }
+  af[0].duration = level;
+  SET_BIT_AR(af[0].bitvector, AFF_SICKENED);
+  to_vict = "Conflicting visions of your future leave you sickened.";
+  to_room = "$n reels from conflicting visions of the future.";
+  break;
+  // poisons
+
+case POISON_TYPE_SCORPION_WEAK:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_CON;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 2));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_SCORPION_NORMAL:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_CON;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 4));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_SCORPION_STRONG:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_CON;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 6));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_SNAKE_WEAK:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_STR;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 2));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_SNAKE_NORMAL:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_STR;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 4));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_SNAKE_STRONG:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_STR;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 6));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_SPIDER_WEAK:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_DEX;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 2));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_SPIDER_NORMAL:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_DEX;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 4));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_SPIDER_STRONG:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_DEX;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 6));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_CENTIPEDE_WEAK:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_INT;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 2));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_CENTIPEDE_NORMAL:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_INT;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 4));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_CENTIPEDE_STRONG:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_INT;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 6));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+
+case POISON_TYPE_WASP_WEAK:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_WIS;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 2));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_WASP_NORMAL:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_WIS;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 4));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_WASP_STRONG:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_WIS;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 6));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_FUNGAL_WEAK:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_CHA;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 2));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_FUNGAL_NORMAL:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_CHA;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 4));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_FUNGAL_STRONG:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_CHA;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 6));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+
+case POISON_TYPE_DROW_WEAK:
+  if (!can_stun(victim) || !can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].duration = dice(1, 3);
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  to_vict = "The poison stuns you.";
+  to_room = "$n looks stunned.";
+  accum_duration = TRUE;
+  break;
+
+case POISON_TYPE_DROW_NORMAL:
+  if (!can_stun(victim) || !can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 2, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].duration = dice(1, 3) + 1;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  to_vict = "The poison stuns you.";
+  to_room = "$n looks stunned.";
+  accum_duration = TRUE;
+  break;
+
+case POISON_TYPE_DROW_STRONG:
+  if (!can_stun(victim) || !can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 4, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].duration = dice(1, 3) + 2;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  to_vict = "The poison stuns you.";
+  to_room = "$n looks stunned.";
+  accum_duration = TRUE;
+  break;
+
+case POISON_TYPE_WYVERN:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_STR;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 4));
+  af[1].location = APPLY_CON;
+  af[1].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[1].duration *= 1.5;
+  af[1].modifier = -(dice(1, 4));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_PURPLE_WORM:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_STR;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 4));
+  af[1].location = APPLY_CON;
+  af[1].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[1].duration *= 1.5;
+  af[1].modifier = -(dice(1, 6));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case POISON_TYPE_COCKATRICE:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_DEX;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 3));
+  af[1].location = APPLY_CON;
+  af[1].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[1].duration *= 1.5;
+  af[1].modifier = -(dice(1, 3));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  if (can_stun(victim))
+  {
+    af[2].duration = dice(1, 3);
     if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 2));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
+      af[2].duration *= 1.5;
+    SET_BIT_AR(af[2].bitvector, AFF_STUN);
+  }
+  to_vict = "The poison stuns you.";
+  to_room = "$n looks stunned.";
+  accum_duration = TRUE;
+  break;
+
+case POISON_TYPE_KAPAK:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+  {
+    return;
+  }
+  af[0].location = APPLY_DEX;
+  af[0].duration = 10;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -(dice(1, 6));
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  accum_duration = TRUE;
+  break;
+
+/* Adapted to the existing poison system's immediate, temporary ability penalties. */
+case POISON_TYPE_GREENBLOOD:
+case POISON_TYPE_NITHARIT:
+case POISON_TYPE_BLACK_LOTUS:
+  if (!can_poison(victim) ||
+      (casttype != CAST_MONSTER_POISON &&
+       savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
+    return;
+  af[0].location = APPLY_CON;
+  af[0].duration = 10;
+  af[0].modifier =
+      -(spellnum == POISON_TYPE_GREENBLOOD ? 1 : dice(1, spellnum == POISON_TYPE_NITHARIT ? 3 : 6));
+  to_vict = "Poison weakens your body.";
+  break;
+
+  // misc
+
+case MOB_ABILITY_CORRUPTION:
+  if (savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
+  {
+    return;
+  }
+  af[0].location = APPLY_DEX;
+  af[0].duration = 1;
+  af[0].modifier = -2;
+  af[1].location = APPLY_CON;
+  af[1].duration = 1;
+  af[1].modifier = -2;
+  af[1].location = APPLY_DEX;
+  af[1].duration = 1;
+  af[1].modifier = -2;
+  to_vict = "You feel corruption tearing apart your very essence.";
+  to_room = "$n looks seriously ill!";
+  break;
+
+case SPELL_MINOR_RAPID_BUFF:
+  if (GET_LEVEL(ch) > 10)
+  {
+    send_to_char(ch, "This has no effect on those higher than level 10.\r\n");
+    return;
+  }
+  af[0].location = APPLY_SPECIAL;
+  af[0].duration = 30;
+  af[0].modifier = 0;
+  SET_BIT_AR(af[0].bitvector, AFF_RAPID_BUFF);
+  break;
+
+case SPELL_RAPID_BUFF:
+  if (GET_LEVEL(ch) > 20)
+  {
+    send_to_char(ch, "This has no effect on those higher than level 20.\r\n");
+    return;
+  }
+  af[0].location = APPLY_SPECIAL;
+  af[0].duration = 30;
+  af[0].modifier = 0;
+  SET_BIT_AR(af[0].bitvector, AFF_RAPID_BUFF);
+  break;
+
+case SPELL_GREATER_RAPID_BUFF:
+  af[0].location = APPLY_SPECIAL;
+  af[0].duration = 30;
+  af[0].modifier = 0;
+  SET_BIT_AR(af[0].bitvector, AFF_RAPID_BUFF);
+  break;
+
+  // psionic powers 1st
+
+case PSIONIC_BROKER:
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 2 augment points at a time.
+
+  af[0].location = APPLY_SKILL;
+  af[0].duration = level;
+  af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
+  af[0].specific = ABILITY_DIPLOMACY;
+
+  af[1].location = APPLY_SKILL;
+  af[1].duration = level;
+  af[1].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
+  af[1].specific = ABILITY_APPRAISE;
+
+  accum_duration = FALSE;
+  to_vict = "Your dipomatic and appraising abilities have been enhanced.";
+  break;
+
+case PSIONIC_CALL_TO_MIND:
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 2 augment points at a time.
+
+  af[0].location = APPLY_SKILL;
+  af[0].duration = level;
+  af[0].modifier = 4 + (GET_AUGMENT_PSP(ch) / 2);
+  af[0].specific = ABILITY_LORE;
+
+  to_vict = "Your knowledge and lore expertise have been enhanced.";
+  break;
+
+case PSIONIC_CATFALL:
+  af[0].location = APPLY_DEX;
+  af[0].duration = 120;
+  af[0].modifier = 2;
+  SET_BIT_AR(af[0].bitvector, AFF_SAFEFALL);
+  to_vict = "You gain the ability to fall safely like a cat.";
+  break;
+
+case PSIONIC_DECELERATION:
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 2 augment points at a time.
+
+  GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
+  if (GET_SIZE(victim) > (SIZE_MEDIUM + (GET_AUGMENT_PSP(ch) / 2)))
+  {
+    send_to_char(ch, "Your attempt to decelerate your foe fails, as they are too large.\r\n");
+
+    return;
+  }
+  if (power_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL))
+    return;
+  af[0].location = APPLY_DEX;
+  af[0].duration = level * 12;
+  af[0].modifier = -2;
+  to_room = "$N starts to move much more slowly.";
+  to_vict = "You start to move much more slowly.";
+  break;
+
+case PSIONIC_DEMORALIZE:
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 2 augment points at a time.
+
+  GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
+
+  if (is_immune_fear(ch, victim, TRUE))
+    return;
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL,
+                  dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0), casttype, level,
+                  NOSCHOOL))
+    return;
+  af[0].location = APPLY_WIS;
+  af[0].duration = level * 12;
+  af[0].modifier = -1;
+  SET_BIT_AR(af[0].bitvector, AFF_SHAKEN);
+  to_room = "$N looks shaken and demoralized.";
+  to_vict = "You feel shaken and demoralized.";
+  break;
+
+case PSIONIC_FORCE_SCREEN:
+  if (affected_by_spell(ch, PSIONIC_FORCE_SCREEN) && ch == victim)
+  {
+    send_to_char(ch,
+                 "This power can't stack.  Use the revoke command if you wish to replace it.\r\n");
+    return;
+  }
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 2 augment points at a time.
+  af[0].location = APPLY_AC_NEW;
+  af[0].bonus_type = BONUS_TYPE_SHIELD;
+  af[0].duration = level * 12;
+  af[0].duration += (af[0].duration * get_force_screen_duration_bonus(ch)) / 100;
+  af[0].modifier = 4 + (GET_AUGMENT_PSP(ch) / 4);
+  af[0].modifier += get_force_screen_ac_bonus(ch);
+  /* Force Aegis: +3 AC vs ranged/spells */
+  af[0].modifier += get_force_aegis_ranged_ac_bonus(ch);
+
+  /* Deflective Screen: +2 Reflex while active */
+  if (has_deflective_screen(ch))
+  {
+    af[1].location = APPLY_SAVING_REFL;
+    af[1].bonus_type = BONUS_TYPE_RESISTANCE;
+    af[1].duration = af[0].duration;
+    af[1].modifier = get_deflective_screen_reflex_bonus(ch);
+  }
+
+  /* Force Aegis: grant temp HP = manifester level */
+  if (has_force_aegis(ch))
+  {
+    int temp_hp = get_force_aegis_temp_hp_bonus(ch);
+    GET_HIT(ch) += temp_hp;
+    send_to_char(ch, "You gain %d temporary hit points!\r\n", temp_hp);
+  }
+
+  accum_duration = accum_affect = FALSE;
+  to_vict = "You feel an invisible shield of force appear in front of you.";
+  break;
+
+case PSIONIC_FORTIFY:
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 2 augment points at a time.
+
+  af[0].location = APPLY_SAVING_FORT;
+  af[0].bonus_type = BONUS_TYPE_RESISTANCE;
+  af[0].duration = level * 12;
+  af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
+
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].bonus_type = BONUS_TYPE_RESISTANCE;
+  af[1].duration = level * 12;
+  af[1].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
+
+  af[2].location = APPLY_SAVING_REFL;
+  af[2].bonus_type = BONUS_TYPE_RESISTANCE;
+  af[2].duration = level * 12;
+  af[2].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
+
+  accum_duration = FALSE;
+  to_vict = "You feel your resistances become fortified.";
+  break;
+
+case PSIONIC_INERTIAL_ARMOR:
+  if (affected_by_spell(ch, PSIONIC_INERTIAL_ARMOR) && ch == victim)
+  {
+    send_to_char(ch,
+                 "This power can't stack.  Use the revoke command if you wish to replace it.\r\n");
+    return;
+  }
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 2 augment points at a time.
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].bonus_type = BONUS_TYPE_ARMOR;
+  af[0].duration = level * 600;
+  af[0].duration += (af[0].duration * get_force_screen_duration_bonus(ch)) / 100;
+  af[0].modifier = 4 + (GET_AUGMENT_PSP(ch) / 2);
+  af[0].modifier += get_force_screen_ac_bonus(ch);
+  /* Force Aegis: +3 AC vs ranged/spells */
+  af[0].modifier += get_force_aegis_ranged_ac_bonus(ch);
+
+  /* Deflective Screen: +2 Reflex while active */
+  if (has_deflective_screen(ch))
+  {
+    af[1].location = APPLY_SAVING_REFL;
+    af[1].bonus_type = BONUS_TYPE_RESISTANCE;
+    af[1].duration = af[0].duration;
+    af[1].modifier = get_deflective_screen_reflex_bonus(ch);
+  }
+
+  /* Force Aegis: grant temp HP = manifester level */
+  if (has_force_aegis(ch))
+  {
+    int temp_hp = get_force_aegis_temp_hp_bonus(ch);
+    GET_HIT(ch) += temp_hp;
+    send_to_char(ch, "You gain %d temporary hit points!\r\n", temp_hp);
+  }
+
+  accum_duration = accum_affect = FALSE;
+  to_vict = "You feel an invisible armor of force surround you.";
+  break;
+
+case PSIONIC_INEVITABLE_STRIKE:
+
+  af[0].location = APPLY_HITROLL;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+  af[0].duration = 600;
+  af[0].modifier = MIN(25, 20 + (GET_AUGMENT_PSP(ch) * 2));
+
+  accum_duration = FALSE;
+  to_vict = "You feel your hand-eye coordination and accuracy soar!";
+  break;
+
+case PSIONIC_DEFENSIVE_PRECOGNITION:
+  if (affected_by_spell(ch, PSIONIC_OFFENSIVE_PRECOGNITION))
+  {
+    send_to_char(ch, "You are already benefitting from a precognition effect.\r\n");
+    return;
+  }
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 3 augment points at a time.
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+  af[0].duration = 10 + level;
+  af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
+
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].bonus_type = BONUS_TYPE_INSIGHT;
+  af[1].duration = 10 + level;
+  af[1].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
+
+  af[2].location = APPLY_SAVING_FORT;
+  af[2].bonus_type = BONUS_TYPE_INSIGHT;
+  af[2].duration = 10 + level;
+  af[2].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
+
+  af[3].location = APPLY_SAVING_REFL;
+  af[3].bonus_type = BONUS_TYPE_INSIGHT;
+  af[3].duration = 10 + level;
+  af[3].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
+
+  accum_affect = accum_duration = FALSE;
+  to_vict = "You gain the ability to sense attacks moments before they occur.";
+  break;
+
+case PSIONIC_OFFENSIVE_PRECOGNITION:
+  if (affected_by_spell(ch, PSIONIC_DEFENSIVE_PRECOGNITION))
+  {
+    send_to_char(ch, "You are already benefitting from a precognition effect.\r\n");
+    return;
+  }
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 3 augment points at a time.
+
+  af[0].location = APPLY_HITROLL;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+  af[0].duration = 10 + level;
+  af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
+
+  accum_affect = accum_duration = FALSE;
+  to_vict = "You gain the ability to sense openings in your opponents defenses moments before "
+            "they occur.";
+  break;
+
+case PSIONIC_OFFENSIVE_PRESCIENCE:
+
+  // we need to correct the psp cost below, because the power only
+  // benefits from 3 augment points at a time.
+
+  af[0].location = APPLY_DAMROLL;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+  af[0].duration = 10 + level;
+  af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
+
+  accum_affect = accum_duration = FALSE;
+  to_vict = "You gain the ability to sense your opponent's weak spots.";
+  break;
+
+case PSIONIC_SLUMBER:
+
+  if (GET_LEVEL(victim) > (4 + GET_AUGMENT_PSP(ch)) || is_immune_sleep)
+  {
+    send_to_char(ch, "The target is too powerful for you to make it slumber!\r\n");
+    return;
+  }
+  if (sleep_immunity(victim))
+  {
+    send_to_char(ch, "Your target is unfazed.\r\n");
+    return;
+  }
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
+  if (!CONFIG_PK_ALLOWED && !IS_NPC(ch) && !IS_NPC(victim))
+    return;
+  if (MOB_FLAGGED(victim, MOB_NOSLEEP))
+  {
+    send_to_char(ch, "Your victim doesn't seem vulnerable to your manifestation.");
+    return;
+  }
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus = get_evolution_appearance_save_bonus(victim);
+  if (affected_by_spell(victim, SPELL_LULLABY))
+    misc_bonus -= 2;
+  if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, NOSCHOOL))
+  {
+    return;
+  }
+
+  af[0].duration = (level * 12);
+  SET_BIT_AR(af[0].bitvector, AFF_SLEEP);
+
+  if (GET_POS(victim) > POS_SLEEPING)
+  {
+    send_to_char(victim, "You feel very sleepy...  Zzzz......\r\n");
+    act("$n goes to sleep.", TRUE, victim, 0, 0, TO_ROOM);
+    if (FIGHTING(victim))
+      stop_fighting(victim);
+    change_position(victim, POS_SLEEPING);
+    if (FIGHTING(ch) == victim)
+      stop_fighting(ch);
+  }
+
+  accum_duration = FALSE;
+  break;
+
+case PSIONIC_VIGOR:
+  if (affected_by_spell(ch, PSIONIC_VIGOR) && ch == victim)
+  {
+    send_to_char(ch,
+                 "This power can't stack.  Use the revoke command if you wish to replace it.\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_HIT;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+  af[0].duration = 12 * level;
+  af[0].modifier = 5 + ((GET_AUGMENT_PSP(ch) / 3) * 5);
+
+  GET_HIT(victim) += af[0].modifier;
+
+  accum_duration = FALSE;
+  accum_affect = FALSE;
+  to_vict = "You feel enhanced vigor and durability.";
+  break;
+
+case PSIONIC_BIOFEEDBACK:
+
+  if (affected_by_spell(ch, PSIONIC_BIOFEEDBACK) && ch == victim)
+  {
+    send_to_char(ch,
+                 "This power can't stack.  Use the revoke command if you wish to replace it.\r\n");
+    return;
+  }
+  af[0].location = APPLY_DR;
+  af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
+  af[0].duration = 12 * level;
+
+  to_vict = "Your skin becomes much more dense through psychic biofeedback.";
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_NONE;
+  new_dr->bypass_val[0] = 0;
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[1] = 0; /* Unused. */
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; /* Unused. */
+
+  new_dr->amount = 2 + (GET_AUGMENT_PSP(ch) / 3);
+  new_dr->max_damage = -1;
+  new_dr->spell = PSIONIC_BIOFEEDBACK;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+
+  accum_duration = FALSE;
+  break;
+
+case PSIONIC_BODY_EQUILIBRIUM:
+  af[0].duration = 100 * level;
+  SET_BIT_AR(af[0].bitvector, AFF_WATERWALK);
+  af[1].duration = 100 * level;
+  SET_BIT_AR(af[1].bitvector, AFF_LEVITATE);
+  to_vict = "You gain the ability to walk on water and levitate in mid-air.";
+  break;
+
+case PSIONIC_BREACH:
+
+  af[0].location = APPLY_SKILL;
+  af[0].duration = level * 12;
+  af[0].modifier = 2 + GET_AUGMENT_PSP(ch);
+  af[0].specific = ABILITY_SLEIGHT_OF_HAND;
+
+  accum_duration = FALSE;
+  to_vict = "Your sleight of hand abilities have been enhanced.";
+  break;
+
+case PSIONIC_CONCEALING_AMORPHA:
+
+  if (ch != victim &&
+      (GET_AUGMENT_PSP(ch) < 3 || max_augment_psp_allowed(ch, PSIONIC_CONCEALING_AMORPHA) < 3))
+  {
+    send_to_char(
+        ch, "You need to augment this power with 3 psp points to use it on another being.\r\n");
+    return;
+  }
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 20;
+  af[0].duration = level * 12;
+
+  accum_duration = FALSE;
+  to_vict = "You have been covered in a film of transulcent, amorphous membrane.";
+  break;
+
+case PSIONIC_DETECT_HOSTILE_INTENT:
+  af[0].duration = level * 120;
+  SET_BIT_AR(af[0].bitvector, AFF_DANGERSENSE);
+  accum_duration = FALSE;
+  to_vict = "You have gained the ability to sense danger in a specified direction.";
+  break;
+
+case PSIONIC_ELFSIGHT:
+  af[0].duration = level * 120;
+  af[0].location = APPLY_SKILL;
+  af[0].modifier = 2;
+  af[0].specific = ABILITY_PERCEPTION;
+  SET_BIT_AR(af[0].bitvector, AFF_INFRAVISION);
+  accum_duration = FALSE;
+  to_vict = "Your vision has improved tremendously.";
+  break;
+
+case PSIONIC_ENERGY_ADAPTATION_SPECIFIED:
+  af[0].duration = level * 120;
+  /* NPCs default to fire resistance to avoid accessing player-only data */
+  int energy_type = DAM_FIRE;
+  if (!IS_NPC(ch))
+  {
+    energy_type = GET_PSIONIC_ENERGY_TYPE(ch);
+  }
+  af[0].location = damage_type_to_resistance_type(energy_type);
+  af[0].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  accum_duration = FALSE;
+  switch (energy_type)
+  {
+  case DAM_FIRE:
+    to_vict = "Your resistance to fire has improved.";
     break;
-
-  case POISON_TYPE_SCORPION_NORMAL:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_CON;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 4));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
+  case DAM_COLD:
+    to_vict = "Your resistance to cold has improved.";
     break;
-
-  case POISON_TYPE_SCORPION_STRONG:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_CON;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 6));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
+  case DAM_ACID:
+    to_vict = "Your resistance to acid has improved.";
     break;
-
-  case POISON_TYPE_SNAKE_WEAK:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_STR;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 2));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
+  case DAM_ELECTRIC:
+    to_vict = "Your resistance to lightning has improved.";
     break;
-
-  case POISON_TYPE_SNAKE_NORMAL:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_STR;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 4));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
+  case DAM_SOUND:
+    to_vict = "Your resistance to sonic damage has improved.";
     break;
+  }
+  break;
 
-  case POISON_TYPE_SNAKE_STRONG:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_STR;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 6));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
+case PSIONIC_ENERGY_ADAPTATION:
+  af[0].duration = level * 120;
+  af[0].location = APPLY_RES_ACID;
+  af[0].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  af[1].duration = level * 120;
+  af[1].location = APPLY_RES_FIRE;
+  af[1].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  af[2].duration = level * 120;
+  af[2].location = APPLY_RES_COLD;
+  af[2].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  af[3].duration = level * 120;
+  af[3].location = APPLY_RES_ELECTRIC;
+  af[3].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  af[4].duration = level * 120;
+  af[4].location = APPLY_RES_SOUND;
+  af[4].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  accum_duration = FALSE;
+  to_vict = "Your elemental resistances have improved!";
+  break;
 
-  case POISON_TYPE_SPIDER_WEAK:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_DEX;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 2));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
+case PSIONIC_ENERGY_STUN:
+  if (!can_stun(victim))
+  {
+    send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
+    return;
+  }
 
-  case POISON_TYPE_SPIDER_NORMAL:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_DEX;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 4));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
+  GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
+  {
+    int energy_type = IS_NPC(ch) ? DAM_MENTAL : GET_PSIONIC_ENERGY_TYPE(ch);
+    GET_DC_BONUS(ch) += (energy_type == DAM_ELECTRIC || energy_type == DAM_SOUND) ? 2 : 0;
+  }
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, NOSCHOOL))
+    return;
+  af[0].duration = 1;
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  accum_duration = FALSE;
+  to_vict = "You have been stunned!";
+  to_room = "$n has been stunned!";
+  break;
 
-  case POISON_TYPE_SPIDER_STRONG:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_DEX;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 6));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
+case PSIONIC_INFLICT_PAIN:
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
 
-  case POISON_TYPE_CENTIPEDE_WEAK:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_INT;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 2));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case POISON_TYPE_CENTIPEDE_NORMAL:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_INT;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 4));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case POISON_TYPE_CENTIPEDE_STRONG:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_INT;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 6));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-
-  case POISON_TYPE_WASP_WEAK:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_WIS;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 2));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case POISON_TYPE_WASP_NORMAL:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_WIS;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 4));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case POISON_TYPE_WASP_STRONG:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_WIS;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 6));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case POISON_TYPE_FUNGAL_WEAK:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_CHA;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 2));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case POISON_TYPE_FUNGAL_NORMAL:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_CHA;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 4));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case POISON_TYPE_FUNGAL_STRONG:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_CHA;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 6));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-
-  case POISON_TYPE_DROW_WEAK:
-    if (!can_stun(victim) || !can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].duration = dice(1, 3);
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    to_vict = "The poison stuns you.";
-    to_room = "$n looks stunned.";
-    accum_duration = TRUE;
-    break;
-
-  case POISON_TYPE_DROW_NORMAL:
-    if (!can_stun(victim) || !can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 2, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].duration = dice(1, 3) + 1;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    to_vict = "The poison stuns you.";
-    to_room = "$n looks stunned.";
-    accum_duration = TRUE;
-    break;
-
-  case POISON_TYPE_DROW_STRONG:
-    if (!can_stun(victim) || !can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 4, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].duration = dice(1, 3) + 2;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    to_vict = "The poison stuns you.";
-    to_room = "$n looks stunned.";
-    accum_duration = TRUE;
-    break;
-
-  case POISON_TYPE_WYVERN:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_STR;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 4));
-    af[1].location = APPLY_CON;
-    af[1].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[1].duration *= 1.5;
-    af[1].modifier = -(dice(1, 4));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case POISON_TYPE_PURPLE_WORM:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_STR;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 4));
-    af[1].location = APPLY_CON;
-    af[1].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[1].duration *= 1.5;
-    af[1].modifier = -(dice(1, 6));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case POISON_TYPE_COCKATRICE:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_DEX;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 3));
-    af[1].location = APPLY_CON;
-    af[1].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[1].duration *= 1.5;
-    af[1].modifier = -(dice(1, 3));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    if (can_stun(victim))
-    {
-      af[2].duration = dice(1, 3);
-      if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-        af[2].duration *= 1.5;
-      SET_BIT_AR(af[2].bitvector, AFF_STUN);
-    }
-    to_vict = "The poison stuns you.";
-    to_room = "$n looks stunned.";
-    accum_duration = TRUE;
-    break;
-
-  case POISON_TYPE_KAPAK:
-    if (!can_poison(victim) ||
-        (casttype != CAST_MONSTER_POISON && savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum)))
-    {
-      return;
-    }
-    af[0].location = APPLY_DEX;
-    af[0].duration = 10;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -(dice(1, 6));
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    accum_duration = TRUE;
-    break;
-
-  /* Adapted to the existing poison system's immediate, temporary ability penalties. */
-  case POISON_TYPE_GREENBLOOD:
-  case POISON_TYPE_NITHARIT:
-  case POISON_TYPE_BLACK_LOTUS:
-    if (!can_poison(victim) || (casttype != CAST_MONSTER_POISON &&
-        savingthrow_full(ch,victim,SAVING_FORT,0,casttype,level,ENCHANTMENT,spellnum))) return;
-    af[0].location=APPLY_CON; af[0].duration=10;
-    af[0].modifier=-(spellnum==POISON_TYPE_GREENBLOOD ? 1 :
-                     dice(1,spellnum==POISON_TYPE_NITHARIT ? 3 : 6));
-    to_vict="Poison weakens your body.";
-    break;
-
-    // misc
-
-  case MOB_ABILITY_CORRUPTION:
-    if (savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, ENCHANTMENT, spellnum))
-    {
-      return;
-    }
-    af[0].location = APPLY_DEX;
-    af[0].duration = 1;
+  GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
+  if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NOSCHOOL))
+  {
     af[0].modifier = -2;
-    af[1].location = APPLY_CON;
-    af[1].duration = 1;
-    af[1].modifier = -2;
-    af[1].location = APPLY_DEX;
-    af[1].duration = 1;
-    af[1].modifier = -2;
-    to_vict = "You feel corruption tearing apart your very essence.";
-    to_room = "$n looks seriously ill!";
-    break;
+  }
+  else
+  {
+    af[0].modifier = -4;
+  }
+  af[0].duration = level;
+  af[0].location = APPLY_HITROLL;
+  accum_duration = FALSE;
+  to_vict = "You have been struck with intense pain!";
+  to_room = "$n has been struck with intense pain!";
+  break;
 
-  case SPELL_MINOR_RAPID_BUFF:
-    if (GET_LEVEL(ch) > 10)
+case PSIONIC_MENTAL_DISRUPTION:
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
+  if (!can_daze(victim))
+    return;
+
+  GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
+  if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NOSCHOOL))
+    return;
+  af[0].duration = 1 + (GET_AUGMENT_PSP(ch) / 4);
+  SET_BIT_AR(af[0].bitvector, AFF_DAZED);
+  GET_NODAZE_COOLDOWN(victim) = NODAZE_COOLDOWN_TIMER;
+  to_vict = "An assault on your mind has left you dazed!";
+  to_room = "$n suddenly looks shocked and dazed!";
+  break;
+
+case PSIONIC_PSYCHIC_BODYGUARD:
+
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+  af[0].location = APPLY_SAVING_WILL;
+  af[0].modifier =
+      MAX(0, compute_mag_saves(ch, SAVING_WILL, 0) - compute_mag_saves(victim, SAVING_WILL, 0));
+  af[0].duration = 600;
+
+  af[1].location = APPLY_SPECIAL;
+  af[1].duration = 600;
+  if (GET_AUGMENT_PSP(ch) >= 8)
+    af[1].modifier = 100;
+  else
+    af[1].modifier = 1 + (GET_AUGMENT_PSP(ch) / 2);
+
+  break;
+
+case PSIONIC_THOUGHT_SHIELD:
+
+  af[0].duration = 1 + GET_AUGMENT_PSP(ch);
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 13 + GET_AUGMENT_PSP(ch);
+  accum_duration = FALSE;
+  to_vict = "Your resistance against mind affecting powersm has increased.";
+
+  break;
+
+case PSIONIC_ENDORPHIN_SURGE:
+
+  af[0].location = APPLY_STR;
+  af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) >= 6 ? 2 : 0);
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+  af[0].duration = 10 + GET_CON_BONUS(ch);
+
+  af[1].location = APPLY_CON;
+  af[1].modifier = 2 + (GET_AUGMENT_PSP(ch) >= 6 ? 2 : 0);
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+  af[1].duration = 10 + GET_CON_BONUS(ch);
+
+  af[2].location = APPLY_SAVING_WILL;
+  af[2].modifier = 1 + (GET_AUGMENT_PSP(ch) >= 6 ? 1 : 0);
+  af[2].bonus_type = BONUS_TYPE_MORALE;
+  af[2].duration = 10 + GET_CON_BONUS(ch);
+
+  // this is a penalty
+  af[3].location = APPLY_AC_NEW;
+  af[3].modifier = -2;
+  af[3].duration = 10 + GET_CON_BONUS(ch);
+
+  af[4].location = APPLY_HIT;
+  af[4].modifier = (2 + (GET_AUGMENT_PSP(ch) >= 6 ? 2 : 0)) * 2;
+  af[4].bonus_type = BONUS_TYPE_MORALE;
+  af[4].duration = 10 + GET_CON_BONUS(ch);
+
+  GET_HIT(victim) += af[4].modifier;
+
+  to_vict = "You go into a \tRR\trA\tRG\trE\tn!";
+  to_room = "$n goes into a \tRR\trA\tRG\trE\tn!";
+
+  break;
+
+case PSIONIC_ENERGY_RETORT:
+
+  af[0].duration = (level + GET_AUGMENT_PSP(ch)) * 10;
+  af[0].location = APPLY_SPECIAL;
+  /* NPCs default to electric damage for energy retort */
+  if (!IS_NPC(ch))
+  {
+    af[0].modifier = GET_PSIONIC_ENERGY_TYPE(ch);
+  }
+  else
+  {
+    af[0].modifier = DAM_ELECTRIC;
+  }
+  accum_duration = FALSE;
+  to_vict = "You are surrounded by a psychic shield of elemental energy.";
+  to_room = "$n is surrounded by a psychic shield of elemental energy.";
+
+  break;
+
+case PSIONIC_HEIGHTENED_VISION:
+  af[0].duration = level * 120;
+  SET_BIT_AR(af[0].bitvector, AFF_ULTRAVISION);
+  accum_duration = FALSE;
+  to_vict = "You can now see in the dark as well as in the light.";
+  break;
+
+case PSIONIC_MENTAL_BARRIER:
+
+  af[0].duration = (1 + GET_AUGMENT_PSP(ch)) * 10;
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 4 + (GET_AUGMENT_PSP(ch) / 4);
+  af[0].bonus_type = BONUS_TYPE_DEFLECTION;
+  accum_duration = FALSE;
+  to_vict = "You create a psychic barrier of deflective force around you.";
+
+  break;
+
+case PSIONIC_MIND_TRAP:
+
+  af[0].duration = (1 + GET_AUGMENT_PSP(ch));
+  af[0].location = APPLY_NONE;
+  to_vict = "You create a psychic trap against mental attacks.";
+
+  break;
+
+case PSIONIC_PSIONIC_BLAST:
+  if (!can_stun(victim))
+  {
+    send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
+    return;
+  }
+
+  GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, NOSCHOOL))
+    return;
+  af[0].duration = 1 + (GET_AUGMENT_PSP(ch) / 2);
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  to_vict = "You have been stunned by $N's psionic blast!";
+  to_room = "$n has been stunned by $N's psionic blast!";
+  break;
+
+case PSIONIC_SHARPENED_EDGE:
+  af[0].duration = level * 120;
+  af[0].location = APPLY_SPECIAL;
+  to_vict = "Any slashing or piercing weapon you wield becomes extremely sharp through your "
+            "psychic abilities.";
+  break;
+
+case PSIONIC_UBIQUITUS_VISION:
+  af[0].duration = level * 120;
+  af[0].location = APPLY_SPECIAL;
+  to_vict = "You gain the ability to see 360 degrees around you.";
+  break;
+
+case PSIONIC_DEATH_URGE:
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
+
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NOSCHOOL))
+    return;
+  af[0].duration = 2 + (GET_AUGMENT_PSP(ch) / 4);
+  af[0].location = APPLY_SPECIAL;
+  to_vict = "You suddenly have an unavoidable urge to harm yourself!";
+  to_room = "$n becomes crazed and begins to harm $mself!";
+  break;
+
+case PSIONIC_EMPATHIC_FEEDBACK:
+  af[0].duration = level * 120;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = MIN(10, 6 + (GET_AUGMENT_PSP(ch) * 2 / 3));
+  to_vict = "You gain the ability reflect melee damage back on your attacker as psychic damage.";
+
+  break;
+
+case PSIONIC_INCITE_PASSION:
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NOSCHOOL))
+    return;
+
+  af[0].duration = level;
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -2;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[1].duration = level;
+  af[1].location = APPLY_INT;
+  af[1].modifier = -4;
+  af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[2].duration = level;
+  af[2].location = APPLY_AC_NEW;
+  af[2].modifier = -2;
+  af[2].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  disable_combat_mode(victim, MODE_TOTAL_DEFENSE);
+  disable_combat_mode(victim, MODE_COMBAT_EXPERTISE);
+
+  to_vict =
+      "Your passions become extremely incited and your ability to reason and oncentrate reduced.";
+  to_room = "$n gets an intense gleam in $s eyes.";
+  break;
+
+case PSIONIC_INTELLECT_FORTRESS:
+  af[0].duration = level * 12;
+  af[0].location = APPLY_RES_MENTAL;
+  af[0].modifier = 50;
+  to_vict = "Your resistance against psionic damage improves.";
+  break;
+
+case PSIONIC_MOMENT_OF_TERROR:
+
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+  if (is_immune_fear(ch, victim, 0))
+    return;
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
+  if (GET_AUGMENT_PSP(ch) < 4 &&
+      savingthrow_full(ch, victim, SAVING_WILL,
+                       dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0), casttype, level,
+                       NOSCHOOL, spellnum))
+    return;
+  if (!epic_ward_surge_active(victim))
+    change_position(victim, POS_SITTING);
+  af[0].duration = 600;
+  af[0].location = APPLY_SAVING_WILL;
+  af[0].modifier = -2;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+  to_vict = "You fall to the ground, your mind filled with thoughts of terror!";
+  to_room =
+      "$n falls to the ground and begins to frantically look about with eyes filled with terror!";
+  break;
+
+case PSIONIC_POWER_LEECH:
+  to_vict = "You reach out to your opponent and begin to drain $s psychic energies.";
+  to_room = "$N reaches out to $N opponent and begin to drain $s psychic energies.";
+  for (x = 0; x < GET_PSIONIC_LEVEL(ch); x++)
+  {
+    NEW_EVENT(ePOWERLEECH, ch, NULL, ((x * 6) * PASSES_PER_SEC));
+  }
+  break;
+
+case PSIONIC_SLIP_THE_BONDS:
+  if (affected_by_spell(victim, AFFECT_MONSTER_PARALYSIS))
+    affect_from_char(victim, AFFECT_MONSTER_PARALYSIS);
+  af[0].duration = level * 120;
+  SET_BIT_AR(af[0].bitvector, AFF_FREE_MOVEMENT);
+  accum_duration = FALSE;
+  to_vict = "You are now free from movement impairing affects.";
+  break;
+
+case PSIONIC_WITHER:
+
+  if (power_resistance(ch, victim, 0))
+    return;
+  af[0].duration = level;
+  af[0].location = APPLY_STR;
+  af[0].modifier = -dice(2 + (GET_AUGMENT_PSP(ch) / 4), 4);
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+  if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL))
+    af[0].modifier /= 2;
+  to_vict = "You feel your body and strength wither!";
+  to_room = "$n begins to wither before your eyes!";
+  break;
+
+case PSIONIC_PIERCE_VEIL:
+  af[0].duration = level * 12;
+  SET_BIT_AR(af[0].bitvector, AFF_TRUE_SIGHT);
+  accum_duration = FALSE;
+  to_vict = "You are now able to see the true forms of all beings.";
+  break;
+
+case PSIONIC_POWER_RESISTANCE:
+  af[0].duration = level * 12;
+  af[0].modifier = 12 + level;
+  af[0].location = APPLY_POWER_RES;
+  accum_duration = FALSE;
+  to_vict = "You are now resistant to psionic manifestations.";
+  break;
+
+case PSIONIC_TOWER_OF_IRON_WILL:
+  af[0].duration = level + (GET_AUGMENT_PSP(ch) / 2);
+  af[0].modifier = 19 + (GET_AUGMENT_PSP(ch) / 2);
+  af[0].location = APPLY_POWER_RES;
+  accum_duration = FALSE;
+  to_vict = "You are now resistant to psionic manifestations.";
+  break;
+
+case PSIONIC_ASSIMILATE:
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+  if (power_resistance(ch, victim, 0))
+    return;
+  af[0].duration = level;
+  af[0].modifier = 1;
+  af[0].location = APPLY_SPECIAL;
+  accum_duration = FALSE;
+  to_vict = "Your body has become vulnerable to assimilation!";
+  to_room = "$n's body has become vulnerable to assimilation!";
+  break;
+
+case PSIONIC_BRUTALIZE_WOUNDS:
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
+  af[0].duration = level;
+  af[0].modifier = savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NOSCHOOL)
+                       ? BRUTALIZE_WOUNDS_SAVE_SUCCESS
+                       : BRUTALIZE_WOUNDS_SAVE_FAIL;
+  af[0].location = APPLY_SPECIAL;
+  accum_duration = FALSE;
+  to_vict = "Your body has become more vulnerable to physical attacks.";
+  to_room = "$n's body has become more vulnerable to physical attacks.";
+  break;
+
+case PSIONIC_SUSTAINED_FLIGHT:
+  af[0].duration = level * 120;
+  SET_BIT_AR(af[0].bitvector, AFF_FLYING);
+  accum_duration = FALSE;
+  to_vict = "You rise into the air, obtaining the ability to fly.";
+  break;
+
+case PSIONIC_COSMIC_AWARENESS:
+  af[0].duration = level * 12;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = GET_PSIONIC_LEVEL(ch);
+  accum_duration = FALSE;
+  to_vict = "You gain the ability to alter probability in your favour. (cosmicawareness command)";
+  break;
+
+case PSIONIC_ENERGY_CONVERSION:
+  af[0].duration = level * 120;
+  af[0].location = APPLY_RES_ACID;
+  af[0].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  af[1].duration = level * 120;
+  af[1].location = APPLY_RES_FIRE;
+  af[1].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  af[2].duration = level * 120;
+  af[2].location = APPLY_RES_COLD;
+  af[2].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  af[3].duration = level * 120;
+  af[3].location = APPLY_RES_ELECTRIC;
+  af[3].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  af[4].duration = level * 120;
+  af[4].location = APPLY_RES_SOUND;
+  af[4].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
+  accum_duration = FALSE;
+  to_vict = "Your elemental resistances have improved, and you've gained the ability to release "
+            "energy absorbed! (discharge command)";
+  break;
+
+case PSIONIC_EVADE_BURST:
+
+  af[0].duration = level;
+  af[0].location = APPLY_FEAT;
+  if (GET_AUGMENT_PSP(ch) == 4)
+    af[0].modifier = FEAT_IMPROVED_EVASION;
+  else
+    af[0].modifier = FEAT_EVASION;
+  accum_duration = FALSE;
+  to_vict = "You gain the ability to evade many area bursts of magic and other energy.";
+  break;
+
+case PSIONIC_OAK_BODY:
+  if (has_psionic_body_form_active(ch))
+  {
+    send_to_char(ch, "You can only assume one psionic body form at a time.\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_DR;
+  af[0].modifier = 0;
+  af[0].duration = 12 * level + GET_AUGMENT_PSP(ch);
+
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = 5;
+  af[1].bonus_type = BONUS_TYPE_NATURALARMOR;
+  af[1].duration = 12 * level + GET_AUGMENT_PSP(ch);
+
+  af[2].location = APPLY_RES_COLD;
+  af[2].modifier = 50;
+  af[2].duration = 12 * level + GET_AUGMENT_PSP(ch);
+
+  af[3].location = APPLY_RES_FIRE;
+  af[3].modifier = -50;
+  af[3].duration = 12 * level + GET_AUGMENT_PSP(ch);
+
+  af[4].location = APPLY_STR;
+  af[4].modifier = 4;
+  af[4].duration = 12 * level + GET_AUGMENT_PSP(ch);
+
+  af[5].location = APPLY_DEX;
+  af[5].modifier = -2;
+  af[5].duration = 12 * level + GET_AUGMENT_PSP(ch);
+
+  to_vict = "Your body becomes like that of a great oak tree.";
+  to_room = "$N's body becomes like that of a great oak tree.";
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_DAMTYPE;
+  new_dr->bypass_val[0] = DR_DAMTYPE_SLASHING;
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[1] = 0; /* Unused. */
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; /* Unused. */
+
+  new_dr->amount = 10;
+  new_dr->max_damage = -1;
+  new_dr->spell = PSIONIC_OAK_BODY;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+
+  accum_duration = FALSE;
+  break;
+
+case PSIONIC_BODY_OF_IRON:
+  if (has_psionic_body_form_active(ch))
+  {
+    send_to_char(ch, "You can only assume one psionic body form at a time.\r\n");
+    return;
+  }
+  af[0].location = APPLY_DR;
+  af[0].modifier = 0;
+  af[0].duration = 12 * level;
+  SET_BIT_AR(af[0].bitvector, AFF_WATER_BREATH);
+
+  af[1].location = APPLY_RES_ACID;
+  af[1].modifier = 50;
+  af[1].duration = 12 * level;
+
+  af[2].location = APPLY_RES_ELECTRIC;
+  af[2].modifier = 100;
+  af[2].duration = 12 * level;
+
+  af[3].location = APPLY_RES_FIRE;
+  af[3].modifier = 50;
+  af[3].duration = 12 * level;
+
+  af[4].location = APPLY_STR;
+  af[4].modifier = 6;
+  af[4].duration = 12 * level;
+
+  af[5].location = APPLY_DEX;
+  af[5].modifier = -6;
+  af[5].duration = 12 * level;
+
+  to_vict = "Your body becomes like solid iron.";
+  to_room = "$N's body becomes like solid iron.";
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_MATERIAL;
+  new_dr->bypass_val[0] = MATERIAL_ADAMANTINE;
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[1] = 0; /* Unused. */
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; /* Unused. */
+
+  new_dr->amount = 15;
+  new_dr->max_damage = -1;
+  new_dr->spell = PSIONIC_BODY_OF_IRON;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+
+  accum_duration = FALSE;
+  break;
+
+case PSIONIC_SHADOW_BODY:
+  if (has_psionic_body_form_active(ch))
+  {
+    send_to_char(ch, "You can only assume one psionic body form at a time.\r\n");
+    return;
+  }
+  af[0].location = APPLY_DR;
+  af[0].modifier = 0;
+  af[0].duration = 12 * level;
+  SET_BIT_AR(af[0].bitvector, AFF_ULTRAVISION);
+
+  af[1].location = APPLY_RES_ACID;
+  af[1].modifier = 50;
+  af[1].duration = 12 * level;
+  SET_BIT_AR(af[1].bitvector, AFF_WATER_BREATH);
+
+  af[2].location = APPLY_RES_ELECTRIC;
+  af[2].modifier = 50;
+  af[2].duration = 12 * level;
+  SET_BIT_AR(af[2].bitvector, AFF_INVISIBLE);
+
+  af[3].location = APPLY_RES_FIRE;
+  af[3].modifier = 50;
+  af[3].duration = 12 * level;
+
+  af[4].location = APPLY_SKILL;
+  af[4].modifier = 10;
+  af[4].specific = ABILITY_STEALTH;
+  af[4].duration = 12 * level;
+
+  af[5].location = APPLY_SKILL;
+  af[5].modifier = 15;
+  af[5].specific = ABILITY_CLIMB;
+  af[5].duration = 12 * level;
+
+  to_vict = "Your body becomes like that of a living shadow.";
+  to_room = "$N's body becomes like that of a living shadow.";
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_MAGIC;
+  new_dr->bypass_val[0] = 0;
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[1] = 0; /* Unused. */
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; /* Unused. */
+
+  new_dr->amount = 10;
+  new_dr->max_damage = -1;
+  new_dr->spell = PSIONIC_SHADOW_BODY;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+
+  accum_duration = FALSE;
+  break;
+
+case PSIONIC_EPIC_PSIONIC_WARD:
+
+  // Remove the dr.
+  for (dr = GET_DR(ch); dr != NULL; dr = next_dr)
+  {
+    next_dr = dr->next; /* Save next pointer before potential removal */
+    if (dr->spell == spellnum)
     {
-      send_to_char(ch, "This has no effect on those higher than level 10.\r\n");
+      REMOVE_FROM_LIST(dr, GET_DR(ch), next);
+      free(dr); /* Free the damage reduction structure */
+    }
+  }
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = MIN(6, (GET_INT_BONUS(ch) / 2)) + GET_AUGMENT_PSP(ch) / 10;
+  af[0].duration = 600;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+
+  af[1].location = APPLY_DR;
+  af[1].modifier = 0;
+  af[1].duration = 600;
+
+  to_vict = "Your body becomes like that of a living shadow.";
+  to_room = "$N's body becomes like that of a living shadow.";
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[0] = 0;
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[1] = 0; /* Unused. */
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; /* Unused. */
+
+  new_dr->amount = 5 + GET_AUGMENT_PSP(ch) / 10;
+  new_dr->max_damage = -1;
+  new_dr->spell = PSIONIC_EPIC_PSIONIC_WARD;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+  break;
+
+case PSIONIC_TRUE_METABOLISM:
+  af[0].duration = 12 * level;
+  af[0].location = APPLY_SPECIAL;
+  break;
+
+case PSIONIC_PSYCHOSIS: /* AoE */
+  GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
+  if (!can_confuse(victim))
+  {
+    send_to_char(ch, "Your opponent seems to be immune to confusion effects.\r\n");
+    return;
+  }
+  if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NOSCHOOL))
+  {
+    return;
+  }
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_CONFUSED);
+  accum_duration = FALSE;
+  to_vict = "You feel confused and disoriented.";
+  break;
+
+// critical feats list
+case ABILITY_BLEEDING_CRITICAL:
+  af[0].duration = savingthrow(ch, victim, SAVING_FORT, 0, CAST_INNATE, GET_LEVEL(ch), NOSCHOOL)
+                       ? 1
+                       : dice(1, 4) + 1;
+  af[0].modifier = dice(2, 6);
+  SET_BIT_AR(af[0].bitvector, AFF_BLEED);
+  to_vict = "You start to bleed.";
+  to_room = "$n starts to bleed.";
+  accum_affect = TRUE;
+  break;
+
+case ABILITY_SICKENING_CRITICAL:
+  af[0].duration = savingthrow(ch, victim, SAVING_FORT, 0, CAST_INNATE, GET_LEVEL(ch), NOSCHOOL)
+                       ? 1
+                       : dice(1, 4) + 1;
+  SET_BIT_AR(af[0].bitvector, AFF_SICKENED);
+  to_vict = "You start to feel incredibly sickened.";
+  to_room = "$n looks incredibly sickened.";
+  accum_duration = TRUE;
+  break;
+
+case ABILITY_STAGGERING_CRITICAL:
+  af[0].duration = savingthrow(ch, victim, SAVING_FORT, 0, CAST_INNATE, GET_LEVEL(ch), NOSCHOOL)
+                       ? 1
+                       : dice(1, 4) + 1;
+  SET_BIT_AR(af[0].bitvector, AFF_STAGGERED);
+  to_vict = "You feel staggered.";
+  to_room = "$n looks staggered.";
+  accum_duration = TRUE;
+  break;
+
+case ABILITY_STUNNING_CRITICAL:
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus += get_evolution_appearance_save_bonus(victim);
+  af[0].duration =
+      savingthrow(ch, victim, SAVING_FORT, misc_bonus, CAST_INNATE, GET_LEVEL(ch), NOSCHOOL)
+          ? 1
+          : dice(1, 4);
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  to_vict = "You are stunned.";
+  to_room = "$n looks stunned.";
+  accum_duration = TRUE;
+  break;
+
+// warlock insanity below
+case WARLOCK_ELDRITCH_CHAIN:
+case WARLOCK_ELDRITCH_CONE:
+case WARLOCK_ELDRITCH_DOOM:
+case WARLOCK_ELDRITCH_SPEAR:
+case WARLOCK_HIDEOUS_BLOW:
+case WARLOCK_CRITICAL_ELDRITCH_BLAST:
+case WARLOCK_ELDRITCH_BLAST:
+  if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_DRAINING_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_DRAINING_BLAST] > 0)
+    {
+      act("You have recently been affected by warlock's draining blast, and are still immune to "
+          "its effects.",
+          FALSE, ch, 0, victim, TO_VICT);
       return;
     }
-    af[0].location = APPLY_SPECIAL;
-    af[0].duration = 30;
-    af[0].modifier = 0;
-    SET_BIT_AR(af[0].bitvector, AFF_RAPID_BUFF);
-    break;
-
-  case SPELL_RAPID_BUFF:
-    if (GET_LEVEL(ch) > 20)
+    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NOSCHOOL))
     {
-      send_to_char(ch, "This has no effect on those higher than level 20.\r\n");
+      send_to_char(ch, "Your enemy has resisted your eldricth blast effect.\r\n");
       return;
     }
-    af[0].location = APPLY_SPECIAL;
-    af[0].duration = 30;
-    af[0].modifier = 0;
-    SET_BIT_AR(af[0].bitvector, AFF_RAPID_BUFF);
-    break;
 
-  case SPELL_GREATER_RAPID_BUFF:
-    af[0].location = APPLY_SPECIAL;
-    af[0].duration = 30;
-    af[0].modifier = 0;
-    SET_BIT_AR(af[0].bitvector, AFF_RAPID_BUFF);
-    break;
-
-    // psionic powers 1st
-
-  case PSIONIC_BROKER:
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 2 augment points at a time.
-
-    af[0].location = APPLY_SKILL;
-    af[0].duration = level;
-    af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
-    af[0].specific = ABILITY_DIPLOMACY;
-
-    af[1].location = APPLY_SKILL;
-    af[1].duration = level;
-    af[1].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
-    af[1].specific = ABILITY_APPRAISE;
-
-    accum_duration = FALSE;
-    to_vict = "Your dipomatic and appraising abilities have been enhanced.";
-    break;
-
-  case PSIONIC_CALL_TO_MIND:
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 2 augment points at a time.
-
-    af[0].location = APPLY_SKILL;
-    af[0].duration = level;
-    af[0].modifier = 4 + (GET_AUGMENT_PSP(ch) / 2);
-    af[0].specific = ABILITY_LORE;
-
-    to_vict = "Your knowledge and lore expertise have been enhanced.";
-    break;
-
-  case PSIONIC_CATFALL:
-    af[0].location = APPLY_DEX;
-    af[0].duration = 120;
-    af[0].modifier = 2;
-    SET_BIT_AR(af[0].bitvector, AFF_SAFEFALL);
-    to_vict = "You gain the ability to fall safely like a cat.";
-    break;
-
-  case PSIONIC_DECELERATION:
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 2 augment points at a time.
-
-    GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
-    if (GET_SIZE(victim) > (SIZE_MEDIUM + (GET_AUGMENT_PSP(ch) / 2)))
+    af[0].spell = WARLOCK_DRAINING_BLAST;
+    af[0].duration = dice(1, 4) + 1;
+    SET_BIT_AR(af[0].bitvector, AFF_SLOW);
+    to_room = "$n begins to slow down!";
+    to_vict = "You feel yourself slow down!";
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_DRAINING_BLAST] = 10;
+  }
+  else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_VITRIOLIC_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_VITRIOLIC_BLAST] > 0)
     {
-      send_to_char(ch, "Your attempt to decelerate your foe fails, as they are too large.\r\n");
-
+      act("You have recently been affected by warlock's vitriolic blast, and are still immune to "
+          "its effects.",
+          FALSE, ch, 0, victim, TO_VICT);
       return;
     }
-    if (power_resistance(ch, victim, 0))
+    if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, NOSCHOOL))
+    {
       return;
-    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL))
+    }
+    af[0].spell = WARLOCK_VITRIOLIC_BLAST;
+    af[0].location = APPLY_SPECIAL;
+    af[0].duration = MAX(2, MIN(4, GET_WARLOCK_LEVEL(ch) / 5));
+    SET_BIT_AR(af[0].bitvector, AFF_ACID_COAT);
+    to_vict = "You are covered in burning acid.";
+    to_room = "$n is seared by burning acid!";
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_VITRIOLIC_BLAST] = 10;
+  }
+  else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BRIMSTONE_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BRIMSTONE_BLAST] > 0)
+    {
+      act("You have recently been affected by warlock's brimstone blast, and are still immune to "
+          "its effects.",
+          FALSE, ch, 0, victim, TO_VICT);
       return;
-    af[0].location = APPLY_DEX;
-    af[0].duration = level * 12;
-    af[0].modifier = -2;
-    to_room = "$N starts to move much more slowly.";
-    to_vict = "You start to move much more slowly.";
-    break;
-
-  case PSIONIC_DEMORALIZE:
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 2 augment points at a time.
-
-    GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
-
+    }
+    af[0].spell = WARLOCK_BRIMSTONE_BLAST;
+    af[0].location = APPLY_NONE;
+    af[0].duration = MAX(2, MIN(4, GET_WARLOCK_LEVEL(ch) / 5));
+    SET_BIT_AR(af[0].bitvector, AFF_ON_FIRE);
+    to_vict = "You are covered searing flames!";
+    to_room = "$n is covered in searing flames!";
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BRIMSTONE_BLAST] = 10;
+  }
+  else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_FRIGHTFUL_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_FRIGHTFUL_BLAST] > 0)
+    {
+      act("You have recently been affected by warlock's frightful blast, and are still immune to "
+          "its effects.",
+          FALSE, ch, 0, victim, TO_VICT);
+      return;
+    }
     if (is_immune_fear(ch, victim, TRUE))
       return;
     if (is_immune_mind_affecting(ch, victim, TRUE))
       return;
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
+    if (mag_resistance(ch, victim, 0))
       return;
     if (savingthrow(ch, victim, SAVING_WILL,
-                    dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0), casttype, level,
-                    NOSCHOOL))
+                    illusion_bonus + dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0),
+                    casttype, level, ILLUSION))
+    {
       return;
-    af[0].location = APPLY_WIS;
-    af[0].duration = level * 12;
-    af[0].modifier = -1;
+    }
+    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+    af[0].spell = WARLOCK_FRIGHTFUL_BLAST;
     SET_BIT_AR(af[0].bitvector, AFF_SHAKEN);
-    to_room = "$N looks shaken and demoralized.";
-    to_vict = "You feel shaken and demoralized.";
-    break;
-
-  case PSIONIC_FORCE_SCREEN:
-    if (affected_by_spell(ch, PSIONIC_FORCE_SCREEN) && ch == victim)
+    af[0].duration = dice(1, 4) + 1;
+    to_room = "$n is shaken with fear!";
+    to_vict = "You feel shaken and fearful!";
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_FRIGHTFUL_BLAST] = 10;
+  }
+  else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BESHADOWED_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BESHADOWED_BLAST] >
+        0)
     {
-      send_to_char(
-          ch, "This power can't stack.  Use the revoke command if you wish to replace it.\r\n");
-      return;
-    }
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 2 augment points at a time.
-    af[0].location = APPLY_AC_NEW;
-    af[0].bonus_type = BONUS_TYPE_SHIELD;
-    af[0].duration = level * 12;
-    af[0].duration += (af[0].duration * get_force_screen_duration_bonus(ch)) / 100;
-    af[0].modifier = 4 + (GET_AUGMENT_PSP(ch) / 4);
-    af[0].modifier += get_force_screen_ac_bonus(ch);
-    /* Force Aegis: +3 AC vs ranged/spells */
-    af[0].modifier += get_force_aegis_ranged_ac_bonus(ch);
-
-    /* Deflective Screen: +2 Reflex while active */
-    if (has_deflective_screen(ch))
-    {
-      af[1].location = APPLY_SAVING_REFL;
-      af[1].bonus_type = BONUS_TYPE_RESISTANCE;
-      af[1].duration = af[0].duration;
-      af[1].modifier = get_deflective_screen_reflex_bonus(ch);
-    }
-
-    /* Force Aegis: grant temp HP = manifester level */
-    if (has_force_aegis(ch))
-    {
-      int temp_hp = get_force_aegis_temp_hp_bonus(ch);
-      GET_HIT(ch) += temp_hp;
-      send_to_char(ch, "You gain %d temporary hit points!\r\n", temp_hp);
-    }
-
-    accum_duration = accum_affect = FALSE;
-    to_vict = "You feel an invisible shield of force appear in front of you.";
-    break;
-
-  case PSIONIC_FORTIFY:
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 2 augment points at a time.
-
-    af[0].location = APPLY_SAVING_FORT;
-    af[0].bonus_type = BONUS_TYPE_RESISTANCE;
-    af[0].duration = level * 12;
-    af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
-
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].bonus_type = BONUS_TYPE_RESISTANCE;
-    af[1].duration = level * 12;
-    af[1].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
-
-    af[2].location = APPLY_SAVING_REFL;
-    af[2].bonus_type = BONUS_TYPE_RESISTANCE;
-    af[2].duration = level * 12;
-    af[2].modifier = 2 + (GET_AUGMENT_PSP(ch) / 2);
-
-    accum_duration = FALSE;
-    to_vict = "You feel your resistances become fortified.";
-    break;
-
-  case PSIONIC_INERTIAL_ARMOR:
-    if (affected_by_spell(ch, PSIONIC_INERTIAL_ARMOR) && ch == victim)
-    {
-      send_to_char(
-          ch, "This power can't stack.  Use the revoke command if you wish to replace it.\r\n");
-      return;
-    }
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 2 augment points at a time.
-
-    af[0].location = APPLY_AC_NEW;
-    af[0].bonus_type = BONUS_TYPE_ARMOR;
-    af[0].duration = level * 600;
-    af[0].duration += (af[0].duration * get_force_screen_duration_bonus(ch)) / 100;
-    af[0].modifier = 4 + (GET_AUGMENT_PSP(ch) / 2);
-    af[0].modifier += get_force_screen_ac_bonus(ch);
-    /* Force Aegis: +3 AC vs ranged/spells */
-    af[0].modifier += get_force_aegis_ranged_ac_bonus(ch);
-
-    /* Deflective Screen: +2 Reflex while active */
-    if (has_deflective_screen(ch))
-    {
-      af[1].location = APPLY_SAVING_REFL;
-      af[1].bonus_type = BONUS_TYPE_RESISTANCE;
-      af[1].duration = af[0].duration;
-      af[1].modifier = get_deflective_screen_reflex_bonus(ch);
-    }
-
-    /* Force Aegis: grant temp HP = manifester level */
-    if (has_force_aegis(ch))
-    {
-      int temp_hp = get_force_aegis_temp_hp_bonus(ch);
-      GET_HIT(ch) += temp_hp;
-      send_to_char(ch, "You gain %d temporary hit points!\r\n", temp_hp);
-    }
-
-    accum_duration = accum_affect = FALSE;
-    to_vict = "You feel an invisible armor of force surround you.";
-    break;
-
-  case PSIONIC_INEVITABLE_STRIKE:
-
-    af[0].location = APPLY_HITROLL;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-    af[0].duration = 600;
-    af[0].modifier = MIN(25, 20 + (GET_AUGMENT_PSP(ch) * 2));
-
-    accum_duration = FALSE;
-    to_vict = "You feel your hand-eye coordination and accuracy soar!";
-    break;
-
-  case PSIONIC_DEFENSIVE_PRECOGNITION:
-    if (affected_by_spell(ch, PSIONIC_OFFENSIVE_PRECOGNITION))
-    {
-      send_to_char(ch, "You are already benefitting from a precognition effect.\r\n");
-      return;
-    }
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 3 augment points at a time.
-
-    af[0].location = APPLY_AC_NEW;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-    af[0].duration = 10 + level;
-    af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
-
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].bonus_type = BONUS_TYPE_INSIGHT;
-    af[1].duration = 10 + level;
-    af[1].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
-
-    af[2].location = APPLY_SAVING_FORT;
-    af[2].bonus_type = BONUS_TYPE_INSIGHT;
-    af[2].duration = 10 + level;
-    af[2].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
-
-    af[3].location = APPLY_SAVING_REFL;
-    af[3].bonus_type = BONUS_TYPE_INSIGHT;
-    af[3].duration = 10 + level;
-    af[3].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
-
-    accum_affect = accum_duration = FALSE;
-    to_vict = "You gain the ability to sense attacks moments before they occur.";
-    break;
-
-  case PSIONIC_OFFENSIVE_PRECOGNITION:
-    if (affected_by_spell(ch, PSIONIC_DEFENSIVE_PRECOGNITION))
-    {
-      send_to_char(ch, "You are already benefitting from a precognition effect.\r\n");
-      return;
-    }
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 3 augment points at a time.
-
-    af[0].location = APPLY_HITROLL;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-    af[0].duration = 10 + level;
-    af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
-
-    accum_affect = accum_duration = FALSE;
-    to_vict = "You gain the ability to sense openings in your opponents defenses moments before "
-              "they occur.";
-    break;
-
-  case PSIONIC_OFFENSIVE_PRESCIENCE:
-
-    // we need to correct the psp cost below, because the power only
-    // benefits from 3 augment points at a time.
-
-    af[0].location = APPLY_DAMROLL;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-    af[0].duration = 10 + level;
-    af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
-
-    accum_affect = accum_duration = FALSE;
-    to_vict = "You gain the ability to sense your opponent's weak spots.";
-    break;
-
-  case PSIONIC_SLUMBER:
-
-    if (GET_LEVEL(victim) > (4 + GET_AUGMENT_PSP(ch)) || is_immune_sleep)
-    {
-      send_to_char(ch, "The target is too powerful for you to make it slumber!\r\n");
-      return;
-    }
-    if (sleep_immunity(victim))
-    {
-      send_to_char(ch, "Your target is unfazed.\r\n");
-      return;
-    }
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
-      return;
-    if (!CONFIG_PK_ALLOWED && !IS_NPC(ch) && !IS_NPC(victim))
-      return;
-    if (MOB_FLAGGED(victim, MOB_NOSLEEP))
-    {
-      send_to_char(ch, "Your victim doesn't seem vulnerable to your manifestation.");
-      return;
-    }
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus = get_evolution_appearance_save_bonus(victim);
-    if (affected_by_spell(victim, SPELL_LULLABY))
-      misc_bonus -= 2;
-    if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, NOSCHOOL))
-    {
-      return;
-    }
-
-    af[0].duration = (level * 12);
-    SET_BIT_AR(af[0].bitvector, AFF_SLEEP);
-
-    if (GET_POS(victim) > POS_SLEEPING)
-    {
-      send_to_char(victim, "You feel very sleepy...  Zzzz......\r\n");
-      act("$n goes to sleep.", TRUE, victim, 0, 0, TO_ROOM);
-      if (FIGHTING(victim))
-        stop_fighting(victim);
-      change_position(victim, POS_SLEEPING);
-      if (FIGHTING(ch) == victim)
-        stop_fighting(ch);
-    }
-
-    accum_duration = FALSE;
-    break;
-
-  case PSIONIC_VIGOR:
-    if (affected_by_spell(ch, PSIONIC_VIGOR) && ch == victim)
-    {
-      send_to_char(
-          ch, "This power can't stack.  Use the revoke command if you wish to replace it.\r\n");
-      return;
-    }
-
-    af[0].location = APPLY_HIT;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-    af[0].duration = 12 * level;
-    af[0].modifier = 5 + ((GET_AUGMENT_PSP(ch) / 3) * 5);
-
-    GET_HIT(victim) += af[0].modifier;
-
-    accum_duration = FALSE;
-    accum_affect = FALSE;
-    to_vict = "You feel enhanced vigor and durability.";
-    break;
-
-  case PSIONIC_BIOFEEDBACK:
-
-    if (affected_by_spell(ch, PSIONIC_BIOFEEDBACK) && ch == victim)
-    {
-      send_to_char(
-          ch, "This power can't stack.  Use the revoke command if you wish to replace it.\r\n");
-      return;
-    }
-    af[0].location = APPLY_DR;
-    af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) / 3);
-    af[0].duration = 12 * level;
-
-    to_vict = "Your skin becomes much more dense through psychic biofeedback.";
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_NONE;
-    new_dr->bypass_val[0] = 0;
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[1] = 0; /* Unused. */
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; /* Unused. */
-
-    new_dr->amount = 2 + (GET_AUGMENT_PSP(ch) / 3);
-    new_dr->max_damage = -1;
-    new_dr->spell = PSIONIC_BIOFEEDBACK;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-
-    accum_duration = FALSE;
-    break;
-
-  case PSIONIC_BODY_EQUILIBRIUM:
-    af[0].duration = 100 * level;
-    SET_BIT_AR(af[0].bitvector, AFF_WATERWALK);
-    af[1].duration = 100 * level;
-    SET_BIT_AR(af[1].bitvector, AFF_LEVITATE);
-    to_vict = "You gain the ability to walk on water and levitate in mid-air.";
-    break;
-
-  case PSIONIC_BREACH:
-
-    af[0].location = APPLY_SKILL;
-    af[0].duration = level * 12;
-    af[0].modifier = 2 + GET_AUGMENT_PSP(ch);
-    af[0].specific = ABILITY_SLEIGHT_OF_HAND;
-
-    accum_duration = FALSE;
-    to_vict = "Your sleight of hand abilities have been enhanced.";
-    break;
-
-  case PSIONIC_CONCEALING_AMORPHA:
-
-    if (ch != victim &&
-        (GET_AUGMENT_PSP(ch) < 3 || max_augment_psp_allowed(ch, PSIONIC_CONCEALING_AMORPHA) < 3))
-    {
-      send_to_char(
-          ch, "You need to augment this power with 3 psp points to use it on another being.\r\n");
-      return;
-    }
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 20;
-    af[0].duration = level * 12;
-
-    accum_duration = FALSE;
-    to_vict = "You have been covered in a film of transulcent, amorphous membrane.";
-    break;
-
-  case PSIONIC_DETECT_HOSTILE_INTENT:
-    af[0].duration = level * 120;
-    SET_BIT_AR(af[0].bitvector, AFF_DANGERSENSE);
-    accum_duration = FALSE;
-    to_vict = "You have gained the ability to sense danger in a specified direction.";
-    break;
-
-  case PSIONIC_ELFSIGHT:
-    af[0].duration = level * 120;
-    af[0].location = APPLY_SKILL;
-    af[0].modifier = 2;
-    af[0].specific = ABILITY_PERCEPTION;
-    SET_BIT_AR(af[0].bitvector, AFF_INFRAVISION);
-    accum_duration = FALSE;
-    to_vict = "Your vision has improved tremendously.";
-    break;
-
-  case PSIONIC_ENERGY_ADAPTATION_SPECIFIED:
-    af[0].duration = level * 120;
-    /* NPCs default to fire resistance to avoid accessing player-only data */
-    int energy_type = DAM_FIRE;
-    if (!IS_NPC(ch))
-    {
-      energy_type = GET_PSIONIC_ENERGY_TYPE(ch);
-    }
-    af[0].location = damage_type_to_resistance_type(energy_type);
-    af[0].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    accum_duration = FALSE;
-    switch (energy_type)
-    {
-    case DAM_FIRE:
-      to_vict = "Your resistance to fire has improved.";
-      break;
-    case DAM_COLD:
-      to_vict = "Your resistance to cold has improved.";
-      break;
-    case DAM_ACID:
-      to_vict = "Your resistance to acid has improved.";
-      break;
-    case DAM_ELECTRIC:
-      to_vict = "Your resistance to lightning has improved.";
-      break;
-    case DAM_SOUND:
-      to_vict = "Your resistance to sonic damage has improved.";
-      break;
-    }
-    break;
-
-  case PSIONIC_ENERGY_ADAPTATION:
-    af[0].duration = level * 120;
-    af[0].location = APPLY_RES_ACID;
-    af[0].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    af[1].duration = level * 120;
-    af[1].location = APPLY_RES_FIRE;
-    af[1].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    af[2].duration = level * 120;
-    af[2].location = APPLY_RES_COLD;
-    af[2].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    af[3].duration = level * 120;
-    af[3].location = APPLY_RES_ELECTRIC;
-    af[3].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    af[4].duration = level * 120;
-    af[4].location = APPLY_RES_SOUND;
-    af[4].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    accum_duration = FALSE;
-    to_vict = "Your elemental resistances have improved!";
-    break;
-
-  case PSIONIC_ENERGY_STUN:
-    if (!can_stun(victim))
-    {
-      send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
-      return;
-    }
-
-    GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
-    {
-      int energy_type = IS_NPC(ch) ? DAM_MENTAL : GET_PSIONIC_ENERGY_TYPE(ch);
-      GET_DC_BONUS(ch) += (energy_type == DAM_ELECTRIC || energy_type == DAM_SOUND) ? 2 : 0;
-    }
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, NOSCHOOL))
-      return;
-    af[0].duration = 1;
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    accum_duration = FALSE;
-    to_vict = "You have been stunned!";
-    to_room = "$n has been stunned!";
-    break;
-
-  case PSIONIC_INFLICT_PAIN:
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
-      return;
-
-    GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
-    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NOSCHOOL))
-    {
-      af[0].modifier = -2;
-    }
-    else
-    {
-      af[0].modifier = -4;
-    }
-    af[0].duration = level;
-    af[0].location = APPLY_HITROLL;
-    accum_duration = FALSE;
-    to_vict = "You have been struck with intense pain!";
-    to_room = "$n has been struck with intense pain!";
-    break;
-
-  case PSIONIC_MENTAL_DISRUPTION:
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
-      return;
-    if (!can_daze(victim))
-      return;
-
-    GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
-    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NOSCHOOL))
-      return;
-    af[0].duration = 1 + (GET_AUGMENT_PSP(ch) / 4);
-    SET_BIT_AR(af[0].bitvector, AFF_DAZED);
-    GET_NODAZE_COOLDOWN(victim) = NODAZE_COOLDOWN_TIMER;
-    to_vict = "An assault on your mind has left you dazed!";
-    to_room = "$n suddenly looks shocked and dazed!";
-    break;
-
-  case PSIONIC_PSYCHIC_BODYGUARD:
-
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-    af[0].location = APPLY_SAVING_WILL;
-    af[0].modifier =
-        MAX(0, compute_mag_saves(ch, SAVING_WILL, 0) - compute_mag_saves(victim, SAVING_WILL, 0));
-    af[0].duration = 600;
-
-    af[1].location = APPLY_SPECIAL;
-    af[1].duration = 600;
-    if (GET_AUGMENT_PSP(ch) >= 8)
-      af[1].modifier = 100;
-    else
-      af[1].modifier = 1 + (GET_AUGMENT_PSP(ch) / 2);
-
-    break;
-
-  case PSIONIC_THOUGHT_SHIELD:
-
-    af[0].duration = 1 + GET_AUGMENT_PSP(ch);
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 13 + GET_AUGMENT_PSP(ch);
-    accum_duration = FALSE;
-    to_vict = "Your resistance against mind affecting powersm has increased.";
-
-    break;
-
-  case PSIONIC_ENDORPHIN_SURGE:
-
-    af[0].location = APPLY_STR;
-    af[0].modifier = 2 + (GET_AUGMENT_PSP(ch) >= 6 ? 2 : 0);
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-    af[0].duration = 10 + GET_CON_BONUS(ch);
-
-    af[1].location = APPLY_CON;
-    af[1].modifier = 2 + (GET_AUGMENT_PSP(ch) >= 6 ? 2 : 0);
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-    af[1].duration = 10 + GET_CON_BONUS(ch);
-
-    af[2].location = APPLY_SAVING_WILL;
-    af[2].modifier = 1 + (GET_AUGMENT_PSP(ch) >= 6 ? 1 : 0);
-    af[2].bonus_type = BONUS_TYPE_MORALE;
-    af[2].duration = 10 + GET_CON_BONUS(ch);
-
-    // this is a penalty
-    af[3].location = APPLY_AC_NEW;
-    af[3].modifier = -2;
-    af[3].duration = 10 + GET_CON_BONUS(ch);
-
-    af[4].location = APPLY_HIT;
-    af[4].modifier = (2 + (GET_AUGMENT_PSP(ch) >= 6 ? 2 : 0)) * 2;
-    af[4].bonus_type = BONUS_TYPE_MORALE;
-    af[4].duration = 10 + GET_CON_BONUS(ch);
-
-    GET_HIT(victim) += af[4].modifier;
-
-    to_vict = "You go into a \tRR\trA\tRG\trE\tn!";
-    to_room = "$n goes into a \tRR\trA\tRG\trE\tn!";
-
-    break;
-
-  case PSIONIC_ENERGY_RETORT:
-
-    af[0].duration = (level + GET_AUGMENT_PSP(ch)) * 10;
-    af[0].location = APPLY_SPECIAL;
-    /* NPCs default to electric damage for energy retort */
-    if (!IS_NPC(ch))
-    {
-      af[0].modifier = GET_PSIONIC_ENERGY_TYPE(ch);
-    }
-    else
-    {
-      af[0].modifier = DAM_ELECTRIC;
-    }
-    accum_duration = FALSE;
-    to_vict = "You are surrounded by a psychic shield of elemental energy.";
-    to_room = "$n is surrounded by a psychic shield of elemental energy.";
-
-    break;
-
-  case PSIONIC_HEIGHTENED_VISION:
-    af[0].duration = level * 120;
-    SET_BIT_AR(af[0].bitvector, AFF_ULTRAVISION);
-    accum_duration = FALSE;
-    to_vict = "You can now see in the dark as well as in the light.";
-    break;
-
-  case PSIONIC_MENTAL_BARRIER:
-
-    af[0].duration = (1 + GET_AUGMENT_PSP(ch)) * 10;
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 4 + (GET_AUGMENT_PSP(ch) / 4);
-    af[0].bonus_type = BONUS_TYPE_DEFLECTION;
-    accum_duration = FALSE;
-    to_vict = "You create a psychic barrier of deflective force around you.";
-
-    break;
-
-  case PSIONIC_MIND_TRAP:
-
-    af[0].duration = (1 + GET_AUGMENT_PSP(ch));
-    af[0].location = APPLY_NONE;
-    to_vict = "You create a psychic trap against mental attacks.";
-
-    break;
-
-  case PSIONIC_PSIONIC_BLAST:
-    if (!can_stun(victim))
-    {
-      send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
-      return;
-    }
-
-    GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, NOSCHOOL))
-      return;
-    af[0].duration = 1 + (GET_AUGMENT_PSP(ch) / 2);
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    to_vict = "You have been stunned by $N's psionic blast!";
-    to_room = "$n has been stunned by $N's psionic blast!";
-    break;
-
-  case PSIONIC_SHARPENED_EDGE:
-    af[0].duration = level * 120;
-    af[0].location = APPLY_SPECIAL;
-    to_vict = "Any slashing or piercing weapon you wield becomes extremely sharp through your "
-              "psychic abilities.";
-    break;
-
-  case PSIONIC_UBIQUITUS_VISION:
-    af[0].duration = level * 120;
-    af[0].location = APPLY_SPECIAL;
-    to_vict = "You gain the ability to see 360 degrees around you.";
-    break;
-
-  case PSIONIC_DEATH_URGE:
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
-      return;
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
-
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NOSCHOOL))
-      return;
-    af[0].duration = 2 + (GET_AUGMENT_PSP(ch) / 4);
-    af[0].location = APPLY_SPECIAL;
-    to_vict = "You suddenly have an unavoidable urge to harm yourself!";
-    to_room = "$n becomes crazed and begins to harm $mself!";
-    break;
-
-  case PSIONIC_EMPATHIC_FEEDBACK:
-    af[0].duration = level * 120;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = MIN(10, 6 + (GET_AUGMENT_PSP(ch) * 2 / 3));
-    to_vict = "You gain the ability reflect melee damage back on your attacker as psychic damage.";
-
-    break;
-
-  case PSIONIC_INCITE_PASSION:
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NOSCHOOL))
-      return;
-
-    af[0].duration = level;
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = -2;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[1].duration = level;
-    af[1].location = APPLY_INT;
-    af[1].modifier = -4;
-    af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[2].duration = level;
-    af[2].location = APPLY_AC_NEW;
-    af[2].modifier = -2;
-    af[2].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    disable_combat_mode(victim, MODE_TOTAL_DEFENSE);
-    disable_combat_mode(victim, MODE_COMBAT_EXPERTISE);
-
-    to_vict =
-        "Your passions become extremely incited and your ability to reason and oncentrate reduced.";
-    to_room = "$n gets an intense gleam in $s eyes.";
-    break;
-
-  case PSIONIC_INTELLECT_FORTRESS:
-    af[0].duration = level * 12;
-    af[0].location = APPLY_RES_MENTAL;
-    af[0].modifier = 50;
-    to_vict = "Your resistance against psionic damage improves.";
-    break;
-
-  case PSIONIC_MOMENT_OF_TERROR:
-
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-    if (is_immune_fear(ch, victim, 0))
-      return;
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
-      return;
-    if (GET_AUGMENT_PSP(ch) < 4 &&
-        savingthrow_full(ch, victim, SAVING_WILL,
-                    dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0), casttype, level,
-                    NOSCHOOL, spellnum))
-      return;
-    if (!epic_ward_surge_active(victim))
-      change_position(victim, POS_SITTING);
-    af[0].duration = 600;
-    af[0].location = APPLY_SAVING_WILL;
-    af[0].modifier = -2;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-    to_vict = "You fall to the ground, your mind filled with thoughts of terror!";
-    to_room =
-        "$n falls to the ground and begins to frantically look about with eyes filled with terror!";
-    break;
-
-  case PSIONIC_POWER_LEECH:
-    to_vict = "You reach out to your opponent and begin to drain $s psychic energies.";
-    to_room = "$N reaches out to $N opponent and begin to drain $s psychic energies.";
-    for (x = 0; x < GET_PSIONIC_LEVEL(ch); x++)
-    {
-      NEW_EVENT(ePOWERLEECH, ch, NULL, ((x * 6) * PASSES_PER_SEC));
-    }
-    break;
-
-  case PSIONIC_SLIP_THE_BONDS:
-    if (affected_by_spell(victim, AFFECT_MONSTER_PARALYSIS))
-      affect_from_char(victim, AFFECT_MONSTER_PARALYSIS);
-    af[0].duration = level * 120;
-    SET_BIT_AR(af[0].bitvector, AFF_FREE_MOVEMENT);
-    accum_duration = FALSE;
-    to_vict = "You are now free from movement impairing affects.";
-    break;
-
-  case PSIONIC_WITHER:
-
-    if (power_resistance(ch, victim, 0))
-      return;
-    af[0].duration = level;
-    af[0].location = APPLY_STR;
-    af[0].modifier = -dice(2 + (GET_AUGMENT_PSP(ch) / 4), 4);
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL))
-      af[0].modifier /= 2;
-    to_vict = "You feel your body and strength wither!";
-    to_room = "$n begins to wither before your eyes!";
-    break;
-
-  case PSIONIC_PIERCE_VEIL:
-    af[0].duration = level * 12;
-    SET_BIT_AR(af[0].bitvector, AFF_TRUE_SIGHT);
-    accum_duration = FALSE;
-    to_vict = "You are now able to see the true forms of all beings.";
-    break;
-
-  case PSIONIC_POWER_RESISTANCE:
-    af[0].duration = level * 12;
-    af[0].modifier = 12 + level;
-    af[0].location = APPLY_POWER_RES;
-    accum_duration = FALSE;
-    to_vict = "You are now resistant to psionic manifestations.";
-    break;
-
-  case PSIONIC_TOWER_OF_IRON_WILL:
-    af[0].duration = level + (GET_AUGMENT_PSP(ch) / 2);
-    af[0].modifier = 19 + (GET_AUGMENT_PSP(ch) / 2);
-    af[0].location = APPLY_POWER_RES;
-    accum_duration = FALSE;
-    to_vict = "You are now resistant to psionic manifestations.";
-    break;
-
-  case PSIONIC_ASSIMILATE:
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-    if (power_resistance(ch, victim, 0))
-      return;
-    af[0].duration = level;
-    af[0].modifier = 1;
-    af[0].location = APPLY_SPECIAL;
-    accum_duration = FALSE;
-    to_vict = "Your body has become vulnerable to assimilation!";
-    to_room = "$n's body has become vulnerable to assimilation!";
-    break;
-
-  case PSIONIC_BRUTALIZE_WOUNDS:
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
-      return;
-    af[0].duration = level;
-    af[0].modifier = savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NOSCHOOL)
-                         ? BRUTALIZE_WOUNDS_SAVE_SUCCESS
-                         : BRUTALIZE_WOUNDS_SAVE_FAIL;
-    af[0].location = APPLY_SPECIAL;
-    accum_duration = FALSE;
-    to_vict = "Your body has become more vulnerable to physical attacks.";
-    to_room = "$n's body has become more vulnerable to physical attacks.";
-    break;
-
-  case PSIONIC_SUSTAINED_FLIGHT:
-    af[0].duration = level * 120;
-    SET_BIT_AR(af[0].bitvector, AFF_FLYING);
-    accum_duration = FALSE;
-    to_vict = "You rise into the air, obtaining the ability to fly.";
-    break;
-
-  case PSIONIC_COSMIC_AWARENESS:
-    af[0].duration = level * 12;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = GET_PSIONIC_LEVEL(ch);
-    accum_duration = FALSE;
-    to_vict = "You gain the ability to alter probability in your favour. (cosmicawareness command)";
-    break;
-
-  case PSIONIC_ENERGY_CONVERSION:
-    af[0].duration = level * 120;
-    af[0].location = APPLY_RES_ACID;
-    af[0].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    af[1].duration = level * 120;
-    af[1].location = APPLY_RES_FIRE;
-    af[1].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    af[2].duration = level * 120;
-    af[2].location = APPLY_RES_COLD;
-    af[2].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    af[3].duration = level * 120;
-    af[3].location = APPLY_RES_ELECTRIC;
-    af[3].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    af[4].duration = level * 120;
-    af[4].location = APPLY_RES_SOUND;
-    af[4].modifier = (level >= 11) ? 60 : (level >= 7) ? 40 : 20;
-    accum_duration = FALSE;
-    to_vict = "Your elemental resistances have improved, and you've gained the ability to release "
-              "energy absorbed! (discharge command)";
-    break;
-
-  case PSIONIC_EVADE_BURST:
-
-    af[0].duration = level;
-    af[0].location = APPLY_FEAT;
-    if (GET_AUGMENT_PSP(ch) == 4)
-      af[0].modifier = FEAT_IMPROVED_EVASION;
-    else
-      af[0].modifier = FEAT_EVASION;
-    accum_duration = FALSE;
-    to_vict = "You gain the ability to evade many area bursts of magic and other energy.";
-    break;
-
-  case PSIONIC_OAK_BODY:
-    if (has_psionic_body_form_active(ch))
-    {
-      send_to_char(ch, "You can only assume one psionic body form at a time.\r\n");
-      return;
-    }
-
-    af[0].location = APPLY_DR;
-    af[0].modifier = 0;
-    af[0].duration = 12 * level + GET_AUGMENT_PSP(ch);
-
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = 5;
-    af[1].bonus_type = BONUS_TYPE_NATURALARMOR;
-    af[1].duration = 12 * level + GET_AUGMENT_PSP(ch);
-
-    af[2].location = APPLY_RES_COLD;
-    af[2].modifier = 50;
-    af[2].duration = 12 * level + GET_AUGMENT_PSP(ch);
-
-    af[3].location = APPLY_RES_FIRE;
-    af[3].modifier = -50;
-    af[3].duration = 12 * level + GET_AUGMENT_PSP(ch);
-
-    af[4].location = APPLY_STR;
-    af[4].modifier = 4;
-    af[4].duration = 12 * level + GET_AUGMENT_PSP(ch);
-
-    af[5].location = APPLY_DEX;
-    af[5].modifier = -2;
-    af[5].duration = 12 * level + GET_AUGMENT_PSP(ch);
-
-    to_vict = "Your body becomes like that of a great oak tree.";
-    to_room = "$N's body becomes like that of a great oak tree.";
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_DAMTYPE;
-    new_dr->bypass_val[0] = DR_DAMTYPE_SLASHING;
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[1] = 0; /* Unused. */
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; /* Unused. */
-
-    new_dr->amount = 10;
-    new_dr->max_damage = -1;
-    new_dr->spell = PSIONIC_OAK_BODY;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-
-    accum_duration = FALSE;
-    break;
-
-  case PSIONIC_BODY_OF_IRON:
-    if (has_psionic_body_form_active(ch))
-    {
-      send_to_char(ch, "You can only assume one psionic body form at a time.\r\n");
-      return;
-    }
-    af[0].location = APPLY_DR;
-    af[0].modifier = 0;
-    af[0].duration = 12 * level;
-    SET_BIT_AR(af[0].bitvector, AFF_WATER_BREATH);
-
-    af[1].location = APPLY_RES_ACID;
-    af[1].modifier = 50;
-    af[1].duration = 12 * level;
-
-    af[2].location = APPLY_RES_ELECTRIC;
-    af[2].modifier = 100;
-    af[2].duration = 12 * level;
-
-    af[3].location = APPLY_RES_FIRE;
-    af[3].modifier = 50;
-    af[3].duration = 12 * level;
-
-    af[4].location = APPLY_STR;
-    af[4].modifier = 6;
-    af[4].duration = 12 * level;
-
-    af[5].location = APPLY_DEX;
-    af[5].modifier = -6;
-    af[5].duration = 12 * level;
-
-    to_vict = "Your body becomes like solid iron.";
-    to_room = "$N's body becomes like solid iron.";
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_MATERIAL;
-    new_dr->bypass_val[0] = MATERIAL_ADAMANTINE;
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[1] = 0; /* Unused. */
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; /* Unused. */
-
-    new_dr->amount = 15;
-    new_dr->max_damage = -1;
-    new_dr->spell = PSIONIC_BODY_OF_IRON;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-
-    accum_duration = FALSE;
-    break;
-
-  case PSIONIC_SHADOW_BODY:
-    if (has_psionic_body_form_active(ch))
-    {
-      send_to_char(ch, "You can only assume one psionic body form at a time.\r\n");
-      return;
-    }
-    af[0].location = APPLY_DR;
-    af[0].modifier = 0;
-    af[0].duration = 12 * level;
-    SET_BIT_AR(af[0].bitvector, AFF_ULTRAVISION);
-
-    af[1].location = APPLY_RES_ACID;
-    af[1].modifier = 50;
-    af[1].duration = 12 * level;
-    SET_BIT_AR(af[1].bitvector, AFF_WATER_BREATH);
-
-    af[2].location = APPLY_RES_ELECTRIC;
-    af[2].modifier = 50;
-    af[2].duration = 12 * level;
-    SET_BIT_AR(af[2].bitvector, AFF_INVISIBLE);
-
-    af[3].location = APPLY_RES_FIRE;
-    af[3].modifier = 50;
-    af[3].duration = 12 * level;
-
-    af[4].location = APPLY_SKILL;
-    af[4].modifier = 10;
-    af[4].specific = ABILITY_STEALTH;
-    af[4].duration = 12 * level;
-
-    af[5].location = APPLY_SKILL;
-    af[5].modifier = 15;
-    af[5].specific = ABILITY_CLIMB;
-    af[5].duration = 12 * level;
-
-    to_vict = "Your body becomes like that of a living shadow.";
-    to_room = "$N's body becomes like that of a living shadow.";
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_MAGIC;
-    new_dr->bypass_val[0] = 0;
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[1] = 0; /* Unused. */
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; /* Unused. */
-
-    new_dr->amount = 10;
-    new_dr->max_damage = -1;
-    new_dr->spell = PSIONIC_SHADOW_BODY;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-
-    accum_duration = FALSE;
-    break;
-
-  case PSIONIC_EPIC_PSIONIC_WARD:
-
-    // Remove the dr.
-    for (dr = GET_DR(ch); dr != NULL; dr = next_dr)
-    {
-      next_dr = dr->next; /* Save next pointer before potential removal */
-      if (dr->spell == spellnum)
-      {
-        REMOVE_FROM_LIST(dr, GET_DR(ch), next);
-        free(dr); /* Free the damage reduction structure */
-      }
-    }
-
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = MIN(6, (GET_INT_BONUS(ch) / 2)) + GET_AUGMENT_PSP(ch) / 10;
-    af[0].duration = 600;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-
-    af[1].location = APPLY_DR;
-    af[1].modifier = 0;
-    af[1].duration = 600;
-
-    to_vict = "Your body becomes like that of a living shadow.";
-    to_room = "$N's body becomes like that of a living shadow.";
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[0] = 0;
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[1] = 0; /* Unused. */
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; /* Unused. */
-
-    new_dr->amount = 5 + GET_AUGMENT_PSP(ch) / 10;
-    new_dr->max_damage = -1;
-    new_dr->spell = PSIONIC_EPIC_PSIONIC_WARD;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-    break;
-
-  case PSIONIC_TRUE_METABOLISM:
-    af[0].duration = 12 * level;
-    af[0].location = APPLY_SPECIAL;
-    break;
-
-  case PSIONIC_PSYCHOSIS: /* AoE */
-    GET_DC_BONUS(ch) += GET_AUGMENT_PSP(ch) / 2;
-    if (!can_confuse(victim))
-    {
-      send_to_char(ch, "Your opponent seems to be immune to confusion effects.\r\n");
-      return;
-    }
-    if (power_resistance(ch, victim, get_psionic_piercing_will_bonus(ch)))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NOSCHOOL))
-    {
-      return;
-    }
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_CONFUSED);
-    accum_duration = FALSE;
-    to_vict = "You feel confused and disoriented.";
-    break;
-
-  // critical feats list
-  case ABILITY_BLEEDING_CRITICAL:
-    af[0].duration = savingthrow(ch, victim, SAVING_FORT, 0, CAST_INNATE, GET_LEVEL(ch), NOSCHOOL)
-                         ? 1
-                         : dice(1, 4) + 1;
-    af[0].modifier = dice(2, 6);
-    SET_BIT_AR(af[0].bitvector, AFF_BLEED);
-    to_vict = "You start to bleed.";
-    to_room = "$n starts to bleed.";
-    accum_affect = TRUE;
-    break;
-
-  case ABILITY_SICKENING_CRITICAL:
-    af[0].duration = savingthrow(ch, victim, SAVING_FORT, 0, CAST_INNATE, GET_LEVEL(ch), NOSCHOOL)
-                         ? 1
-                         : dice(1, 4) + 1;
-    SET_BIT_AR(af[0].bitvector, AFF_SICKENED);
-    to_vict = "You start to feel incredibly sickened.";
-    to_room = "$n looks incredibly sickened.";
-    accum_duration = TRUE;
-    break;
-
-  case ABILITY_STAGGERING_CRITICAL:
-    af[0].duration = savingthrow(ch, victim, SAVING_FORT, 0, CAST_INNATE, GET_LEVEL(ch), NOSCHOOL)
-                         ? 1
-                         : dice(1, 4) + 1;
-    SET_BIT_AR(af[0].bitvector, AFF_STAGGERED);
-    to_vict = "You feel staggered.";
-    to_room = "$n looks staggered.";
-    accum_duration = TRUE;
-    break;
-
-  case ABILITY_STUNNING_CRITICAL:
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus += get_evolution_appearance_save_bonus(victim);
-    af[0].duration =
-        savingthrow(ch, victim, SAVING_FORT, misc_bonus, CAST_INNATE, GET_LEVEL(ch), NOSCHOOL)
-            ? 1
-            : dice(1, 4);
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    to_vict = "You are stunned.";
-    to_room = "$n looks stunned.";
-    accum_duration = TRUE;
-    break;
-
-  // warlock insanity below
-  case WARLOCK_ELDRITCH_CHAIN:
-  case WARLOCK_ELDRITCH_CONE:
-  case WARLOCK_ELDRITCH_DOOM:
-  case WARLOCK_ELDRITCH_SPEAR:
-  case WARLOCK_HIDEOUS_BLOW:
-  case WARLOCK_CRITICAL_ELDRITCH_BLAST:
-  case WARLOCK_ELDRITCH_BLAST:
-    if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_DRAINING_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_DRAINING_BLAST] >
-          0)
-      {
-        act("You have recently been affected by warlock's draining blast, and are still immune to "
-            "its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NOSCHOOL))
-      {
-        send_to_char(ch, "Your enemy has resisted your eldricth blast effect.\r\n");
-        return;
-      }
-
-      af[0].spell = WARLOCK_DRAINING_BLAST;
-      af[0].duration = dice(1, 4) + 1;
-      SET_BIT_AR(af[0].bitvector, AFF_SLOW);
-      to_room = "$n begins to slow down!";
-      to_vict = "You feel yourself slow down!";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_DRAINING_BLAST] = 10;
-    }
-    else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_VITRIOLIC_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_VITRIOLIC_BLAST] >
-          0)
-      {
-        act("You have recently been affected by warlock's vitriolic blast, and are still immune to "
-            "its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, NOSCHOOL))
-      {
-        return;
-      }
-      af[0].spell = WARLOCK_VITRIOLIC_BLAST;
-      af[0].location = APPLY_SPECIAL;
-      af[0].duration = MAX(2, MIN(4, GET_WARLOCK_LEVEL(ch) / 5));
-      SET_BIT_AR(af[0].bitvector, AFF_ACID_COAT);
-      to_vict = "You are covered in burning acid.";
-      to_room = "$n is seared by burning acid!";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_VITRIOLIC_BLAST] = 10;
-    }
-    else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BRIMSTONE_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BRIMSTONE_BLAST] >
-          0)
-      {
-        act("You have recently been affected by warlock's brimstone blast, and are still immune to "
-            "its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      af[0].spell = WARLOCK_BRIMSTONE_BLAST;
-      af[0].location = APPLY_NONE;
-      af[0].duration = MAX(2, MIN(4, GET_WARLOCK_LEVEL(ch) / 5));
-      SET_BIT_AR(af[0].bitvector, AFF_ON_FIRE);
-      to_vict = "You are covered searing flames!";
-      to_room = "$n is covered in searing flames!";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BRIMSTONE_BLAST] = 10;
-    }
-    else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_FRIGHTFUL_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_FRIGHTFUL_BLAST] >
-          0)
-      {
-        act("You have recently been affected by warlock's frightful blast, and are still immune to "
-            "its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      if (is_immune_fear(ch, victim, TRUE))
-        return;
-      if (is_immune_mind_affecting(ch, victim, TRUE))
-        return;
-      if (mag_resistance(ch, victim, 0))
-        return;
-      if (savingthrow(ch, victim, SAVING_WILL,
-                      illusion_bonus + dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0),
-                      casttype, level, ILLUSION))
-      {
-        return;
-      }
-      /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-      af[0].spell = WARLOCK_FRIGHTFUL_BLAST;
-      SET_BIT_AR(af[0].bitvector, AFF_SHAKEN);
-      af[0].duration = dice(1, 4) + 1;
-      to_room = "$n is shaken with fear!";
-      to_vict = "You feel shaken and fearful!";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_FRIGHTFUL_BLAST] = 10;
-    }
-    else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BESHADOWED_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BESHADOWED_BLAST] >
-          0)
-      {
-        act("You have recently been affected by warlock's beshadowed blast, and are still immune "
-            "to its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      if (!can_blind(victim))
-        return;
-      if (mag_resistance(ch, victim, 0))
-        return;
-      if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL))
-        return;
-
-      af[0].spell = WARLOCK_BESHADOWED_BLAST;
-      af[0].location = APPLY_HITROLL;
-      af[0].modifier = -4;
-      af[0].duration = dice(1, 4) + 1;
-      SET_BIT_AR(af[0].bitvector, AFF_BLIND);
-
-      af[1].spell = WARLOCK_BESHADOWED_BLAST;
-      af[1].location = APPLY_AC_NEW;
-      af[1].modifier = -4;
-      af[1].duration = dice(1, 4) + 1;
-      SET_BIT_AR(af[1].bitvector, AFF_BLIND);
-
-      to_room = "$n seems to be blinded!";
-      to_vict = "You have been blinded!";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BESHADOWED_BLAST] = 10;
-    }
-    else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_HELLRIME_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_HELLRIME_BLAST] >
-          0)
-      {
-        act("You have recently been affected by warlock's hellrime blast, and are still immune to "
-            "its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      if (mag_resistance(ch, victim, 0))
-        return;
-      if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL))
-        return;
-
-      af[0].spell = WARLOCK_HELLRIME_BLAST;
-      af[0].location = APPLY_DEX;
-      af[0].modifier = -4;
-      af[0].duration = dice(1, 4) + 1;
-
-      to_room = "$n is chilled to the bone!";
-      to_vict = "You're so cold it's hard to move!";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_HELLRIME_BLAST] = 10;
-    }
-    else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BEWITCHING_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BEWITCHING_BLAST] >
-          0)
-      {
-        act("You have recently been affected by warlock's bewitching blast, and are still immune "
-            "to its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      if (!can_confuse(victim))
-        return;
-      if (mag_resistance(ch, victim, 0))
-        return;
-      if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus, casttype, level,
-                      NOSCHOOL))
-        return;
-      if (is_immune_mind_affecting(ch, victim, TRUE))
-        return;
-
-      af[0].spell = WARLOCK_BEWITCHING_BLAST;
-      SET_BIT_AR(af[0].bitvector, AFF_CONFUSED);
-      af[0].duration = dice(1, 4) + 1;
-      victim->confuser_idnum = GET_IDNUM(ch);
-      to_room = "A look of utter confusion washes over $n's face.";
-      to_vict = "You find yourself completely confused and disoriented.";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BEWITCHING_BLAST] = 10;
-    }
-    else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_NOXIOUS_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_NOXIOUS_BLAST] > 0)
-      {
-        act("You have recently been affected by warlock's noxious blast, and are still immune to "
-            "its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      if (mag_resistance(ch, victim, 0))
-        return;
-      if (savingthrow(ch, victim, SAVING_FORT, dc_mod + enchantment_bonus, casttype, level,
-                      NOSCHOOL))
-        return;
-      if (is_immune_mind_affecting(ch, victim, TRUE))
-        return;
-      if (!can_daze(victim))
-        return;
-
-      af[0].spell = WARLOCK_NOXIOUS_BLAST;
-      af[0].duration = 2;
-      SET_BIT_AR(af[0].bitvector, AFF_DAZED);
-      GET_NODAZE_COOLDOWN(victim) = NODAZE_COOLDOWN_TIMER;
-      to_vict = "An assault on your mind has left you dazed!";
-      to_room = "$n suddenly looks shocked and dazed!";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_NOXIOUS_BLAST] = 10;
-    }
-    else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BINDING_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BINDING_BLAST] > 0)
-      {
-        act("You have recently been affected by warlock's binding blast, and are still immune to "
-            "its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      if (paralysis_immunity(victim))
-        return;
-      if (mag_resistance(ch, victim, 0))
-        return;
-      if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-        misc_bonus += get_evolution_appearance_save_bonus(victim);
-      if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus + misc_bonus, casttype,
-                      level, NOSCHOOL))
-        return;
-      if (is_immune_mind_affecting(ch, victim, TRUE))
-        return;
-
-      af[0].spell = WARLOCK_BINDING_BLAST;
-      SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-      af[0].duration = 1;
-      to_room = "$n is stunned by the blast!";
-      to_vict = "You are stunned by the blast!";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BINDING_BLAST] = 10;
-    }
-    else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_UTTERDARK_BLAST)
-    {
-      if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_UTTERDARK_BLAST] >
-          0)
-      {
-        act("You have recently been affected by warlock's utterdark blast, and are still immune to "
-            "its effects.",
-            FALSE, ch, 0, victim, TO_VICT);
-        return;
-      }
-      if (mag_resistance(ch, victim, 0))
-        return;
-      if (savingthrow(ch, victim, SAVING_FORT, enchantment_bonus, casttype, level, NOSCHOOL))
-        return;
-
-      af[0].spell = WARLOCK_UTTERDARK_BLAST;
-      af[0].location = APPLY_HITROLL;
-      af[0].modifier = -2;
-      af[0].duration = dice(1, 4) + 1;
-
-      af[1].spell = WARLOCK_UTTERDARK_BLAST;
-      af[1].location = APPLY_AC_NEW;
-      af[1].modifier = -2;
-      af[1].duration = dice(1, 4) + 1;
-
-      af[2].spell = WARLOCK_UTTERDARK_BLAST;
-      af[2].location = APPLY_HIT;
-      af[2].modifier = -10;
-      af[2].duration = dice(1, 4) + 1;
-
-      GET_HIT(victim) += af[2].modifier;
-
-      to_room = "$n is weakened by the utterdark blast.";
-      to_vict = "You are weakened by an utterdark blast.";
-      victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_UTTERDARK_BLAST] = 10;
-
-      accum_duration = accum_affect = TRUE;
-    }
-    else
-    {
-      /* no special effects have happened as a result */
-      return;
-    }
-    break;
-
-  case WARLOCK_TENACIOUS_PLAGUE:
-    if (is_immune_fear(ch, victim, 1))
-      break;
-    if (is_immune_mind_affecting(ch, victim, 1))
-      break;
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NECROMANCY))
-      break;
-
-    af[0].location = APPLY_NONE;
-    af[0].modifier = 0;
-    af[0].duration = 10 * level;
-    SET_BIT_AR(af[0].bitvector, AFF_SHAKEN);
-    break;
-
-  case WARLOCK_BEGUILING_INFLUENCE:
-    af[0].location = APPLY_SKILL;
-    af[0].modifier = 6;
-    af[0].duration = 3600;
-    af[0].specific = ABILITY_DIPLOMACY;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-
-    af[1].location = APPLY_SKILL;
-    af[1].modifier = 6;
-    af[1].duration = 3600;
-    af[1].specific = ABILITY_BLUFF;
-    af[1].bonus_type = BONUS_TYPE_INSIGHT;
-
-    af[2].location = APPLY_SKILL;
-    af[2].modifier = 6;
-    af[2].duration = 3600;
-    af[2].specific = ABILITY_INTIMIDATE;
-    af[2].bonus_type = BONUS_TYPE_INSIGHT;
-
-    to_room = "$n radiates all the charm and influence of the dark one himself.";
-    to_vict = "You radiate all the charm and influence of the dark one himself.";
-    break;
-
-  case WARLOCK_DARK_ONES_OWN_LUCK:
-    af[0].location = APPLY_SAVING_WILL;
-    af[0].modifier = GET_CHA_BONUS(ch);
-    af[0].duration = 3600;
-    af[0].bonus_type = BONUS_TYPE_LUCK;
-
-    af[1].location = APPLY_SAVING_REFL;
-    af[1].modifier = GET_CHA_BONUS(ch);
-    af[1].duration = 3600;
-    af[1].bonus_type = BONUS_TYPE_LUCK;
-
-    af[2].location = APPLY_SAVING_FORT;
-    af[2].modifier = GET_CHA_BONUS(ch);
-    af[2].duration = 3600;
-    af[2].bonus_type = BONUS_TYPE_LUCK;
-
-    to_room = "$n feels the dark one's luck.";
-    to_vict = "You feel the dark one's luck";
-    break;
-
-  case WARLOCK_DEVILS_SIGHT:
-    af[0].duration = 3600;
-    SET_BIT_AR(af[0].bitvector, AFF_ULTRAVISION);
-    accum_duration = FALSE;
-    to_vict = "You can now see in the dark as well as in the light.";
-    break;
-
-  case WARLOCK_LEAPS_AND_BOUNDS:
-    af[0].location = APPLY_DEX;
-    af[0].modifier = 4;
-    af[0].duration = 3600;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-
-    af[1].location = APPLY_SKILL;
-    af[1].modifier = 4;
-    af[1].duration = 3600;
-    af[1].specific = ABILITY_ACROBATICS;
-    af[1].bonus_type = BONUS_TYPE_INSIGHT;
-    to_vict = "You feel more graceful and acrobatic.";
-    break;
-
-  case WARLOCK_OTHERWORLDLY_WHISPERS:
-    af[0].location = APPLY_SKILL;
-    af[0].modifier = 6;
-    af[0].duration = 3600;
-    af[0].specific = ABILITY_LORE;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-
-    af[1].location = APPLY_SKILL;
-    af[1].modifier = 6;
-    af[1].duration = 3600;
-    af[1].specific = ABILITY_SPELLCRAFT;
-    af[1].bonus_type = BONUS_TYPE_INSIGHT;
-    to_vict = "You tap into ancient knowledges and insights.";
-    break;
-
-  case WARLOCK_SEE_THE_UNSEEN:
-
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1;
-    af[0].duration = 3600;
-    SET_BIT_AR(af[0].bitvector, AFF_DARKVISION);
-    af[1].location = APPLY_SPECIAL;
-    af[1].modifier = 1;
-    af[1].duration = 3600;
-    SET_BIT_AR(af[1].bitvector, AFF_DETECT_INVIS);
-    to_vict = "You can now see into the shadows and things not meant to be seen.";
-    break;
-
-  case WARLOCK_WALK_UNSEEN:
-    if (!victim)
-      victim = ch;
-
-    af[0].duration = 3600;
-    af[0].modifier = 4;
-    af[0].location = APPLY_AC_NEW;
-    SET_BIT_AR(af[0].bitvector, AFF_INVISIBLE);
-    to_vict = "You vanish.";
-    to_room = "$n slowly fades out of existence.";
-    break;
-
-  case WARLOCK_ENTROPIC_WARDING:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 20;
-    af[0].duration = level * 12;
-
-    af[1].location = APPLY_SKILL;
-    af[1].modifier = 4;
-    af[1].duration = level * 12;
-    af[1].specific = ABILITY_STEALTH;
-    af[1].bonus_type = BONUS_TYPE_INSIGHT;
-
-    to_vict = "A magical field of glowing runes encases you.";
-    to_room = "A magical field of glowing runes encases $n.";
-    break;
-
-  case WARLOCK_DARK_FORESIGHT:
-    if (!victim)
-      victim = ch;
-
-    if (affected_by_spell(victim, SPELL_STONESKIN) || affected_by_spell(victim, SPELL_IRONSKIN) ||
-        affected_by_spell(victim, SPELL_EPIC_WARDING))
-    {
-      send_to_char(ch, "They already have a better ward active.\r\n");
-      return;
-    }
-
-    if (has_dr_affect(victim, WARLOCK_DARK_FORESIGHT) ||
-        affected_by_spell(victim, WARLOCK_DARK_FORESIGHT))
-    {
-      send_to_char(ch, "The target already has this affect.\r\n");
-      return;
-    }
-
-    af[0].location = APPLY_DR;
-    af[0].duration = 100;
-    af[0].modifier = 10;
-
-    GET_STONESKIN(victim) = MIN(150, 10 * GET_WARLOCK_LEVEL(ch));
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_MATERIAL;
-    new_dr->bypass_val[0] = MATERIAL_ALCHEMAL_SILVER;
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[1] = 0; /* Unused. */
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; /* Unused. */
-
-    new_dr->amount = 10;
-    new_dr->max_damage = MIN(150, 10 * GET_WARLOCK_LEVEL(ch));
-    new_dr->spell = WARLOCK_DARK_FORESIGHT;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-    to_vict = "Your senses become enhanced with visions of the future.";
-    break;
-
-  case WARLOCK_RETRIBUTIVE_INVISIBILITY:
-    if (!victim)
-      victim = ch;
-
-    af[0].duration = 3;
-    af[0].modifier = 4;
-    af[0].location = APPLY_AC_NEW;
-    SET_BIT_AR(af[0].bitvector, AFF_INVISIBLE);
-    to_vict = "You vanish.";
-    to_room = "$n slowly fades out of existence.";
-    break;
-
-  case WARLOCK_CURSE_OF_DESPAIR:
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (affected_by_spell(victim, SPELL_CURSE))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-    if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus, casttype, level, NOSCHOOL))
-    {
-      af[0].location = APPLY_HITROLL;
-      af[0].modifier = -1;
-      af[0].duration = 10;
-      to_vict = "A lesser despair grips you and you feel weakened.";
-      return;
-    }
-
-    af[0].location = APPLY_DEX;
-    af[0].modifier = -3;
-    af[0].duration = 3600;
-    af[1].location = APPLY_STR;
-    af[1].modifier = -3;
-    af[1].duration = 3600;
-    af[2].location = APPLY_WIS;
-    af[2].modifier = -3;
-    af[2].duration = 3600;
-    af[3].location = APPLY_CON;
-    af[3].modifier = -3;
-    af[3].duration = 3600;
-    af[4].location = APPLY_INT;
-    af[4].modifier = -3;
-    af[4].duration = 3600;
-    af[5].location = APPLY_CHA;
-    af[5].modifier = -3;
-    af[5].duration = 3600;
-
-    to_vict = "Despair grips you and you feel weakened.";
-    break;
-
-  case SPELL_ROOT:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 3;
-    af[0].duration = 12;
-    af[0].bonus_type = BONUS_TYPE_RESISTANCE;
-    af[0].specific = 0; // can be used to specify type if needed
-    to_vict = "You feel deeply rooted, resistant to trip, knockdown, and grapple attempts.";
-    to_room = "$n looks deeply rooted and harder to knock down.";
-    break;
-
-  case WARLOCK_DREAD_SEIZURE:
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_FORT, enchantment_bonus, casttype, level, NOSCHOOL))
-      return;
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = -3;
-    af[0].duration = 3;
-
-    af[1].duration = 3;
-    SET_BIT_AR(af[0].bitvector, AFF_SLOW);
-
-    to_vict = "Unspeakable pain sears your mind.";
-    to_room = "$n screams in pain and seizes up.";
-    break;
-
-  case WARLOCK_FLEE_THE_SCENE:
-    if (affected_by_spell(victim, SPELL_SLOW))
-    {
-      affect_from_char(victim, SPELL_SLOW);
-      send_to_char(ch, "You dispel the slow spell!\r\n");
-      send_to_char(victim, "Your slow spell is dispelled!\r\n");
-      return;
-    }
-
-    af[0].duration = 5;
-    SET_BIT_AR(af[0].bitvector, AFF_HASTE);
-    to_room = "$n begins to speed up!";
-    to_vict = "You begin to speed up!";
-    break;
-
-  case WARLOCK_CHILLING_TENTACLES:
-    if (AFF_FLAGGED(victim, AFF_FREE_MOVEMENT))
-    {
-      act("You evade the tentacles.", FALSE, ch, 0, victim, TO_VICT);
-      act("$n evades the tentacles.", FALSE, ch, 0, victim, TO_ROOM);
-      return;
-    }
-    if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
-    {
-      send_to_char(ch, "Your spell is resisted!\r\n");
-      send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_BLACK_TENTACLES))
-    {
-      affect_from_char(victim, SPELL_BLACK_TENTACLES);
-    }
-    if (affected_by_spell(victim, SPELL_GREATER_BLACK_TENTACLES))
-    {
-      affect_from_char(victim, SPELL_GREATER_BLACK_TENTACLES);
-    }
-    af[0].duration = level; // 1 round per level
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 0;
-    SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
-    to_vict = "You are encircled and entangled by huge frigid black tentacles that writhe from the "
-              "ground.";
-    to_room =
-        "$n is encircled and entangled by huge frigid black tentacles that writhe from the ground.";
-    break;
-
-  case WARLOCK_DEVOUR_MAGIC:
-    af[0].location = APPLY_HIT;
-    af[0].modifier = level * 2;
-    af[0].duration = level * 6;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    GET_HIT(victim) += af[0].modifier;
-
-    to_vict = "You devour energy and are filled with life.";
-    to_room = "$n devours magical energy and is filled with false life.";
-
-    break;
-
-    // spells and other effects
-
-  case SPELL_GRAND_DESTINY:
-    af[0].duration = 12 * 10 * level;
-    af[0].modifier = 0;
-    af[0].location = APPLY_SPECIAL;
-
-    to_vict = "A brief aura of brilliant blue surrounds you.";
-    to_room = "A brief aura of brilliant blue surrounds $n.";
-    break;
-
-  case SPELL_HOLY_AURA:
-    af[0].duration = 10 + level;
-    af[0].modifier = 4;
-    af[0].location = APPLY_AC_NEW;
-    af[0].bonus_type = BONUS_TYPE_DEFLECTION;
-
-    af[1].duration = 10 + level;
-    af[1].modifier = 4;
-    af[1].location = APPLY_SAVING_FORT;
-    af[1].bonus_type = BONUS_TYPE_SACRED;
-
-    af[2].duration = 10 + level;
-    af[2].modifier = 4;
-    af[2].location = APPLY_SAVING_REFL;
-    af[2].bonus_type = BONUS_TYPE_SACRED;
-
-    af[3].duration = 10 + level;
-    af[3].modifier = 4;
-    af[3].location = APPLY_SAVING_WILL;
-    af[3].bonus_type = BONUS_TYPE_SACRED;
-
-    break;
-
-  case SPELL_DJINNI_KIND:
-    af[0].duration = 16000;
-    af[0].modifier = 20;
-    af[0].location = APPLY_RES_AIR;
-    af[0].bonus_type = BONUS_TYPE_INHERENT;
-    SET_BIT_AR(af[0].bitvector, AFF_FLYING);
-
-    af[1].duration = 16000;
-    af[1].modifier = 20;
-    af[1].bonus_type = BONUS_TYPE_INHERENT;
-    af[1].location = APPLY_RES_ELECTRIC;
-
-    af[2].duration = 16000;
-    af[2].modifier = 2;
-    af[2].bonus_type = BONUS_TYPE_INHERENT;
-    af[2].location = APPLY_DEX;
-
-    to_vict = "You take on the characteristics of a djinni.";
-    to_room = "$n takes on the characteristics of a djinni.";
-    break;
-
-  case SPELL_EFREETI_KIND:
-    af[0].duration = 16000;
-    af[0].modifier = 20;
-    af[0].location = APPLY_RES_FIRE;
-    af[0].bonus_type = BONUS_TYPE_INHERENT;
-    SET_BIT_AR(af[0].bitvector, AFF_FLAME_BLADE);
-
-    af[1].duration = 16000;
-    af[1].modifier = 2;
-    af[1].bonus_type = BONUS_TYPE_INHERENT;
-    af[1].location = APPLY_INT;
-
-    to_vict = "You take on the characteristics of an efreeti.";
-    to_room = "$n takes on the characteristics of an efreeti.";
-    break;
-
-  case SPELL_MARID_KIND:
-    af[0].duration = 16000;
-    af[0].modifier = 20;
-    af[0].location = APPLY_RES_WATER;
-    af[0].bonus_type = BONUS_TYPE_INHERENT;
-    SET_BIT_AR(af[0].bitvector, AFF_WATER_BREATH);
-
-    af[1].duration = 16000;
-    af[1].modifier = 20;
-    af[1].bonus_type = BONUS_TYPE_INHERENT;
-    af[1].location = APPLY_RES_COLD;
-    SET_BIT_AR(af[1].bitvector, AFF_WATERWALK);
-
-    af[2].duration = 16000;
-    af[2].modifier = 2;
-    af[2].bonus_type = BONUS_TYPE_INHERENT;
-    af[2].location = APPLY_CON;
-
-    to_vict = "You take on the characteristics of a marid.";
-    to_room = "$n takes on the characteristics of a marid.";
-    break;
-
-  case SPELL_SHAITAN_KIND:
-
-    af[0].duration = 16000;
-    af[0].modifier = 20;
-    af[0].location = APPLY_RES_EARTH;
-    af[0].bonus_type = BONUS_TYPE_INHERENT;
-
-    af[1].duration = 16000;
-    af[1].modifier = 20;
-    af[1].bonus_type = BONUS_TYPE_INHERENT;
-    af[1].location = APPLY_RES_ACID;
-
-    af[2].duration = 16000;
-    af[2].modifier = 2;
-    af[2].bonus_type = BONUS_TYPE_INHERENT;
-    af[2].location = APPLY_STR;
-
-    to_vict = "You take on the characteristics of a marid.";
-    to_room = "$n takes on the characteristics of a marid.";
-    break;
-
-  case SPELL_ACID_SHEATH: // divination
-    if (affected_by_spell(victim, SPELL_FIRE_SHIELD) ||
-        affected_by_spell(victim, SPELL_COLD_SHIELD))
-    {
-      send_to_char(ch, "You are already affected by an elemental shield!\r\n");
-      return;
-    }
-
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_ASHIELD);
-
-    accum_duration = FALSE;
-    to_vict = "A shield of acid surrounds you.";
-    to_room = "$n is surrounded by shield of acid.";
-    break;
-
-  case SPELL_DIVINE_FAVOR:
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = MIN(3, MAX(1, level / 3));
-    af[0].duration = 10;
-    af[0].bonus_type = BONUS_TYPE_LUCK;
-
-    af[1].location = APPLY_DAMROLL;
-    af[1].modifier = MIN(3, MAX(1, level / 3));
-    af[1].duration = 10;
-    af[1].bonus_type = BONUS_TYPE_LUCK;
-    to_vict = "A feeling of divine favor fills you.";
-    to_room = "$n appears bolstered and strengthened.";
-    break;
-
-  case SPELL_AID:
-    if (affected_by_spell(victim, SPELL_PRAYER))
-    {
-      send_to_char(ch, "The target is already blessed!\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_BLESS))
-    {
-      affect_from_char(victim, SPELL_BLESS);
-    }
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 1;
-    af[0].duration = 300;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].modifier = 2;
-    af[1].duration = 300;
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    af[2].location = APPLY_HIT;
-    af[2].modifier = dice(2, 6) + MAX(level, 15);
-    af[2].duration = 300;
-    af[2].bonus_type = BONUS_TYPE_MORALE;
-
-    GET_HIT(victim) += af[2].modifier;
-
-    to_room = "$n is now divinely aided!";
-    to_vict = "You feel divinely aided.";
-    break;
-
-  case SPELL_LULLABY:
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, ENCHANTMENT))
-      return;
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    af[0].location = APPLY_SKILL;
-    af[0].specific = ABILITY_PERCEPTION;
-    af[0].modifier = -5;
-    af[0].duration = 12;
-    to_vict = "You feel drowsy...";
-    to_room = "$n looks drowsy.";
-    break;
-
-  case SPELL_GUIDANCE:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1;
-    af[0].duration = 12;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-    to_vict = "You feel guided in your actions.";
-    to_room = "$n looks more guided.";
-    break;
-
-  case SPELL_GRASP:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1;
-    af[0].duration = 12;
-    af[0].bonus_type = BONUS_TYPE_COMPETENCE;
-    to_vict = "Your feel your ability to climb improve.";
-    to_room = "$n looks more sure-footed.";
-    break;
-
-  case SPELL_FLARE:
-    if (!can_blind(victim))
-      return;
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, EVOCATION))
-      return;
-    if (AFF_FLAGGED(victim, AFF_BLIND))
-      return;
-    if (AFF_FLAGGED(victim, AFF_DAZZLED))
-      return;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 0;
-    af[0].duration = 12;
-    SET_BIT_AR(af[0].bitvector, AFF_DAZZLED);
-    to_vict = "A bright light flashes before your eyes!";
-    to_room = "$n is momentarily blinded by a flash of light!";
-    break;
-
-  case SPELL_ENHANCED_DIPLOMACY:
-
-    af[0].location = APPLY_SKILL;
-    af[0].specific = ABILITY_PERSUASION;
-    af[0].modifier = 2;
-    af[0].duration = 12;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-
-    af[1].location = APPLY_SKILL;
-    af[1].specific = ABILITY_INTIMIDATE;
-    af[1].modifier = 2;
-    af[1].duration = 12;
-    af[1].bonus_type = BONUS_TYPE_INSIGHT;
-
-    to_vict = "You feel more persuasive.";
-    to_room = "$n looks more persuasive.";
-    break;
-
-  case SPELL_SHIELD_OF_FAITH:
-
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = MIN(5, 2 + (level / 6));
-    af[0].duration = 400;
-    af[0].bonus_type = BONUS_TYPE_DEFLECTION;
-    to_vict = "You feel someone protecting you.";
-    to_room = "$n is surrounded by a shield of faith!";
-    break;
-
-  case SPELL_VIRTUE:
-    /* Virtue: grants temporary HP equal to 1d4 + (level / 5) */
-    af[0].location = APPLY_HIT;
-    af[0].modifier = dice(1, 4) + (level / 5);
-    af[0].duration = 600; /* 10 minutes */
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-    GET_HIT(victim) += af[0].modifier;
-    to_vict = "You feel momentary vigor course through your body.";
-    to_room = "$n appears invigorated momentarily.";
-    break;
-
-  case SPELL_RIGHTEOUS_VIGOR:
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 1;
-    af[0].duration = level;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-    to_vict = "Your accuracy improves.";
-    to_room = "$n looks a little stronger.";
-    break;
-
-  case SPELL_LITANY_OF_DEFENSE:
-    if (affected_by_spell(victim, SPELL_LITANY_OF_RIGHTEOUSNESS) ||
-        affected_by_spell(victim, SPELL_LITANY_OF_DAMNATION))
-    {
-      send_to_char(ch, "This spell cannot be cast when you are already under the effect of a "
-                       "'litany' type spell.\r\n");
-      return;
-    }
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 0;
-    af[0].duration = 10;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-    to_vict = "The defensive prowess of your armor is increased.";
-    to_room = "The defensive prowess of $n's armor is increased.";
-    break;
-
-  case SPELL_LITANY_OF_RIGHTEOUSNESS:
-  case SPELL_LITANY_OF_DAMNATION:
-    if (affected_by_spell(victim, SPELL_LITANY_OF_DEFENSE) ||
-        affected_by_spell(victim, spellnum == SPELL_LITANY_OF_RIGHTEOUSNESS
-                                      ? SPELL_LITANY_OF_DAMNATION
-                                      : SPELL_LITANY_OF_RIGHTEOUSNESS))
-    {
-      send_to_char(ch, "This spell cannot be cast when you are already under the effect of a "
-                       "'litany' type spell.\r\n");
-      return;
-    }
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 0;
-    af[0].duration = 3;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-    if (spellnum == SPELL_LITANY_OF_DAMNATION)
-    {
-      to_vict = "You create an aura of damnation around you and your allies.";
-      to_room = "$n creates an aura of damnation around $m and $s allies.";
-    }
-    else
-    {
-      to_vict = "You create an aura of righteousness around you and your allies.";
-      to_room = "$n creates an aura of righteousness around $m and $s allies.";
-    }
-    break;
-
-  case SPELL_VEIL_OF_POSITIVE_ENERGY:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 2;
-    af[0].duration = level * 100;
-    af[0].bonus_type = BONUS_TYPE_SACRED;
-    to_vict = "A translucent veil of yellow light envelops you.";
-    to_room = "A translucent veil of yellow light envelops $n.";
-    break;
-
-  case SPELL_BESTOW_WEAPON_PROFICIENCY:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1;
-    af[0].duration = level * 100;
-    af[0].bonus_type = BONUS_TYPE_SACRED;
-    to_vict = "A wave of knowledge and muscle memory surge inside you.";
-    to_room = "A wave of energy flows over $n, and $e looks more confident.";
-    break;
-
-  case SPELL_TACTICAL_ACUMEN:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = MAX(2, MIN(level / 4, 5));
-    af[0].duration = 600 * level;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-    to_vict = "You feel your tactical abilities increase.";
-    to_room = "$n seems more aware and attuned to the circumstances.";
-    break;
-
-  case SPELL_STUNNING_BARRIER:
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 1;
-    af[0].duration = 10 * level;
-    af[0].bonus_type = BONUS_TYPE_DEFLECTION;
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].modifier = 1;
-    af[1].duration = 10 * level;
-    af[1].bonus_type = BONUS_TYPE_RESISTANCE;
-    af[2].location = APPLY_SAVING_FORT;
-    af[2].modifier = 1;
-    af[2].duration = 10 * level;
-    af[2].bonus_type = BONUS_TYPE_RESISTANCE;
-    af[3].location = APPLY_SAVING_REFL;
-    af[3].modifier = 1;
-    af[3].duration = 10 * level;
-    af[3].bonus_type = BONUS_TYPE_RESISTANCE;
-    to_vict = "You feel protected by a shimmering, pulsing field.";
-    to_room = "$n is surrounded by a shimmering, pulsing field!";
-    break;
-
-  case SPELL_SHIELD_OF_FORTIFICATION:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1;
-    af[0].duration = 10 * level;
-    af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
-    to_vict = "You feel fortified against critical hits and sneak attacks!";
-    to_room = "$n is fortified by a shifting, transparent field!";
-    break;
-
-  case SPELL_SUN_METAL:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 2;
-    af[0].duration = 50 + (1 * level);
-    af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
-    to_vict = "Flames surround your weapons!";
-    to_room = "Flames surround $n's weapons!";
-    break;
-
-  case SPELL_RESISTANCE:
-
-    af[0].location = APPLY_SAVING_REFL;
-    af[0].modifier = 1;
-    af[0].duration = 12;
-    af[0].bonus_type = BONUS_TYPE_RESISTANCE;
-    af[1].location = APPLY_SAVING_FORT;
-    af[1].modifier = 1;
-    af[1].duration = 12;
-    af[1].bonus_type = BONUS_TYPE_RESISTANCE;
-    af[2].location = APPLY_SAVING_WILL;
-    af[2].modifier = 1;
-    af[2].duration = 12;
-    af[2].bonus_type = BONUS_TYPE_RESISTANCE;
-    to_vict = "You feel more resistant!";
-    to_room = "$n appears more durable!";
-    break;
-
-  case SPELL_HEDGING_WEAPONS:
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 2 + MIN(3, (level - 6) / 4);
-    af[0].duration = 10 * level;
-    af[0].bonus_type = BONUS_TYPE_DEFLECTION;
-    to_vict = "You are surrounded by floating defending weapons!";
-    to_room = "$n is surrounded by floating, defending weapons!";
-    break;
-
-  case SPELL_HONEYED_TONGUE:
-    af[0].location = APPLY_SKILL;
-    af[0].specific = ABILITY_DIPLOMACY;
-    af[0].modifier = 5;
-    af[0].duration = 100 * level;
-    af[0].bonus_type = BONUS_TYPE_COMPETENCE;
-    to_vict = "You are bolstered with a silver tongue!";
-    to_room = "$n looks more confident and personable!";
-    break;
-
-  case SPELL_DISGUISE_SELF:
-    af[0].location = APPLY_SKILL;
-    af[0].specific = ABILITY_DISGUISE;
-    af[0].modifier = 10;
-    af[0].duration = MAX(1, level) * 100;
-    af[0].bonus_type = BONUS_TYPE_COMPETENCE;
-    to_vict = "Your ability to disguise yourself is enhanced.";
-    break;
-
-  case SPELL_BARKSKIN: // transmutation
-
-    af[0].location = APPLY_AC_NEW;
-    if (level >= 12)
-      af[0].modifier = 5;
-    else if (level >= 9)
-      af[0].modifier = 4;
-    else if (level >= 6)
-      af[0].modifier = 3;
-    else
-      af[0].modifier = 2;
-    af[0].duration = (level * 200); // divine level * 12, * 20 for minutes
-    af[0].bonus_type = BONUS_TYPE_NATURALARMOR;
-    accum_affect = FALSE;
-    accum_duration = FALSE;
-    to_vict = "Your skin hardens to bark.";
-    to_room = "$n skin hardens to bark!";
-    break;
-
-  case SPELL_BATTLETIDE: // divine
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_BATTLETIDE);
-
-    af[1].duration = 50;
-    SET_BIT_AR(af[1].bitvector, AFF_HASTE);
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 3;
-    af[0].duration = 50;
-
-    af[1].location = APPLY_DAMROLL;
-    af[1].modifier = 3;
-    af[1].duration = 50;
-
-    accum_duration = FALSE;
-    to_vict = "You feel the tide of battle turn in your favor!";
-    to_room = "The tide of battle turns in $n's favor!";
-    break;
-
-  case SPELL_RAGE:
-    if (!IS_NPC(ch) && PRF_FLAGGED(victim, PRF_NO_RAGE))
-    {
-      act("$N has their NO_RAGE toggle turned off, so they will be skipped.", FALSE, ch, 0, victim,
-          TO_CHAR);
-      act("You hav your NO_RAGE toggle turned off, so you will be skipped. Use PREFEDIT or type "
-          "NORAGE to toggle it on.",
+      act("You have recently been affected by warlock's beshadowed blast, and are still immune "
+          "to its effects.",
           FALSE, ch, 0, victim, TO_VICT);
       return;
     }
-
-    af[0].location = APPLY_STR;
-    af[0].modifier = 2;
-    af[0].duration = compute_ability(ch, ABILITY_CONCENTRATION) + level;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-
-    af[1].location = APPLY_CON;
-    af[1].modifier = 2;
-    af[1].duration = compute_ability(ch, ABILITY_CONCENTRATION) + level;
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].modifier = 1;
-    af[1].duration = compute_ability(ch, ABILITY_CONCENTRATION) + level;
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = -2;
-    af[1].duration = compute_ability(ch, ABILITY_CONCENTRATION) + level;
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    to_room = "$n enters a vicious rage!";
-    to_vict = "You enter a vicious rage!";
-    break;
-
-  case SPELL_BLESS:
-    if (affected_by_spell(victim, SPELL_AID) || affected_by_spell(victim, SPELL_PRAYER))
-    {
-      send_to_char(ch, "The target is already blessed!\r\n");
-      return;
-    }
-
-    if (affected_by_spell(victim, SPELL_BANE))
-      affect_from_char(victim, SPELL_BANE);
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 1;
-    af[0].duration = 300;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].modifier = 1;
-    af[1].duration = 300;
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    to_room = "$n is now righteous!";
-    to_vict = "You feel righteous.";
-    break;
-
-  case SPELL_BANE:
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus, casttype, level, ENCHANTMENT))
-    {
-      send_to_char(ch, "The bane is resisted!\r\n");
-      return;
-    }
-
-    if (affected_by_spell(victim, SPELL_BLESS))
-      affect_from_char(victim, SPELL_BLESS);
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = -1;
-    af[0].duration = 10 * level;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].modifier = -1;
-    af[1].duration = 10 * level;
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    to_room = "$n is afflicted by a baneful curse!";
-    to_vict = "A baneful curse burdens your aim and resolve!";
-    break;
-
-  case SPELL_CAUSTIC_BLOOD: // transmutation
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 0;
-    af[0].duration = level;
-    to_vict = "Your blood becomes acidic to others and will sear any who pierce your skin with "
-              "piercing or slashing attacks.";
-    break;
-
-  case AFFECT_CAUSTIC_BLOOD_DAMAGE: // transmutation
-    if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, TRANSMUTATION))
-    {
-      send_to_char(victim,
-                   "You manage to dodge well enough that the acidic blood doesn't stick!\r\n");
-      act("$n manages to dodge well enough that the acidic blood doesn't stick!", FALSE, victim, 0,
-          0, TO_ROOM);
-      return;
-    }
-
-    accum_duration = TRUE;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = MIN(7, level / 2);
-    af[0].duration = 1;
-    to_room = "$n is covered in acidic blood";
-    to_vict = "You are covered in acidic blood.";
-    break;
-
-  case SPELL_AURAK_BREATH:
-    if (!can_poison(victim) || savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, CONJURATION, spellnum))
-      return;
-    af[0].location = APPLY_STR;
-    af[0].modifier = -dice(1, 2);
-    af[0].duration = dice(1, 4);
-    if (can_blind(victim))
-    {
-      af[1].location = APPLY_HITROLL;
-      af[1].modifier = -4;
-      af[1].duration = af[0].duration;
-      SET_BIT_AR(af[1].bitvector, AFF_BLIND);
-      af[2].location = APPLY_AC_NEW;
-      af[2].modifier = -4;
-      af[2].duration = af[0].duration;
-      SET_BIT_AR(af[2].bitvector, AFF_BLIND);
-    }
-    to_vict = "Noxious Aurak fumes sap your strength and sting your eyes!";
-    to_room = "$n chokes on the noxious fumes!";
-    break;
-
-  case SPELL_BLINDNESS: // necromancy
     if (!can_blind(victim))
-    {
-      send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NECROMANCY))
-    {
-      send_to_char(ch, "The blindness is resisted!\r\n");
-      return;
-    }
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = -4;
-    af[0].duration = 25;
-    SET_BIT_AR(af[0].bitvector, AFF_BLIND);
-
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = -4;
-    af[1].duration = 25;
-    SET_BIT_AR(af[1].bitvector, AFF_BLIND);
-
-    to_room = "$n seems to be blinded!";
-    to_vict = "You have been blinded!";
-    break;
-
-  case SPELL_GLITTERDUST: // conjuration
-    if (!can_blind(victim))
-    {
-      send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
-      return;
-    }
-    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, CONJURATION))
-    {
-      send_to_char(ch, "The blindness is resisted!\r\n");
-      return;
-    }
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = -4;
-    af[0].duration = level;
-    SET_BIT_AR(af[0].bitvector, AFF_BLIND);
-
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = -4;
-    af[1].duration = level;
-    SET_BIT_AR(af[1].bitvector, AFF_BLIND);
-
-    to_room = "$n seems to be blinded!";
-    to_vict = "You have been blinded!";
-    break;
-
-  case SPELL_BLINDING_RAY: // evocation
-    if (!can_blind(victim))
-    {
-      send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, EVOCATION))
-    {
-      send_to_char(ch, "The blindness is resisted!\r\n");
-      return;
-    }
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = -4;
-    af[0].duration = HAS_FEAT(victim, FEAT_LIGHT_BLINDNESS) ? dice(1, 4) : 1;
-    SET_BIT_AR(af[0].bitvector, AFF_BLIND);
-
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = -4;
-    af[1].duration = HAS_FEAT(victim, FEAT_LIGHT_BLINDNESS) ? dice(1, 4) : 1;
-    af[1].bonus_type = BONUS_TYPE_DODGE;
-    SET_BIT_AR(af[1].bitvector, AFF_BLIND);
-
-    accum_duration = TRUE;
-
-    to_room = "An intensely bright ray of light has blinded $n!";
-    to_vict = "An intensely bright ray of light has blinded you!";
-    break;
-
-  case AFFECT_PRESCIENCE:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 2;
-    af[0].bonus_type = BONUS_TYPE_LUCK;
-    af[0].duration = 10;
-    if (victim == ch)
-      to_vict = "You are bolstered by your prescience";
-    else
-      to_vict = "You are bolstered by $N's prescience";
-    break;
-
-  case AFFECT_GLORYS_CALL:
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 2;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-    af[0].duration = 10;
-    af[1].location = APPLY_HIT;
-    af[1].modifier = dice(5, 6);
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-    af[1].duration = 10;
-
-    GET_HIT(victim) += af[1].modifier;
-
-    if (victim == ch)
-      to_vict = "You are bolstered by your call to glory!";
-    else
-      to_vict = "You are bolstered by $N's call to glory!";
-    break;
-
-  case AFFECT_PRESCIENCE_DEBUFF:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = -2;
-    af[0].bonus_type = BONUS_TYPE_LUCK;
-    af[0].duration = 10;
-    to_vict = "You are hindered by $N's prescience";
-    break;
-
-  case SPELL_WEAPON_OF_AWE: // transmutation
-
-    af[0].duration = level * 10;
-    af[0].location = APPLY_DAMROLL;
-    af[0].modifier = 2;
-    af[0].bonus_type = BONUS_TYPE_SACRED;
-    to_room = "$n's weapons glow bright yellow!";
-    to_vict = "Your weapons begin to glow bright yellow!";
-    break;
-
-  case SPELL_POWER_WORD_SILENCE: // necromancy
-    if (!can_silence(victim))
-    {
-      send_to_char(ch, "Your opponent doesn't seem to be able to be silenced.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (is_immune_mind_affecting(ch, victim, true))
-      return;
-
-    af[0].duration = dice(1, 4) + 1;
-    SET_BIT_AR(af[0].bitvector, AFF_SILENCED);
-    to_room = "$n seems unable to speak.";
-    to_vict = "You become unable to speak!";
-    break;
-
-  case AFFECT_RALLYING_CRY:
-
-    af[0].duration = 5; /* 5 rounds */
-    af[0].location = APPLY_SAVING_WILL;
-    af[0].modifier = 2; /* +2 morale to saves vs. fear/mind-affecting */
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-    to_room = "$n looks more eager to fight!";
-    to_vict = "You feel more confident and able in your abilities!";
-    break;
-
-  case AFFECT_FINAL_STAND:
-
-    af[0].duration = level * 12;
-    af[0].location = APPLY_HIT;
-    af[0].modifier = 30;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[1].duration = level * 12;
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = 1;
-    af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    to_room = "$n has taken a defensive stance.";
-    to_vict = "You take a defensive stance.";
-    break;
-
-  case AFFECT_KNIGHTHOODS_FLOWER:
-
-    af[0].duration = 600;
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 2;
-    af[0].bonus_type = BONUS_TYPE_INSIGHT;
-
-    af[1].duration = 600;
-    af[1].location = APPLY_SAVING_REFL;
-    af[1].modifier = 2;
-    af[1].bonus_type = BONUS_TYPE_INSIGHT;
-
-    to_room = "$n recites the Oath, 'Est Solarus Oth Mithas' and is bolstered in ability.";
-    to_vict = "You recite the Oath, 'Est Solarus Oth Mithas' and are bolstered in ability.";
-    break;
-
-  case AFFECT_INSPIRE_GREATNESS:
-
-    af[0].duration = level + 10;
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier =
-        2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE) + (2 * HAS_FEAT(ch, FEAT_INSPIRE_GREATNESS));
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-
-    af[1].duration = level + 10;
-    af[1].location = APPLY_DAMROLL;
-    af[1].modifier =
-        2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE) + (2 * HAS_FEAT(ch, FEAT_INSPIRE_GREATNESS));
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    af[2].duration = level + 10;
-    af[2].location = APPLY_SAVING_WILL;
-    af[2].modifier =
-        2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE) + (2 * HAS_FEAT(ch, FEAT_INSPIRE_GREATNESS));
-    af[2].bonus_type = BONUS_TYPE_MORALE;
-
-    af[3].duration = level + 10;
-    af[3].location = APPLY_HIT;
-    af[3].modifier = 20;
-    af[3].bonus_type = BONUS_TYPE_MORALE;
-
-    af[4].duration = level + 10;
-    af[4].location = APPLY_SAVING_FORT;
-    af[4].modifier = 1;
-    af[4].bonus_type = BONUS_TYPE_MORALE;
-
-    to_room = "$n looks more confident!";
-    to_vict = "Your courage surges and with it your fighting prowess!";
-    break;
-
-  case AFFECT_INSPIRE_COURAGE:
-
-    af[0].duration = level + 10;
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE);
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-
-    af[1].duration = level + 10;
-    af[1].location = APPLY_DAMROLL;
-    af[1].modifier = 2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE) + get_bard_battle_hymn_damage_bonus(ch);
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    af[2].duration = level + 10;
-    af[2].location = APPLY_SAVING_WILL;
-    af[2].modifier = 2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE);
-    af[2].bonus_type = BONUS_TYPE_MORALE;
-
-    /* Warchanter's Dominance: Additional +1 attack and +1 AC to allies */
-    if (has_bard_warchanters_dominance(ch))
-    {
-      /* Additional +1 to hit from Warchanter's Dominance */
-      af[3].duration = level + 10;
-      af[3].location = APPLY_HITROLL;
-      af[3].modifier = 1;
-      af[3].bonus_type = BONUS_TYPE_MORALE;
-
-      /* Additional +1 AC from Warchanter's Dominance (negative for AC system) */
-      af[4].duration = level + 10;
-      af[4].location = APPLY_AC_NEW;
-      af[4].modifier = -1;
-      af[4].bonus_type = BONUS_TYPE_MORALE;
-
-      /* Warbeat Enhancement: Additional +1 damage to allies */
-      af[5].duration = level + 10;
-      af[5].location = APPLY_DAMROLL;
-      af[5].modifier = 1;
-      af[5].bonus_type = BONUS_TYPE_MORALE;
-    }
-
-    to_room = "$n looks more confident!";
-    to_vict = "Your courage surges and with it your fighting prowess!";
-    break;
-
-  case AFFECT_BARD_FLOURISH:
-
-    af[0].duration = 2;
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 2;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[1].duration = 2;
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = -2;
-    af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    to_room = "$n performs a dazzling flourish!";
-    to_vict = "You perform a dazzling flourish, your movements become fluid and precise!";
-    break;
-
-  case AFFECT_BARD_AGILE_DISENGAGE:
-
-    af[0].duration = 3;
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 4;
-    af[0].bonus_type = BONUS_TYPE_DODGE;
-
-    to_room = "$n assumes a defensive stance after the failed escape!";
-    to_vict = "You gracefully recover from the failed escape, gaining a defensive boost!";
-    break;
-
-  case AFFECT_BARD_PERFECT_TEMPO:
-
-    af[0].duration = 2;
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 4;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    to_room = "$n moves with perfect timing!";
-    to_vict = "You move with perfect timing, your next strike will be devastating!";
-    break;
-
-  case AFFECT_BARD_SHOWSTOPPER:
-
-    af[0].duration = 2;
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = -2;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[1].duration = 2;
-    af[1].location = APPLY_HITROLL;
-    af[1].modifier = -2;
-    af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    to_room = "$N has been dazzled by $n's showstopping move!";
-    to_vict = "$n's showstopper move has left you stunned and vulnerable!";
-    break;
-
-  case AFFECT_BARD_FEINT_AND_FINISH:
-
-    af[0].duration = 2;
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 2;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    to_room = "$n prepares a finishing move after feinting!";
-    to_vict = "You've set up a finishing move with your feint!";
-    break;
-
-  case AFFECT_BARD_SUPREME_STYLE:
-    /* Continuous passive buff while wielding finesse/single weapon */
-    af[0].duration = -1; /* Permanent until removed */
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 2;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[1].duration = -1;
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = 2; /* +2 AC (dodge) */
-    af[1].bonus_type = BONUS_TYPE_DODGE;
-
-    to_room = "$n flows with supreme duelist grace!";
-    to_vict = "You flow with supreme duelist grace, your every movement perfect!";
-    break;
-
-  case AFFECT_BARD_CURTAIN_CALL:
-    /* Active buff during Curtain Call execution */
-    af[0].duration = 1;
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 0; /* Placeholder for multi-target effect */
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    to_room = "$n takes center stage for a final curtain call!";
-    to_vict = "You take center stage for your final curtain call!";
-    break;
-
-  case AFFECT_BARD_CURTAIN_CALL_DISORIENTED:
-    /* Disoriented condition - disadvantage on attacks (penalty to to-hit) */
-    af[0].duration = 2;
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = -2; /* Disadvantage represented as -2 to hit */
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    to_room = "$N is disoriented by the stunning performance!";
-    to_vict = "You're disoriented by the stunning performance, struggling to act!";
-    break;
-
-  case SPELL_SILENCE: // illusion
-    if (!can_silence(victim))
-    {
-      send_to_char(ch, "Your opponent doesn't seem prone to being silenced.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, ILLUSION))
-    {
-      send_to_char(ch, "The silencing is resisted!\r\n");
-      return;
-    }
-
-    af[0].duration = level;
-    SET_BIT_AR(af[0].bitvector, AFF_SILENCED);
-    to_room = "$n seems unable to speak.";
-    to_vict = "You become unable to speak!";
-    break;
-
-    // These two are the same except for messages
-  case SPELL_SPIRITUAL_WEAPON:
-    to_room = "A spiritual weapon appears beside $n!";
-    to_vict = "A spiritual weapons appears beside you!";
-  case SPELL_DANCING_WEAPON:
-    to_room = "A dancing weapon appears beside $n!";
-    to_vict = "A dancing weapons appears beside you!";
-    af[0].duration = level;
-    break;
-
-  case SPELL_GREATER_MAGIC_WEAPON:
-    af[0].duration = 60 * 10 * level; // 60 minutes per level
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = MIN(5, level / 4);
-    to_vict = "Your weapons glow with magical energy.";
-    to_room = "$n's weapons glow with magical energy.";
-    break;
-
-  case SPELL_MAGIC_VESTMENT:
-    af[0].duration = 60 * 10 * level; // 60 minutes per level
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = MIN(5, level / 4);
-    to_vict = "Your armor glows with magical energy.";
-    to_room = "$n's armor glows with magical energy.";
-    break;
-
-  case SPELL_PROTECTION_FROM_ENERGY:
-    af[0].duration = 10 * 10 * level; // 10 minutes per level
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = level;
-    to_vict = "A shield of shimmering force envelops you.";
-    to_room = "A shield of shimmering force envelops $n.";
-    break;
-
-  case SPELL_SPIDER_CLIMB:
-    af[0].duration = 10 * 10 * level; // 10 minutes per level
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 0;
-    SET_BIT_AR(af[0].bitvector, AFF_SPIDER_CLIMB);
-    to_vict = "You gain the ability to scale surfaces like a spider.";
-    to_room = "Tiny pinions grow forth from $n's hands and feet.";
-    break;
-
-  case SPELL_BLACK_TENTACLES:
-    if (AFF_FLAGGED(victim, AFF_FREE_MOVEMENT))
-    {
-      act("You evade the tentacles.", FALSE, ch, 0, victim, TO_VICT);
-      act("$n evades the tentacles.", FALSE, ch, 0, victim, TO_ROOM);
-      return;
-    }
-    if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
-    {
-      send_to_char(ch, "Your spell is resisted!\r\n");
-      send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_GREATER_BLACK_TENTACLES))
-    {
-      act("$N is already affected by greater black tentacles.", FALSE, ch, 0, victim, TO_CHAR);
-      return;
-    }
-    if (affected_by_spell(victim, WARLOCK_CHILLING_TENTACLES))
-    {
-      act("$N is already affected by chilling black tentacles.", FALSE, ch, 0, victim, TO_CHAR);
-      return;
-    }
-    af[0].duration = dice(1, 4) + 1; // 1d4+1 rounds
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 0;
-    SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
-    to_vict =
-        "You are encircled and entangled by large black tentacles that writhe from the ground.";
-    to_room = "$n is encircled and entangled by large black tentacles that writhe from the ground.";
-    break;
-
-  case SPELL_GREATER_BLACK_TENTACLES:
-    if (AFF_FLAGGED(victim, AFF_FREE_MOVEMENT))
-    {
-      act("You evade the tentacles.", FALSE, ch, 0, victim, TO_VICT);
-      act("$n evades the tentacles.", FALSE, ch, 0, victim, TO_ROOM);
-      return;
-    }
-    if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
-    {
-      send_to_char(ch, "Your spell is resisted!\r\n");
-      send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_BLACK_TENTACLES))
-    {
-      affect_from_char(victim, SPELL_BLACK_TENTACLES);
-    }
-    if (affected_by_spell(victim, WARLOCK_CHILLING_TENTACLES))
-    {
-      act("$N is already affected by chilling black tentacles.", FALSE, ch, 0, victim, TO_CHAR);
-      return;
-    }
-    af[0].duration = dice(1, 6) + 1; // 1d4+1 rounds
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 0;
-    SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
-    to_vict =
-        "You are encircled and entangled by huge black tentacles that writhe from the ground.";
-    to_room = "$n is encircled and entangled by huge black tentacles that writhe from the ground.";
-    break;
-
-  case SPELL_WARDING_WEAPON:
-    af[0].duration = 10 + level; // 10 rounds + 1 round per level
-    af[0].location = APPLY_SKILL;
-    af[0].modifier = 6;
-    af[0].specific = ABILITY_CONCENTRATION;
-    af[1].duration = 10 + level; // 10 rounds + 1 round per level
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = 2;
-    af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-    to_vict =
-        "A shimmering blade of force appears before you to ward off attempts to distract you.";
-    to_room = "A shimmering blade of force appears before $n.";
-    break;
-
-  case SPELL_PROTECTION_FROM_ARROWS:
-    af[0].duration = 10 * level; // 1 minute per level
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 3;
-    to_vict = "A shield of shimmering green force envelops you.";
-    to_room = "A shield of shimmering green force envelops $n.";
-    break;
-
-  case SPELL_KEEN_EDGE:
-    af[0].duration = 10 * 10 * level; // 10 minutes per level
-    af[0].modifier = 1;
-    af[0].location = APPLY_SPECIAL;
-    to_vict = "Your weapons obtain a fine, keen edge.";
-    to_room = "$n's weapons become extremely keen and sharp.";
-    break;
-
-  case SPELL_WEAPON_OF_IMPACT:
-    af[0].duration = 10 * 10 * level; // 10 minutes per level
-    af[0].modifier = 1;
-    af[0].location = APPLY_SPECIAL;
-    to_vict = "Your weapons begin to glow bright blue.";
-    to_room = "$n's weapons begin to glow bright blue.";
-    break;
-
-  case SPELL_DOOM: // necromancy
-    if (is_immune_fear(ch, victim, 1))
-      return;
-    if (is_immune_mind_affecting(ch, victim, 1))
       return;
     if (mag_resistance(ch, victim, 0))
       return;
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NECROMANCY))
-    {
-      send_to_char(ch, "The sense of doom is resisted!\r\n");
+    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL))
       return;
-    }
 
-    af[0].location = APPLY_NONE;
-    af[0].modifier = 0;
-    af[0].duration = 10 * level;
-    SET_BIT_AR(af[0].bitvector, AFF_SHAKEN);
-
-    to_room = "$n has been filled with a sense of doom!";
-    to_vict = "You feel overwhelming feelings of doom!";
-    break;
-
-  case SPELL_BLUR:               // illusion
-    af[0].location = APPLY_NONE; /* this is just a tag */
-    af[0].modifier = 0;
-    af[0].duration = 300;
-    to_room = "$n's image becomes blurry!.";
-    to_vict = "You observe as your image becomes blurry.";
-    SET_BIT_AR(af[0].bitvector, AFF_BLUR);
-    accum_duration = FALSE;
-    break;
-
-  case SPELL_BRAVERY:
-    af[0].duration = 25 + level;
-    SET_BIT_AR(af[0].bitvector, AFF_BRAVERY);
-
-    to_vict = "You suddenly feel very brave.";
-    to_room = "$n suddenly feels very brave.";
-    break;
-
-  case SPELL_CHARISMA: // transmutation
-    if (affected_by_spell(victim, SPELL_MASS_CHARISMA))
-    {
-      send_to_char(ch, "Your target already has a charisma spell in effect.\r\n");
-      return;
-    }
-    af[0].location = APPLY_CHA;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 4;
-    accum_duration = FALSE;
-    to_vict = "You feel more charismatic!";
-    to_room = "$n's charisma increases!";
-    break;
-
-  case SPELL_DIVINE_POWER: // evocation
-
-    af[0].location = APPLY_STR;
-    af[0].duration = level;
-    af[0].modifier = level / 6;
-    af[0].bonus_type = BONUS_TYPE_LUCK;
-
-    af[1].location = APPLY_HITROLL;
-    af[1].duration = level;
-    af[1].modifier = level / 6;
-    af[1].bonus_type = BONUS_TYPE_LUCK;
-
-    af[2].location = APPLY_DAMROLL;
-    af[2].duration = level;
-    af[2].modifier = level / 6;
-    af[2].bonus_type = BONUS_TYPE_LUCK;
-
-    af[3].location = APPLY_HIT;
-    af[3].duration = level;
-    af[3].modifier = level;
-    af[3].bonus_type = BONUS_TYPE_LUCK;
-
-    GET_HIT(victim) += af[3].modifier;
-
-    to_vict = "You feel divine power fill you!";
-    to_room = "$n is filled with divine power!";
-    break;
-
-  case SPELL_CHILL_TOUCH: // necromancy
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NECROMANCY))
-      return;
-
-    af[0].location = APPLY_STR;
-    af[0].duration = 4 + level;
-    af[0].modifier = -2;
-    accum_duration = TRUE;
-    to_room = "$n's strength is withered!";
-    to_vict = "You feel your strength wither!";
-    break;
-
-  case AFFECT_FORETELL:
-    af[0].location = APPLY_SPECIAL;
-    af[0].duration = 20;
-    af[0].modifier = 5;
-    GET_FORETELL_USES(ch) = 5;
-    break;
-
-
-  case SPELL_COLD_SHIELD: // evocation
-    if (affected_by_spell(victim, SPELL_ACID_SHEATH) ||
-        affected_by_spell(victim, SPELL_FIRE_SHIELD))
-    {
-      send_to_char(ch, "You are already affected by an elemental shield!\r\n");
-      return;
-    }
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_CSHIELD);
-
-    accum_duration = FALSE;
-    to_vict = "A shield of ice surrounds you.";
-    to_room = "$n is surrounded by shield of ice.";
-    break;
-
-  case SPELL_COLOR_SPRAY: // enchantment
-    if (!can_stun(victim))
-    {
-      send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
-      return;
-    }
-    if (GET_LEVEL(victim) > 5)
-    {
-      send_to_char(ch, "Your target is too powerful to be stunned by this illusion.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, illusion_bonus + misc_bonus, casttype, level,
-                    ENCHANTMENT))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    af[0].duration = dice(1, 4);
-    to_room = "$n is stunned by the colors!";
-    to_vict = "You are stunned by the colors!";
-    break;
-
-  case SPELL_CONTAGION: // necromancy
-    if (!can_disease(victim))
-    {
-      send_to_char(ch, "It seems your opponent is not susceptible to disease.\r\n");
-      return;
-    }
-    if (HAS_FEAT(victim, FEAT_GRUBBY))
-      GET_DC_BONUS(ch) -= 4;
-    switch (rand_number(1, 7))
-    {
-    case 1: // blinding sickness
-      af[0].location = APPLY_STR;
-      af[0].modifier = -1 * dice(1, 4);
-      to_vict = "You are overcome with a blinding sickness.";
-      to_room = "$n is overcome with a blinding sickness.";
-      break;
-    case 2: // cackle fever
-      af[0].location = APPLY_WIS;
-      af[0].modifier = -1 * dice(1, 6);
-      to_vict = "You suddenly come down with cackle fever.";
-      to_room = "$n suddenly comes down with cackle fever.";
-      break;
-    case 3: // filth fever
-      af[0].location = APPLY_DEX;
-      af[0].modifier = -1 * dice(1, 3);
-      SET_BIT_AR(af[1].bitvector, AFF_DISEASE);
-      af[1].location = APPLY_CON;
-      af[1].modifier = -1 * dice(1, 3);
-      af[1].duration = 300;
-      to_vict = "You suddenly come down with filth fever.";
-      to_room = "$n suddenly comes down with filth fever.";
-      break;
-    case 4: // mindfire
-      af[0].location = APPLY_INT;
-      af[0].modifier = -1 * dice(1, 4);
-      to_vict = "You feel your mind start to burn incessantly.";
-      to_room = "$n's mind starts to burn incessantly.";
-      break;
-    case 5: // red ache
-      af[0].location = APPLY_STR;
-      af[0].modifier = -1 * dice(1, 6);
-      to_vict = "You suddenly feel weakened by the red ache.";
-      to_room = "$n suddenly feels weakened by the red ache.";
-      break;
-    case 6: // shakes
-      af[0].location = APPLY_DEX;
-      af[0].modifier = -1 * dice(1, 8);
-      to_vict = "You feel yourself start to uncontrollably shake.";
-      to_room = "$n starts to shake uncontrollably.";
-      break;
-    case 7: // slimy doom
-      af[0].location = APPLY_CON;
-      af[0].modifier = -1 * dice(1, 4);
-      to_vict = "You feel yourself affected by the slimy doom.";
-      to_room = "$n feels affected by the slimy doom.";
-      break;
-    }
-    SET_BIT_AR(af[0].bitvector, AFF_DISEASE);
-    af[0].duration = 300; // 15 real minutes (supposed to be permanent)
-    accum_affect = FALSE;
-    accum_duration = FALSE;
-    break;
-
-  case SPELL_CUNNING: // transmutation
-    if (affected_by_spell(victim, SPELL_MASS_CUNNING))
-    {
-      send_to_char(ch, "Your target already has a cunning spell in effect.\r\n");
-      return;
-    }
-    af[0].location = APPLY_INT;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 4;
-    af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
-    to_vict = "You feel more intelligent!";
-    to_room = "$n's intelligence increases!";
-    break;
-
-  case SPELL_CURSE: // necromancy
-    if (affected_by_spell(victim, WARLOCK_CURSE_OF_DESPAIR))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NECROMANCY))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-
-    af[0].location = APPLY_HITROLL;
-    af[0].duration = 25 + (level * 12);
-    af[0].modifier = -2;
-    SET_BIT_AR(af[0].bitvector, AFF_CURSE);
-
-    af[1].location = APPLY_DAMROLL;
-    af[1].duration = 25 + (level * 12);
-    af[1].modifier = -2;
-    SET_BIT_AR(af[1].bitvector, AFF_CURSE);
-
-    af[2].location = APPLY_SAVING_WILL;
-    af[2].duration = 25 + (level * 12);
-    af[2].modifier = -2;
-    SET_BIT_AR(af[2].bitvector, AFF_CURSE);
-
-    accum_duration = TRUE;
-    accum_affect = TRUE;
-    to_room = "$n briefly glows red!";
-    to_vict = "You feel very uncomfortable.";
-    break;
-
-  case SPELL_DAZE_MONSTER: // enchantment
-    if (!can_stun(victim))
-    {
-      send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
-      return;
-    }
-    if (GET_LEVEL(victim) > 8)
-    {
-      send_to_char(ch, "Your target is too powerful to be affected by this illusion.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus + misc_bonus, casttype,
-                    level, ENCHANTMENT))
-    {
-      return;
-    }
-
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    af[0].duration = dice(1, 3);
-    to_room = "$n is dazed by the spell!";
-    to_vict = "You are dazed by the spell!";
-    break;
-
-  case SPELL_DEAFNESS: // necromancy
-    if (!can_deafen(victim))
-    {
-      send_to_char(ch, "Your opponent doesn't seem deafable.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NECROMANCY))
-    {
-      send_to_char(ch, "You fail.\r\n");
-      return;
-    }
-
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_DEAF);
-
-    to_room = "$n seems to be deafened!";
-    to_vict = "You have been deafened!";
-    break;
-
-  case SPELL_PROTECTION_FROM_POISON:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 5;
-    af[0].duration = 100 * level; /* ten minutes per caster level */
-    to_vict = "You feel protected against poison.";
-    to_room = "$n is protected against poison.";
-    break;
-
-  case SPELL_PANACEA:
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1;
-    af[0].duration = level; /* one round per caster level */
-    to_vict = "A cleansing warmth shields you from poison and disease.";
-    to_room = "$n glows with a cleansing warmth.";
-    break;
-
-  case SPELL_DEATH_WARD: // necromancy
-    af[0].duration = 12 * level;
-    SET_BIT_AR(af[0].bitvector, AFF_DEATH_WARD);
-
-    accum_affect = FALSE;
-    accum_duration = FALSE;
-    to_room = "$n is warded against death magic!";
-    to_vict = "You are warded against death magic!";
-    break;
-
-  case SPELL_DEEP_SLUMBER: // enchantment
-
-    if ((!IS_PIXIE(ch) && GET_LEVEL(victim) >= 15) || is_immune_sleep)
-    {
-      send_to_char(ch, "The target is too powerful for this enchantment!\r\n");
-      return;
-    }
-    if (sleep_immunity(victim))
-    {
-      send_to_char(ch, "Your target is unfazed.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (!CONFIG_PK_ALLOWED && !IS_NPC(ch) && !IS_NPC(victim))
-      return;
-    if (MOB_FLAGGED(victim, MOB_NOSLEEP))
-    {
-      send_to_char(ch, "Your victim doesn't seem vulnerable to your spell.");
-      return;
-    }
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus = get_evolution_appearance_save_bonus(victim);
-    if (affected_by_spell(victim, SPELL_LULLABY))
-      misc_bonus -= 2;
-    if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, ENCHANTMENT))
-    {
-      return;
-    }
-
-    af[0].duration = 100 + (level * 6);
-    SET_BIT_AR(af[0].bitvector, AFF_SLEEP);
-
-    if (GET_POS(victim) > POS_SLEEPING)
-    {
-      send_to_char(victim, "You feel very sleepy...  Zzzz......\r\n");
-      act("$n goes to sleep.", TRUE, victim, 0, 0, TO_ROOM);
-      if (FIGHTING(victim))
-        stop_fighting(victim);
-      change_position(victim, POS_SLEEPING);
-      if (FIGHTING(ch) == victim)
-        stop_fighting(ch);
-    }
-    break;
-
-  case SPELL_UNDETECTABLE_ALIGNMENT:
-    af[0].duration = 24 * 60 * 10; // 24 hours
-    SET_BIT_AR(af[0].bitvector, AFF_HIDE_ALIGNMENT);
-    to_vict = "Your alignment becomes magically hidden from divining attempts.";
-    break;
-
-  case SPELL_DETECT_ALIGN:
-    af[0].duration = 300 + level * 25;
-    SET_BIT_AR(af[0].bitvector, AFF_DETECT_ALIGN);
-    to_room = "$n's eyes become sensitive to motives!";
-    to_vict = "Your eyes become sensitive to motives.";
-    break;
-
-  case SPELL_DETECT_INVIS: // divination
-    af[0].duration = 300 + level * 25;
-    SET_BIT_AR(af[0].bitvector, AFF_DETECT_INVIS);
-    to_vict = "Your eyes tingle, now sensitive to invisibility.";
-    to_room = "$n's eyes become sensitive to invisibility!";
-    break;
-
-  case SPELL_DETECT_MAGIC: // divination
-    af[0].duration = 300 + level * 25;
-    SET_BIT_AR(af[0].bitvector, AFF_DETECT_MAGIC);
-    to_room = "$n's eyes become sensitive to magic!";
-    to_vict = "Magic becomes clear as your eyes tingle.";
-    break;
-
-  case SPELL_DIMENSIONAL_LOCK: // divination
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, DIVINATION))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-
-    af[0].duration = (level + 12);
-    SET_BIT_AR(af[0].bitvector, AFF_DIM_LOCK);
-    to_room = "$n is bound to this dimension!";
-    to_vict = "You feel yourself bound to this dimension!";
-    break;
-
-  case SPELL_PLANAR_ANCHOR: // abjuration - warlock perk
-    af[0].duration = (level + 12);
-    SET_BIT_AR(af[0].bitvector, AFF_NOTELEPORT);
-    to_room = "$n is anchored to this plane!";
-    to_vict = "You feel anchored to this plane, protected from unwanted teleportation!";
-    break;
-
-  case SPELL_DISPLACEMENT:       // illusion
-    af[0].location = APPLY_NONE; /* this is just a tag */
-    af[0].modifier = 0;
-    af[0].duration = 100;
-    to_room = "$n's images becomes displaced!";
-    to_vict = "You observe as your image becomes displaced!";
-    SET_BIT_AR(af[0].bitvector, AFF_DISPLACE);
-    accum_duration = FALSE;
-    break;
-
-  case SPELL_BLINK:       // transmutation
-    af[0].location = APPLY_SPECIAL; /* this is just a tag */
-    af[0].modifier = 0;
-    af[0].duration = level;
-    to_room = "$n's form blinks in and out of existence!";
-    to_vict = "You observe as your form blinks in and out of existence!";
-    SET_BIT_AR(af[0].bitvector, AFF_BLINKING);
-    accum_duration = FALSE;
-    break;
-
-  case SPELL_ENDURANCE: // transmutation
-    af[0].location = APPLY_CON;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-    af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
-    to_vict = "You feel more hardy!";
-    to_room = "$n begins to feel more hardy!";
-    break;
-
-  case SPELL_ENDURE_ELEMENTS: // abjuration
-    af[0].duration = 600;
-    SET_BIT_AR(af[0].bitvector, AFF_ELEMENT_PROT);
-    to_vict = "You feel a slight protection from the elements!";
-    to_room = "$n begins to feel slightly protected from the elements!";
-    break;
-
-  case SPELL_ENFEEBLEMENT: // enchantment
-    if (mag_resistance(ch, victim, 0))
-      return;
-
-    if (savingthrow(ch, victim, SAVING_FORT, (enchantment_bonus - 4), casttype, level, ENCHANTMENT))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-
-    af[0].location = APPLY_STR;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = -(2 + (level / 5));
-
-    af[1].location = APPLY_DEX;
-    af[1].duration = (level * 12) + 100;
-    af[1].modifier = -(2 + (level / 5));
-
-    af[2].location = APPLY_CON;
-    af[2].duration = (level * 12) + 100;
-    af[2].modifier = -(2 + (level / 5));
-
-    accum_duration = FALSE;
-    accum_affect = FALSE;
-    to_room = "$n is terribly enfeebled!";
-    to_vict = "You feel terribly enfeebled!";
-    break;
-
-  case SPELL_ENLARGE_PERSON: // transmutation
-    if (affected_by_spell(victim, SPELL_RIGHTEOUS_MIGHT)) return;
-    af[0].location = APPLY_SIZE;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 1;
-    af[0].bonus_type = BONUS_TYPE_SIZE;
-    af[1].location = APPLY_STR;
-    af[1].duration = (level * 12) + 100;
-    af[1].modifier = +2;
-    af[1].bonus_type = BONUS_TYPE_SIZE;
-    af[2].location = APPLY_DEX;
-    af[2].duration = (level * 12) + 100;
-    af[2].modifier = -2;
-    af[2].bonus_type = BONUS_TYPE_SIZE;
-    to_vict = "You feel yourself growing!";
-    to_room = "$n begins to grow much larger!";
-    break;
-
-  case SPELL_ANT_HAUL: // transmutation
-    af[0].location = APPLY_ENCUMBRANCE;
-    af[0].duration = level * 2 * 100;
-    af[0].modifier = 6;
-    af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
-    to_vict = "You feel your carrying capacity improve!";
-    to_room = "$n looks much more able!";
-    break;
-
-  case SPELL_EPIC_MAGE_ARMOR: // epic
-    if (affected_by_spell(victim, SPELL_MAGE_ARMOR))
-    {
-      affect_from_char(victim, SPELL_MAGE_ARMOR);
-    }
-
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 20;
-    af[0].duration = 2400;
-    af[0].bonus_type = BONUS_TYPE_ARMOR;
-    af[1].location = APPLY_AC_NEW;
-    af[1].modifier = 3;
-    af[1].duration = 2400;
-    af[1].bonus_type = BONUS_TYPE_DODGE;
-
-    accum_duration = FALSE;
-    to_vict = "You feel magic protecting you.";
-    to_room = "$n is surrounded by magical bands of armor!";
-    break;
-
-  case SPELL_EPIC_WARDING: // no school
-    if (affected_by_spell(victim, SPELL_STONESKIN))
-    {
-      affect_from_char(victim, SPELL_STONESKIN);
-    }
-    if (affected_by_spell(victim, SPELL_IRONSKIN))
-    {
-      affect_from_char(victim, SPELL_IRONSKIN);
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_WARDED);
-    af[0].duration = 600;
-    to_room = "$n becomes surrounded by a powerful magical ward!";
-    to_vict = "You become surrounded by a powerful magical ward!";
-    GET_STONESKIN(victim) = level * 60;
-    {
-      struct affected_type surge;
-      new_affect(&surge);
-      surge.spell = AFFECT_EPIC_WARD_SURGE;
-      surge.location = APPLY_NONE;
-      surge.duration = 3;
-      affect_from_char(victim, AFFECT_EPIC_WARD_SURGE);
-      affect_to_char(victim, &surge);
-      send_to_char(victim, "Your ward surges for three rounds: stronger absorption, "
-                           "unbroken concentration, and knockdown protection.\r\n");
-      send_to_char(ch, "Epic Warding grants %d points of absorption.\r\n", level * 60);
-    }
-    break;
-
-  case SPELL_EXPEDITIOUS_RETREAT: // transmutation
-    af[0].location = APPLY_MOVE;
-    af[0].modifier = 500;
-    af[0].duration = level * 2;
-    af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
-    to_vict = "You feel expeditious.";
-    to_room = "$n is now expeditious!";
-    break;
-
-  case SPELL_EYEBITE: // necromancy
-    if (!can_disease(victim))
-    {
-      send_to_char(ch, "It seems your opponent is not susceptible to disease.\r\n");
-      return;
-    }
-    if (HAS_FEAT(victim, FEAT_GRUBBY))
-      GET_DC_BONUS(ch) -= 4;
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE) ||
-        HAS_EVOLUTION(victim, EVOLUTION_CELESTIAL_APPEARANCE))
-      misc_bonus = get_evolution_appearance_save_bonus(victim);
-    if (savingthrow_full(ch, victim, SAVING_FORT, misc_bonus, casttype, level, NECROMANCY, spellnum))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-
-    af[0].duration = 75;
-    SET_BIT_AR(af[0].bitvector, AFF_DISEASE);
-    to_vict = "You feel a powerful necromantic disease overcome you.";
-    to_room = "$n suffers visibly as a powerful necromantic disease strikes $m!";
-    break;
-
-  case SPELL_FAERIE_FIRE: // evocation
-    if (mag_resistance(ch, victim, 0))
-      return;
-
-    // need to make this show an outline around concealed, blue, displaced, invisible people
-    SET_BIT_AR(af[0].bitvector, AFF_FAERIE_FIRE);
-    af[0].duration = level;
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = -2;
-    accum_duration = FALSE;
-    accum_affect = FALSE;
-    to_room = "A pale blue light begins to glow around $n.";
-    to_vict = "You are suddenly surrounded by a pale blue light.";
-    break;
-
-  case SPELL_FALSE_LIFE: // necromancy
-    af[0].location = APPLY_HIT;
-    af[0].modifier = 30;
-    af[0].duration = 300;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    GET_HIT(victim) += af[0].modifier;
-
-    to_room = "$n grows strong with \tDdark\tn life!";
-    to_vict = "You grow strong with \tDdark\tn life!";
-    break;
-
-  case SPELL_FEEBLEMIND: // enchantment
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus, casttype, level,
-                    ENCHANTMENT))
-    {
-      return;
-    }
-
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    af[0].location = APPLY_INT;
-    af[0].duration = level;
-    af[0].modifier = -(GET_REAL_INT(victim) - 3);
-
-    af[1].location = APPLY_WIS;
-    af[1].duration = level;
-    af[1].modifier = -(GET_REAL_WIS(victim) - 3);
-
-    af[2].location = APPLY_CHA;
-    af[2].duration = level;
-    af[2].modifier = -(GET_REAL_CHA(victim) - 3);
-
-    to_room = "$n grasps $s head in pain, $s eyes glazing over!";
-    to_vict = "Your head starts to throb and a wave of confusion washes over you.";
-    break;
-
-  case SPELL_CONFUSION: // enchantment
-    if (!can_confuse(victim))
-    {
-      send_to_char(ch, "Your opponent seems to be immune to confusion effects.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow_full(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus, casttype, level,
-                    ENCHANTMENT, spellnum))
-    {
-      return;
-    }
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    SET_BIT_AR(af[0].bitvector, AFF_CONFUSED);
-    af[0].duration = level;
-    victim->confuser_idnum = GET_IDNUM(ch);
-    to_room = "A look of utter confusion washes over $n's face.";
-    to_vict = "You find yourself completely confused and disoriented.";
-    break;
-
-  case SPELL_ENTANGLE: // transmutation
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, TRANSMUTATION))
-      return;
-    if (AFF_FLAGGED(victim, AFF_FREE_MOVEMENT))
-      return;
-    if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
-    {
-      send_to_char(ch, "Your spell is resisted!\r\n");
-      send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
-    af[0].duration = 10 + level;
-    af[0].location = APPLY_DEX;
-    af[0].modifier = -2;
-    accum_duration = FALSE;
-    to_room = "$n is grasped by waving and entangling vines!";
-    to_vict = "You are grasped by waving and entangling vines!";
-    break;
-
-  case SPELL_FIRE_SHIELD: // evocation
-    if (affected_by_spell(victim, SPELL_ACID_SHEATH) ||
-        affected_by_spell(victim, SPELL_COLD_SHIELD))
-    {
-      send_to_char(ch, "You are already affected by an elemental shield!\r\n");
-      return;
-    }
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_FSHIELD);
-
-    accum_duration = FALSE;
-    to_vict = "A shield of flames surrounds you.";
-    to_room = "$n is surrounded by shield of flames.";
-    break;
-
-  case SPELL_GASEOUS_FORM:
-    af[0].duration = 2 * 10 * level; // 2 minutes / level
-    SET_BIT_AR(af[0].bitvector, AFF_IMMATERIAL);
-    af[1].duration = 2 * 10 * level; // 2 minutes / level
-    SET_BIT_AR(af[1].bitvector, AFF_LEVITATE);
-    to_room = "$n fades into a gaseous form.";
-    to_vict = "You fade into a gaseous form.";
-    break;
-
-  case SPELL_FLY:
-    /* Check if grounded by gale spirits */
-    if (affected_by_spell(victim, SKILL_RUSH_OF_GALE_SPIRITS))
-    {
-      send_to_char(ch, "The violent winds prevent %s from taking flight!\r\n", PERS(victim, ch));
-      if (ch != victim)
-        send_to_char(victim, "The violent winds still prevent you from taking flight!\r\n");
-      return;
-    }
-    af[0].duration = 600;
-    SET_BIT_AR(af[0].bitvector, AFF_FLYING);
-    to_room = "$n begins to fly above the ground!";
-    to_vict = "You fly above the ground.";
-    break;
-
-  case SPELL_AIR_WALK:
-    af[0].duration = 10 * 10 * level; // 10 minutes / level
-    SET_BIT_AR(af[0].bitvector, AFF_FLYING);
-    to_room = "$n begins to walk on air!";
-    to_vict = "You begin to walk in air.";
-    break;
-
-  case SPELL_FREE_MOVEMENT:
-    if (affected_by_spell(victim, AFFECT_MONSTER_PARALYSIS))
-      affect_from_char(victim, AFFECT_MONSTER_PARALYSIS);
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_FREE_MOVEMENT);
-
-    accum_duration = FALSE;
-    to_vict = "Your limbs feel looser as the free movement spell takes effect.";
-    to_room = "$n's limbs now move freer.";
-    break;
-
-  case SPELL_GLOBE_OF_INVULN: // abjuration
-    if (affected_by_spell(victim, SPELL_MINOR_GLOBE))
-    {
-      affect_from_char(victim, SPELL_MINOR_GLOBE);
-    }
-
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_GLOBE_OF_INVULN);
-
-    accum_duration = FALSE;
-    to_vict = "A globe of invulnerability surrounds you.";
-    to_room = "$n is surrounded by a globe of invulnerability.";
-    break;
-
-  case SPELL_GRACE: // transmutation
-    af[0].location = APPLY_DEX;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-    af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
-    to_vict = "You feel more dexterous!";
-    to_room = "$n's appears to be more dexterous!";
-    break;
-
-  case SPELL_GRASPING_HAND: // evocation (also does damage)
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, EVOCATION))
-      return;
-    if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
-    {
-      send_to_char(ch, "Your spell is resisted!\r\n");
-      send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
-    af[0].duration = dice(2, 4) - 1;
-    accum_duration = FALSE;
-    to_room = "$n's is grasped by the spell!";
-    to_vict = "You are grasped by the magical hand!";
-    break;
-
-  case SPELL_GREASE: // divination
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, DIVINATION))
-    {
-      send_to_char(ch, "You fail.\r\n");
-      return;
-    }
-
-    af[0].location = APPLY_MOVE;
-    af[0].modifier = (-20 - level) * 10;
-    af[0].duration = level * 2;
-    to_vict = "Your feet are all greased up!";
-    to_room = "$n now has greasy feet!";
-    break;
-
-  case SPELL_GREATER_HEROISM: // enchantment
-    if (affected_by_spell(victim, SPELL_HEROISM))
-    {
-      affect_from_char(victim, SPELL_HEROISM);
-    }
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 4;
-    af[0].duration = 12 * level;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].modifier = 4;
-    af[1].duration = 12 * level;
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    af[2].location = APPLY_SAVING_FORT;
-    af[2].modifier = 4;
-    af[2].duration = 12 * level;
-    af[2].bonus_type = BONUS_TYPE_MORALE;
-
-    af[3].location = APPLY_SAVING_REFL;
-    af[3].modifier = 4;
-    af[3].duration = 12 * level;
-    af[3].bonus_type = BONUS_TYPE_MORALE;
-
-    af[4].location = APPLY_HIT;
-    af[4].modifier = MIN(20, level);
-    af[4].duration = 12 * level;
-    af[4].bonus_type = BONUS_TYPE_MORALE;
-
-    GET_HIT(victim) += af[4].modifier;
-
-    to_room = "$n is now very heroic!";
-    to_vict = "You feel very heroic.";
-    break;
-
-  case SPELL_GREATER_INVIS: // illusion
-    if (!victim)
-      victim = ch;
-
-    af[0].duration = 10 + (level * 6);
-    af[0].modifier = 4;
-    af[0].location = APPLY_AC_NEW;
-    SET_BIT_AR(af[0].bitvector, AFF_INVISIBLE);
-    to_vict = "You vanish.";
-    to_room = "$n slowly fades out of existence.";
-    break;
-
-  case SPELL_GREATER_MAGIC_FANG:
-    if (!IS_ANIMAL(victim))
-    {
-      send_to_char(ch, "Magic fang can only be cast upon animals.\r\n");
-      return;
-    }
-    af[0].location = APPLY_HITROLL;
-    if (CLASS_LEVEL(ch, CLASS_DRUID) >= 20)
-      af[0].modifier = 5;
-    else if (CLASS_LEVEL(ch, CLASS_DRUID) >= 16)
-      af[0].modifier = 4;
-    else if (CLASS_LEVEL(ch, CLASS_DRUID) >= 12)
-      af[0].modifier = 3;
-    else if (CLASS_LEVEL(ch, CLASS_DRUID) >= 8)
-      af[0].modifier = 2;
-    else
-      af[0].modifier = 1;
-    af[0].duration = 5 * level;
-
-    to_room = "$n is now affected by magic fang!";
-    to_vict = "You are suddenly empowered by magic fang.";
-    break;
-
-  case SPELL_MINOR_ILLUSION: // illusion
-    if (affected_by_spell(victim, SPELL_MINOR_ILLUSION))
-    {
-      send_to_char(ch, "You already have an illusory double.\r\n");
-      return;
-    }
-    af[0].duration = 300;
-    SET_BIT_AR(af[0].bitvector, AFF_MIRROR_IMAGED);
-    to_room = "$n grins as a duplicate image pops up and smiles!";
-    to_vict = "You watch as a duplicate image pops up and smiles at you!";
-    GET_IMAGES(victim) = 1;
-    break;
-
-  case SPELL_GREATER_MIRROR_IMAGE: // illusion
-    if (affected_by_spell(victim, SPELL_MINOR_ILLUSION))
-    {
-      affect_from_char(victim, SPELL_MINOR_ILLUSION);
-    }
-    if (affected_by_spell(victim, SPELL_MIRROR_IMAGE))
-    {
-      affect_from_char(victim, SPELL_MIRROR_IMAGE);
-    }
-    if (affected_by_spell(victim, SPELL_GREATER_MIRROR_IMAGE))
-    {
-      affect_from_char(victim, SPELL_GREATER_MIRROR_IMAGE);
-    }
-
-    af[0].duration = 300;
-    SET_BIT_AR(af[0].bitvector, AFF_MIRROR_IMAGED);
-    to_room = "$n grins as a host of identical images shimmer into being around $m!";
-    to_vict = "You watch as a host of identical images shimmer into being around you!";
-    GET_IMAGES(victim) = 6 + (level / 3);
-    break;
-
-  case SPELL_GREATER_SPELL_MANTLE: // abjuration
-    if (affected_by_spell(victim, SPELL_MANTLE))
-    {
-      affect_from_char(victim, SPELL_MANTLE);
-    }
-
-    af[0].duration = level * 4;
-    SET_BIT_AR(af[0].bitvector, AFF_SPELL_MANTLE);
-    GET_SPELL_MANTLE(victim) = 4;
-    accum_duration = FALSE;
-    to_room = "$n begins to shimmer from a greater magical mantle!";
-    to_vict = "You begin to shimmer from a greater magical mantle.";
-    break;
-
-  case SPELL_HALT_UNDEAD: // necromancy
-    if (!IS_UNDEAD(victim))
-    {
-      send_to_char(ch, "Your target is not undead.\r\n");
-      return;
-    }
-    if (GET_LEVEL(victim) > 11)
-    {
-      send_to_char(ch, "Your target is too powerful to be affected by this enchantment.\r\n");
-      return;
-    }
-    if (paralysis_immunity(victim))
-      return;
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, paralysis_bonus, casttype, level, NECROMANCY))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-    af[0].duration = dice(1, 3) + 1;
-    to_room = "$n is overcome by a powerful hold spell!";
-    to_vict = "You are overcome by a powerful hold spell!";
-    break;
-
-  case SPELL_HASTE: // abjuration
-    if (affected_by_spell(victim, SPELL_SLOW))
-    {
-      affect_from_char(victim, SPELL_SLOW);
-      send_to_char(ch, "You dispel the slow spell!\r\n");
-      send_to_char(victim, "Your slow spell is dispelled!\r\n");
-      return;
-    }
-
-    af[0].duration = (level * 12);
-    SET_BIT_AR(af[0].bitvector, AFF_HASTE);
-    to_room = "$n begins to speed up!";
-    to_vict = "You begin to speed up!";
-    break;
-
-  case SPELL_SHADOW_WALK: // illusion
-
-    af[0].location = APPLY_DEX;
-    af[0].modifier = 2;
-    af[0].duration = MIN(10, level);
-    af[0].bonus_type = BONUS_TYPE_INHERENT;
-
-    to_room = "$n melds with the shadow realm, giving $m blinding speed.";
-    to_vict = "You meld with the shadow realm, giving you blinding speed.";
-    break;
-
-  case SPELL_HEROISM: // necromancy
-    if (affected_by_spell(victim, SPELL_GREATER_HEROISM))
-    {
-      send_to_char(ch, "The target is already heroic!\r\n");
-      return;
-    }
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 2;
-    af[0].duration = 300;
-
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].modifier = 2;
-    af[1].duration = 300;
-
-    af[2].location = APPLY_SAVING_FORT;
-    af[2].modifier = 2;
-    af[2].duration = 300;
-
-    af[3].location = APPLY_SAVING_REFL;
-    af[3].modifier = 2;
-    af[3].duration = 300;
-
-    to_room = "$n is now heroic!";
-    to_vict = "You feel heroic.";
-    break;
-
-  case SPELL_HIDEOUS_LAUGHTER: // enchantment
-    if (GET_LEVEL(victim) > 8)
-    {
-      send_to_char(ch, "Your target is too powerful to be affected by this illusion.\r\n");
-      return;
-    }
-    if (paralysis_immunity(victim))
-      return;
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      paralysis_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus + paralysis_bonus, casttype,
-                    level, ENCHANTMENT))
-    {
-      return;
-    }
-
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-    af[0].duration = dice(1, 4);
-    to_room = "$n is overcome by a fit of hideous laughter!";
-    to_vict = "You are overcome by a fit of hideous luaghter!";
-    break;
-
-  case ABILITY_PARALYZING_TOUCH:
-    if (paralysis_immunity(victim))
-      return;
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      paralysis_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_FORT, enchantment_bonus + paralysis_bonus, casttype, level,
-                    NECROMANCY))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-    af[0].duration = dice(1, 4 + 1);
-    to_room = "$n freezes in place!";
-    to_vict = "You freeze in place!";
-    break;
-
-  case ABILITY_WEAKENING_TOUCH:
-    if (mag_resistance(ch, victim, 0))
-      return;
-    af[0].duration = level;
-    af[0].location = APPLY_STR;
-    af[0].modifier = -dice(1, 6);
-    af[0].bonus_type = BONUS_TYPE_PROFANE;
-    to_vict = "You feel your body and strength wither!";
-    to_room = "$n begins to wither before your eyes!";
-    break;
-
-  case ABILITY_DEGENERATIVE_TOUCH:
-    if (mag_resistance(ch, victim, 0))
-      return;
-    af[0].duration = level;
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = -2;
-    af[0].bonus_type = BONUS_TYPE_PROFANE;
-    af[1].duration = level;
-    af[1].location = APPLY_DAMROLL;
-    af[1].modifier = -2;
-    af[1].bonus_type = BONUS_TYPE_PROFANE;
-    to_vict = "You feel your abilities wither!";
-    to_room = "$n begins to wither before your eyes!";
-    break;
-
-  case ABILITY_DESTRUCTIVE_TOUCH:
-    if (mag_resistance(ch, victim, 0))
-      return;
-    af[0].duration = level;
-    af[0].location = APPLY_CON;
-    af[0].modifier = -dice(1, 6);
-    af[0].bonus_type = BONUS_TYPE_PROFANE;
-    to_vict = "You feel your body and hardiness wither!";
-    to_room = "$n begins to wither before your eyes!";
-    break;
-
-
-  case SPELL_HOLD_ANIMAL: // enchantment
-
-    if (!IS_ANIMAL(victim))
-    {
-      send_to_char(ch, "This spell is only effective on animals.\r\n");
-      return;
-    }
-
-    if (paralysis_immunity(victim))
-    {
-      send_to_char(ch, "Your target is unfazed.\r\n");
-      return;
-    }
-    if (GET_LEVEL(victim) > 11)
-    {
-      send_to_char(ch, "Your target is too powerful to be affected by this enchantment.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      paralysis_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
-                    ENCHANTMENT))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-    af[0].duration = dice(1, 3) + 1;
-    to_room = "$n is overcome by a powerful hold spell!";
-    to_vict = "You are overcome by a powerful hold spell!";
-    break;
-
-  case SPELL_HOLD_PERSON: // enchantment
-    if (GET_LEVEL(victim) > 11)
-    {
-      send_to_char(ch, "Your target is too powerful to be affected by this enchantment.\r\n");
-      return;
-    }
-    if (!IS_LIVING(victim))
-    {
-      send_to_char(ch, "This spell only works on living targets.\r\n");
-      return;
-    }
-    if (paralysis_immunity(victim))
-    {
-      send_to_char(ch, "Your target is unfazed.\r\n");
-      return;
-    }
-    if (paralysis_immunity(victim))
-    {
-      send_to_char(ch, "Your target is unfazed.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      paralysis_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
-                    ENCHANTMENT))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-    af[0].duration = dice(1, 3) + 1;
-    to_room = "$n is overcome by a powerful hold spell!";
-    to_vict = "You are overcome by a powerful hold spell!";
-    break;
-
-  case SPELL_HOLD_MONSTER: // enchantment
-    if (!IS_LIVING(victim))
-    {
-      send_to_char(ch, "This spell only works on living targets.\r\n");
-      return;
-    }
-    if (paralysis_immunity(victim))
-    {
-      send_to_char(ch, "Your target is unfazed.\r\n");
-      return;
-    }
-    if (paralysis_immunity(victim))
-    {
-      send_to_char(ch, "Your target is unfazed.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      paralysis_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
-                    ENCHANTMENT))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-    af[0].duration = dice(1, 3) + 2;
-    to_room = "$n is overcome by a powerful hold spell!";
-    to_vict = "You are overcome by a powerful hold spell!";
-    break;
-
-  case ABILITY_BAAZ_DRACONIAN_DEATH_THROES:
-    if (paralysis_immunity(victim))
-    {
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      paralysis_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
-                    ENCHANTMENT))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-    af[0].duration = 2;
-    to_room = "$n is held fast by the paralyzing gas!";
-    to_vict = "You are held fast by the paralyzing gas!";
-    break;
-
-  case SPELL_HORIZIKAULS_BOOM: // evocation
-    if (!can_deafen(victim))
-    {
-      send_to_char(ch, "Your opponent doesn't seem deafable.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, EVOCATION))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_DEAF);
-    af[0].duration = dice(2, 4);
-    to_room = "$n is deafened by the blast!";
-    to_vict = "You feel deafened by the blast!";
-    break;
-
-  case SPELL_INFRAVISION: // divination, shared
-    af[0].duration = 300 + level * 25;
-    SET_BIT_AR(af[0].bitvector, AFF_INFRAVISION);
-    to_vict = "Your eyes glow red.";
-    to_room = "$n's eyes glow red.";
-    break;
-
-  case SPELL_INTERPOSING_HAND: // evocation
-    if (mag_resistance(ch, victim, 0))
-      return;
-    // no save
-
-    af[0].location = APPLY_HITROLL;
-    af[0].duration = 4 + level;
-    af[0].modifier = -4;
-
-    to_room = "A disembodied hand moves in front of $n!";
-    to_vict = "A disembodied hand moves in front of you!";
-    break;
-
-  case SPELL_INVISIBLE: // illusion
-    if (!victim)
-      victim = ch;
-
-    af[0].duration = 300 + (level * 6);
-    af[0].modifier = 4;
-    af[0].location = APPLY_AC_NEW;
-    SET_BIT_AR(af[0].bitvector, AFF_INVISIBLE);
-    to_vict = "You vanish.";
-    to_room = "$n slowly fades out of existence.";
-    break;
-
-  case SPELL_REPULSION: // abjuration
-    if (!victim)
-      victim = ch;
-
-    // setup the data.
-    if (ch->char_specials.repulse_blacklist != NULL)
-      free_list(ch->char_specials.repulse_blacklist);
-    ch->char_specials.repulse_blacklist = create_list();
-    if (ch->char_specials.repulse_whitelist != NULL)
-      free_list(ch->char_specials.repulse_whitelist);
-    ch->char_specials.repulse_whitelist = create_list();
-
-    // Add the affect
-    af[0].duration = level;
-    af[0].modifier = 0;
-    af[0].location = APPLY_NONE;
-    SET_BIT_AR(af[0].bitvector, AFF_REPULSION);
-    to_vict = "A bubble of repulsion forms around you.";
-    to_room = "$n now has a bubble of force around them.";
-    break;
-
-  case SPELL_IRON_GUTS: // transmutation
-    af[0].location = APPLY_SAVING_FORT;
-    af[0].modifier = 3;
-    af[0].duration = 300;
-
-    to_room = "$n now has guts tough as iron!";
-    to_vict = "You feel like your guts are tough as iron!";
-    break;
-
-  case SPELL_IRONSKIN: // transmutation
-    if (affected_by_spell(victim, SPELL_STONESKIN))
-    {
-      affect_from_char(victim, SPELL_STONESKIN);
-    }
-    if (affected_by_spell(victim, WARLOCK_DARK_FORESIGHT))
-    {
-      affect_from_char(victim, WARLOCK_DARK_FORESIGHT);
-    }
-    if (affected_by_spell(victim, SPELL_EPIC_WARDING))
-    {
-      send_to_char(ch, "They already have a better ward active.\r\n");
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_WARDED);
-    af[0].duration = 600;
-    to_room = "$n's skin takes on the texture of iron!";
-    to_vict = "Your skin takes on the texture of iron!";
-    level = MAX(10, level);
-    GET_STONESKIN(victim) = level * 35;
-    break;
-
-  case SPELL_IRRESISTIBLE_DANCE: // enchantment
-    if (mag_resistance(ch, victim, 0))
-      return;
-
-    // no save, unless have special feat
-    if (HAS_FEAT(ch, FEAT_PARALYSIS_RESIST))
-    {
-      if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-        paralysis_bonus += get_evolution_appearance_save_bonus(victim);
-      savingthrow(ch, victim, SAVING_WILL, paralysis_bonus, /* +4 bonus from feat */
-                  casttype, level, ENCHANTMENT);
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-    af[0].duration = dice(1, 3) + 1;
-    to_room = "$n begins to dance uncontrollably!";
-    to_vict = "You begin to dance uncontrollably!";
-    break;
-
-  case SPELL_JUMP: // transmutation
-
-    af[0].duration = (CLASS_LEVEL(ch, CLASS_DRUID) + CLASS_LEVEL(ch, CLASS_RANGER)) * 10;
-    SET_BIT_AR(af[0].bitvector, AFF_ACROBATIC);
-
-    accum_affect = FALSE;
-    accum_duration = FALSE;
-    to_room = "$n feels much lighter on $s feet.";
-    to_vict = "You feel much lighter on your feet.";
-    break;
-
-  case SPELL_MAGE_ARMOR: // conjuration
-    if (affected_by_spell(victim, SPELL_EPIC_MAGE_ARMOR))
-    {
-      send_to_char(victim, "You are affected already by a more powerful magical armoring!\r\n");
-      return;
-    }
-
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 4;
-    af[0].duration = 600;
-    af[0].bonus_type = BONUS_TYPE_ARMOR;
-    accum_duration = FALSE;
-    to_vict = "You feel someone protecting you.";
-    to_room = "$n is surrounded by magical armor!";
-    break;
-
-  case SPELL_EFFORTLESS_ARMOR: // transmutation
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1 + MIN(5, level / 5);
-    af[0].duration = 12 * level;
-    af[0].bonus_type = BONUS_TYPE_UNIVERSAL;
-    accum_duration = FALSE;
-    to_vict = "You feel the restrictiveness of your armor lessen";
-    to_room = "$n appears to be moving more fluidly.";
-    break;
-
-  case SPELL_MAGIC_FANG:
-
-    if (!IS_ANIMAL(victim))
-    {
-      send_to_char(ch, "Magic fang can only be cast upon animals.\r\n");
-      return;
-    }
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 1;
-    af[0].duration = level;
-
-    to_room = "$n is now affected by magic fang!";
-    to_vict = "You are suddenly empowered by magic fang.";
-    break;
-
-  case SPELL_MASS_CHARISMA: // transmutation
-    if (affected_by_spell(victim, SPELL_CHARISMA))
-    {
-      affect_from_char(victim, SPELL_CHARISMA);
-    }
-
-    af[0].location = APPLY_CHA;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-    to_vict = "You feel more charismatic!";
-    to_room = "$n's charisma increases!";
-    break;
-
-  case SPELL_MASS_CUNNING: // transmutation
-    if (affected_by_spell(victim, SPELL_CUNNING))
-    {
-      affect_from_char(victim, SPELL_CUNNING);
-    }
-
-    af[0].location = APPLY_INT;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-
-    to_vict = "You feel more intelligent!";
-    to_room = "$n's intelligence increases!";
-    break;
-
-  case SPELL_MASS_ENDURANCE: // transmutation
-    if (affected_by_spell(victim, SPELL_MASS_ENHANCE))
-    {
-      send_to_char(ch, "Your target already has a physical enhancement spell in effect.\r\n");
-      send_to_char(
-          victim,
-          "You already have a physical enhancement spell in effect! (mass endurance failed)\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_ENDURANCE))
-    {
-      affect_from_char(victim, SPELL_ENDURANCE);
-    }
-
-    af[0].location = APPLY_CON;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-    to_vict = "You feel more hardy!";
-    to_room = "$n begins to feel more hardy!";
-    break;
-
-  case SPELL_MASS_GRACE: // transmutation
-    if (affected_by_spell(victim, SPELL_MASS_ENHANCE))
-    {
-      send_to_char(ch, "Your target already has a physical enhancement spell in effect.\r\n");
-      send_to_char(
-          victim,
-          "You already have a physical enhancement spell in effect! (mass grace failed)\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_GRACE))
-    {
-      affect_from_char(victim, SPELL_GRACE);
-    }
-
-    af[0].location = APPLY_DEX;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-    to_vict = "You feel more dexterous!";
-    to_room = "$n's appears to be more dexterous!";
-    break;
-
-  case SPELL_MASS_STRENGTH: // transmutation
-    if (affected_by_spell(victim, SPELL_MASS_ENHANCE))
-    {
-      send_to_char(ch, "Your target already has a physical enhancement spell in effect.\r\n");
-      send_to_char(
-          victim,
-          "You already have a physical enhancement spell in effect! (mass strength failed)\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_STRENGTH))
-    {
-      affect_from_char(victim, SPELL_STRENGTH);
-    }
-
-    af[0].location = APPLY_STR;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-    to_vict = "You feel stronger!";
-    to_room = "$n's muscles begin to bulge!";
-    break;
-
-  case SPELL_MASS_WISDOM: // transmutation
-    if (affected_by_spell(victim, SPELL_WISDOM))
-    {
-      affect_from_char(victim, SPELL_WISDOM);
-    }
-
-    af[0].location = APPLY_WIS;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-    to_vict = "You feel more wise!";
-    to_room = "$n's wisdom increases!";
-    break;
-
-  case SPELL_MASS_ENHANCE: // transmutation
-    if (affected_by_spell(victim, SPELL_GRACE))
-    {
-      affect_from_char(victim, SPELL_GRACE);
-    }
-    if (affected_by_spell(victim, SPELL_MASS_GRACE))
-    {
-      affect_from_char(victim, SPELL_MASS_GRACE);
-    }
-    if (affected_by_spell(victim, SPELL_ENDURANCE))
-    {
-      affect_from_char(victim, SPELL_ENDURANCE);
-    }
-    if (affected_by_spell(victim, SPELL_MASS_ENDURANCE))
-    {
-      affect_from_char(victim, SPELL_MASS_ENDURANCE);
-    }
-    if (affected_by_spell(victim, SPELL_MASS_STRENGTH))
-    {
-      affect_from_char(victim, SPELL_MASS_STRENGTH);
-    }
-    if (affected_by_spell(victim, SPELL_STRENGTH))
-    {
-      affect_from_char(victim, SPELL_STRENGTH);
-    }
-
-    af[0].location = APPLY_STR;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-    af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
-
-    af[1].location = APPLY_DEX;
-    af[1].duration = (level * 12) + 100;
-    af[1].modifier = 2 + (level / 5);
-    af[1].bonus_type = BONUS_TYPE_ENHANCEMENT;
-
-    af[2].location = APPLY_CON;
-    af[2].duration = (level * 12) + 100;
-    af[2].modifier = 2 + (level / 5);
-    af[2].bonus_type = BONUS_TYPE_ENHANCEMENT;
-
-    to_vict = "You feel your physical attributes enhanced!";
-    to_room = "$n's physical attributes are enhanced!";
-    break;
-
-  case SPELL_MASS_HOLD_PERSON: // enchantment
-    if (paralysis_immunity(victim))
-    {
-      send_to_char(ch, "Your target is unfazed.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      paralysis_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
-                    ENCHANTMENT))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-    af[0].duration = dice(1, 3) + 1;
-    to_room = "$n is overcome by a powerful hold spell!";
-    to_vict = "You are overcome by a powerful hold spell!";
-    break;
-
-  case SPELL_MINOR_GLOBE: // abjuration
-    if (affected_by_spell(victim, SPELL_GLOBE_OF_INVULN))
-    {
-      send_to_char(ch, "You are already affected by a globe spell!\r\n");
-      return;
-    }
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_MINOR_GLOBE);
-
-    accum_duration = FALSE;
-    to_vict = "A minor globe of invulnerability surrounds you.";
-    to_room = "$n is surrounded by a minor globe of invulnerability.";
-    break;
-
-  case SPELL_MIND_BLANK: // abjuration
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_MIND_BLANK);
-
-    accum_duration = FALSE;
-    to_vict = "Your mind becomes blank from harmful magicks.";
-    to_room = "$n's mind becomes blanked from harmful magicks.";
-    break;
-
-  case SPELL_MIND_FOG: // illusion
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod + illusion_bonus, casttype, level, ILLUSION))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    af[0].location = APPLY_SAVING_WILL;
-    af[0].duration = 10 + level;
-    af[0].modifier = -10;
-    to_room = "$n reels in confusion as a mind fog strikes $e!";
-    to_vict = "You reel in confusion as a mind fog spell strikes you!";
-    break;
-
-  case SPELL_MIRROR_IMAGE: // illusion
-    if (affected_by_spell(victim, SPELL_GREATER_MIRROR_IMAGE))
-    {
-      send_to_char(victim, "You are already affected by greater mirror image!\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_MINOR_ILLUSION))
-    {
-      affect_from_char(victim, SPELL_MINOR_ILLUSION);
-    }
-
-    if (affected_by_spell(victim, SPELL_MIRROR_IMAGE))
-    {
-      affect_from_char(victim, SPELL_MIRROR_IMAGE);
-    }
-
-    af[0].duration = 300;
-    SET_BIT_AR(af[0].bitvector, AFF_MIRROR_IMAGED);
-    to_room = "$n grins as multiple images pop up and smiles!";
-    to_vict = "You watch as multiple images pop up and smiles at you!";
-    GET_IMAGES(victim) = 4 + MIN(5, (int)(level / 3));
-    break;
-
-  case SPELL_BANISHING_BLADE:
-    af[0].duration = level;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1;
-    to_vict = "A blade of bright green energy appears beside you.";
-    to_room = "A blade of bright green energy appears beside $n.";
-    break;
-
-  case SPELL_PLANAR_SOUL:
-    if (affected_by_spell(ch, AFFECT_PLANAR_SOUL_SURGE))
-    {
-      send_to_char(ch, "You cannot cast planar soul when you're already under the effect of a "
-                       "planar soul surge.\r\n");
-      return;
-    }
-    af[0].duration = level * 600;
-    af[0].location = APPLY_INITIATIVE;
-    af[0].modifier = 2;
-    af[0].bonus_type = BONUS_TYPE_MORALE;
-    SET_BIT_AR(af[0].bitvector, AFF_DETECT_ALIGN);
-
-    af[1].duration = level * 600;
-    af[1].location = APPLY_SKILL;
-    af[1].modifier = 2;
-    af[1].specific = ABILITY_PERCEPTION;
-    af[1].bonus_type = BONUS_TYPE_MORALE;
-
-    to_vict = "You feel the power of the outer planes fuse with your soul.";
-    to_room = "An unknown power surges through $n's body.";
-    break;
-
-  case SPELL_HOSTILE_JUXTAPOSITION:
-    if (affected_by_spell(ch, SPELL_GREATER_HOSTILE_JUXTAPOSITION))
-    {
-      send_to_char(ch, "You are already under the effect of a greater hostile juxtaposition.\r\n");
-      return;
-    }
-    af[0].duration = level;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 1;
-    to_vict = "You sense a supernatural ability to reflect the next attack against you.";
-    to_room = "You seem a gleam in $n's eye.";
-    break;
-
-  case SPELL_GREATER_HOSTILE_JUXTAPOSITION:
-    if (affected_by_spell(ch, SPELL_HOSTILE_JUXTAPOSITION))
-    {
-      affect_from_char(ch, SPELL_HOSTILE_JUXTAPOSITION);
-    }
-    af[0].duration = level;
-    af[0].location = APPLY_SPECIAL;
-    af[0].modifier = 3;
-    to_vict = "You sense a supernatural ability to reflect the next few attacks against you.";
-    to_room = "You seem a gleam in $n's eye.";
-    break;
-
-  case SPELL_NIGHTMARE: // illusion
-    if (mag_resistance(ch, victim, 0))
-      return;
-
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus = get_evolution_appearance_save_bonus(victim);
-
-    if (savingthrow(ch, victim, SAVING_FORT, dc_mod + illusion_bonus + misc_bonus, casttype, level,
-                    ILLUSION))
-      return;
-
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    SET_BIT_AR(af[0].bitvector, AFF_FATIGUED);
-    GET_MOVE(victim) -= level;
-    af[0].duration = level;
-    to_room = "$n is overcome by overwhelming fatigue from the nightmare!";
-    to_vict = "You are overcome by overwhelming fatigue from the nightmare!";
-    break;
-
-  case SPELL_NON_DETECTION:
-    af[0].duration = 25 + (level * 12);
-    SET_BIT_AR(af[0].bitvector, AFF_NON_DETECTION);
-    to_room = "$n briefly glows green!";
-    to_vict = "You feel protection from scrying.";
-    break;
-
-  case SPELL_POISON: // enchantment, shared
-    // poison check made above in passed_poison_checks
-    af[0].location = APPLY_STR;
-    if (casttype == CAST_INNATE || casttype == CAST_WEAPON_POISON) /* trelux for example */
-      af[0].duration = GET_LEVEL(ch) * 5;
-    else
-      af[0].duration = level * 12;
-    if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
-      af[0].duration *= 1.5;
-    af[0].modifier = -2;
-    SET_BIT_AR(af[0].bitvector, AFF_POISON);
-    to_vict = "You feel very sick.";
-    to_room = "$n gets violently ill!";
-    break;
-
-  case SPELL_POISON_BREATH: // evocation
-    // poison check made above in passed_poison_checks
-    // Apply CON debuff: 1d4 + 1 per size category above small
-    {
-      int size_bonus = MAX(0, GET_SIZE(ch) - SIZE_SMALL);
-      af[0].location = APPLY_CON;
-      af[0].duration = level * 10;
-      af[0].modifier = -(dice(1, 4) + size_bonus);
-      SET_BIT_AR(af[0].bitvector, AFF_POISON);
-      to_vict = "You inhale the toxic fumes and feel your vitality draining away!";
-      to_room = "$n chokes on toxic fumes, looking weakened!";
-    }
-    break;
-
-  case SPELL_WIND_WALL:
-    if (ROOM_FLAGGED(IN_ROOM(victim), ROOM_FOG))
-    {
-      REMOVE_BIT_AR(ROOM_FLAGS(IN_ROOM(victim)), ROOM_FOG);
-      send_to_room(IN_ROOM(victim), "The wall of wind disperses the fog.\r\n");
-    }
-    af[0].duration = level;
-    SET_BIT_AR(af[0].bitvector, AFF_WIND_WALL);
-    to_vict = "You are surrounded by a swirling wall of wind.";
-    to_room = "$n is surrounded by a swirling wall of wind.";
-    break;
-
-  case SPELL_POWER_WORD_BLIND: // necromancy
-    if (!can_blind(victim))
-    {
-      send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (is_immune_mind_affecting(ch, victim, true))
-      return;
-
+    af[0].spell = WARLOCK_BESHADOWED_BLAST;
     af[0].location = APPLY_HITROLL;
     af[0].modifier = -4;
     af[0].duration = dice(1, 4) + 1;
     SET_BIT_AR(af[0].bitvector, AFF_BLIND);
 
+    af[1].spell = WARLOCK_BESHADOWED_BLAST;
     af[1].location = APPLY_AC_NEW;
     af[1].modifier = -4;
     af[1].duration = dice(1, 4) + 1;
@@ -10405,882 +7373,3507 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
 
     to_room = "$n seems to be blinded!";
     to_vict = "You have been blinded!";
-    break;
-
-  case SPELL_POWER_WORD_STUN: // divination
-    if (!can_stun(victim))
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BESHADOWED_BLAST] = 10;
+  }
+  else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_HELLRIME_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_HELLRIME_BLAST] > 0)
     {
-      send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
+      act("You have recently been affected by warlock's hellrime blast, and are still immune to "
+          "its effects.",
+          FALSE, ch, 0, victim, TO_VICT);
       return;
     }
     if (mag_resistance(ch, victim, 0))
       return;
-    if (is_immune_mind_affecting(ch, victim, true))
+    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NOSCHOOL))
       return;
-    // no save
 
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    af[0].duration = dice(1, 4);
-    to_room = "$n is stunned by a powerful magical word!";
-    to_vict = "You are stunned by a powerful magical word!";
-    break;
+    af[0].spell = WARLOCK_HELLRIME_BLAST;
+    af[0].location = APPLY_DEX;
+    af[0].modifier = -4;
+    af[0].duration = dice(1, 4) + 1;
 
-  case SPELL_PRAYER:
-    if (affected_by_spell(victim, SPELL_BLESS))
+    to_room = "$n is chilled to the bone!";
+    to_vict = "You're so cold it's hard to move!";
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_HELLRIME_BLAST] = 10;
+  }
+  else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BEWITCHING_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BEWITCHING_BLAST] >
+        0)
     {
-      affect_from_char(victim, SPELL_BLESS);
+      act("You have recently been affected by warlock's bewitching blast, and are still immune "
+          "to its effects.",
+          FALSE, ch, 0, victim, TO_VICT);
+      return;
     }
-    if (affected_by_spell(victim, SPELL_AID))
-    {
-      affect_from_char(victim, SPELL_AID);
-    }
-
-    af[0].location = APPLY_HITROLL;
-    af[0].modifier = 5;
-    af[0].duration = 300;
-    af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[1].location = APPLY_DAMROLL;
-    af[1].modifier = 5;
-    af[1].duration = 300;
-    af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[2].location = APPLY_SAVING_WILL;
-    af[2].modifier = 3;
-    af[2].duration = 300;
-    af[2].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[3].location = APPLY_SAVING_FORT;
-    af[3].modifier = 3;
-    af[3].duration = 300;
-    af[3].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[4].location = APPLY_SAVING_REFL;
-    af[4].modifier = 3;
-    af[4].duration = 300;
-    af[4].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    af[5].location = APPLY_HIT;
-    af[5].modifier = dice(4, 12) + level;
-    af[5].duration = 300;
-    af[5].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
-
-    GET_HIT(victim) += af[5].modifier;
-
-    to_room = "$n is now divinely blessed and aided!";
-    to_vict = "You feel divinely blessed and aided.";
-    break;
-
-  case SPELL_PRISMATIC_SPRAY: // illusion, does damage too
+    if (!can_confuse(victim))
+      return;
     if (mag_resistance(ch, victim, 0))
       return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      paralysis_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, illusion_bonus + paralysis_bonus, casttype, level,
-                    ILLUSION))
+    if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus, casttype, level, NOSCHOOL))
+      return;
+    if (is_immune_mind_affecting(ch, victim, TRUE))
+      return;
+
+    af[0].spell = WARLOCK_BEWITCHING_BLAST;
+    SET_BIT_AR(af[0].bitvector, AFF_CONFUSED);
+    af[0].duration = dice(1, 4) + 1;
+    victim->confuser_idnum = GET_IDNUM(ch);
+    to_room = "A look of utter confusion washes over $n's face.";
+    to_vict = "You find yourself completely confused and disoriented.";
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BEWITCHING_BLAST] = 10;
+  }
+  else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_NOXIOUS_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_NOXIOUS_BLAST] > 0)
     {
+      act("You have recently been affected by warlock's noxious blast, and are still immune to "
+          "its effects.",
+          FALSE, ch, 0, victim, TO_VICT);
       return;
     }
+    if (mag_resistance(ch, victim, 0))
+      return;
+    if (savingthrow(ch, victim, SAVING_FORT, dc_mod + enchantment_bonus, casttype, level, NOSCHOOL))
+      return;
+    if (is_immune_mind_affecting(ch, victim, TRUE))
+      return;
+    if (!can_daze(victim))
+      return;
 
-    switch (dice(1, 4))
+    af[0].spell = WARLOCK_NOXIOUS_BLAST;
+    af[0].duration = 2;
+    SET_BIT_AR(af[0].bitvector, AFF_DAZED);
+    GET_NODAZE_COOLDOWN(victim) = NODAZE_COOLDOWN_TIMER;
+    to_vict = "An assault on your mind has left you dazed!";
+    to_room = "$n suddenly looks shocked and dazed!";
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_NOXIOUS_BLAST] = 10;
+  }
+  else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_BINDING_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BINDING_BLAST] > 0)
     {
-    case 1:
-      if (!can_stun(victim))
-      {
-        send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
-        return;
-      }
-      SET_BIT_AR(af[0].bitvector, AFF_STUN);
-      af[0].duration = dice(1, 6);
-      to_room = "$n is stunned by the colors!";
-      to_vict = "You are stunned by the colors!";
-      break;
-    case 2:
-      if (paralysis_immunity(victim))
-      {
-        send_to_char(ch, "Your target is unfazed.\r\n");
-        return;
-      }
-      SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
-      af[0].duration = dice(1, 4);
-      to_room = "$n is paralyzed by the colors!";
-      to_vict = "You are paralyzed by the colors!";
-      break;
-    case 3:
-      if (!can_blind(victim))
-      {
-        send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
-        return;
-      }
-      af[0].location = APPLY_HITROLL;
-      af[0].modifier = -4;
-      af[0].duration = 25;
-      SET_BIT_AR(af[0].bitvector, AFF_BLIND);
-
-      af[1].location = APPLY_AC_NEW;
-      af[1].modifier = -4;
-      af[1].duration = 25;
-      SET_BIT_AR(af[1].bitvector, AFF_BLIND);
-
-      to_room = "$n seems to be blinded by the colors!";
-      to_vict = "You have been blinded by the colors!";
-
-      break;
-    case 4:
-      af[0].duration = level;
-      SET_BIT_AR(af[0].bitvector, AFF_SLOW);
-      to_room = "$n begins to slow down from the prismatic spray!";
-      to_vict = "You feel yourself slow down because of the prismatic spray!";
-
-      break;
-    }
-    break;
-
-  case SPELL_PROT_FROM_EVIL: // abjuration
-    af[0].duration = 600;
-    SET_BIT_AR(af[0].bitvector, AFF_PROTECT_EVIL);
-    to_vict = "You feel invulnerable to evil!";
-    break;
-
-  case SPELL_PROT_FROM_GOOD: // abjuration
-    af[0].duration = 600;
-    SET_BIT_AR(af[0].bitvector, AFF_PROTECT_GOOD);
-    to_vict = "You feel invulnerable to good!";
-    break;
-
-  case SPELL_PROTECT_FROM_SPELLS: // divination
-    af[1].location = APPLY_SAVING_WILL;
-    af[1].modifier = 1;
-    af[1].duration = 100;
-
-    to_room = "$n is now protected from spells!";
-    to_vict = "You feel protected from spells!";
-    break;
-
-  case SPELL_RAINBOW_PATTERN: // illusion
-    if (!can_stun(victim))
-    {
-      send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
+      act("You have recently been affected by warlock's binding blast, and are still immune to "
+          "its effects.",
+          FALSE, ch, 0, victim, TO_VICT);
       return;
     }
-    if (GET_LEVEL(victim) > 13)
-    {
-      send_to_char(ch, "Your target is too powerful to be affected by this illusion.\r\n");
+    if (paralysis_immunity(victim))
       return;
-    }
     if (mag_resistance(ch, victim, 0))
       return;
     if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
       misc_bonus += get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod + illusion_bonus + misc_bonus, casttype, level,
-                    ILLUSION))
-    {
-      return;
-    }
-
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    SET_BIT_AR(af[0].bitvector, AFF_STUN);
-    af[0].duration = dice(1, 4) + 2;
-    to_room = "$n is stunned by the pattern of bright colors!";
-    to_vict = "You are dazed by the pattern of bright colors!";
-    break;
-
-  case SPELL_RAY_OF_ENFEEBLEMENT: // necromancy
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, NECROMANCY))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-
-    af[0].location = APPLY_STR;
-    af[0].duration = dice(2, 3) + level / 5;
-    af[0].modifier = -dice(2, 4);
-    accum_duration = TRUE;
-    to_room = "$n is struck by enfeeblement!";
-    to_vict = "You feel enfeebled!";
-    break;
-
-  case SPELL_REGENERATION:
-    af[0].duration = 100;
-    SET_BIT_AR(af[0].bitvector, AFF_REGEN);
-
-    accum_duration = FALSE;
-    to_vict = "You begin regenerating.";
-    to_room = "$n begins regenerating.";
-    break;
-
-  case SPELL_RESIST_ENERGY: // abjuration
-    af[0].duration = 600;
-    SET_BIT_AR(af[0].bitvector, AFF_ELEMENT_PROT);
-    to_vict = "You feel a slight protection from energy!";
-    to_room = "$n begins to feel slightly protected from energy!";
-    break;
-
-  case SPELL_SANCTUARY:
-    af[0].duration = 100;
-    SET_BIT_AR(af[0].bitvector, AFF_SANCTUARY);
-
-    accum_duration = FALSE;
-    to_vict = "A white aura momentarily surrounds you.";
-    to_room = "$n is surrounded by a white aura.";
-    break;
-
-  case SPELL_SCARE: // illusion
-    if (is_immune_fear(ch, victim, TRUE))
+    if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus + misc_bonus, casttype,
+                    level, NOSCHOOL))
       return;
     if (is_immune_mind_affecting(ch, victim, TRUE))
       return;
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow_full(ch, victim, SAVING_WILL,
-                    illusion_bonus + dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0),
-                    casttype, level, ILLUSION, spellnum))
+
+    af[0].spell = WARLOCK_BINDING_BLAST;
+    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+    af[0].duration = 1;
+    to_room = "$n is stunned by the blast!";
+    to_vict = "You are stunned by the blast!";
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_BINDING_BLAST] = 10;
+  }
+  else if (GET_ELDRITCH_ESSENCE(ch) == WARLOCK_UTTERDARK_BLAST)
+  {
+    if (victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_UTTERDARK_BLAST] > 0)
     {
-      return;
-    }
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    if (GET_LEVEL(victim) >= 10)
-    {
-      send_to_char(ch, "The victim is too powerful for this illusion!\r\n");
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_FEAR);
-    af[0].duration = dice(2, 6);
-    to_room = "$n is imbued with fear!";
-    to_vict = "You feel scared and fearful!";
-    break;
-
-  case SPELL_FEAR: // illusion
-    if (is_immune_fear(ch, victim, TRUE))
-      return;
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow_full(ch, victim, SAVING_WILL,
-                    illusion_bonus + dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0),
-                    casttype, level, ILLUSION, spellnum))
-    {
-      return;
-    }
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    SET_BIT_AR(af[0].bitvector, AFF_FEAR);
-    af[0].duration = dice(2, 6);
-    to_room = "$n is imbued with fear!";
-    to_vict = "You feel scared and fearful!";
-    break;
-
-  case SPELL_SCINT_PATTERN: // illusion
-    if (!can_confuse(victim))
-    {
-      send_to_char(ch, "Your opponent seems to be immune to confusion effects.\r\n");
+      act("You have recently been affected by warlock's utterdark blast, and are still immune to "
+          "its effects.",
+          FALSE, ch, 0, victim, TO_VICT);
       return;
     }
     if (mag_resistance(ch, victim, 0))
       return;
-    // no save
-
-    SET_BIT_AR(af[0].bitvector, AFF_CONFUSED);
-    af[0].duration = dice(2, 4) + 2;
-    victim->confuser_idnum = GET_IDNUM(ch);
-    to_room = "$n is confused by the scintillating pattern!";
-    to_vict = "You are confused by the scintillating pattern!";
-    break;
-
-  case SPELL_SENSE_LIFE:
-    to_vict = "Your feel your awareness improve.";
-    to_room = "$n's eyes become aware of life forms!";
-    af[0].duration = level * 25;
-    SET_BIT_AR(af[0].bitvector, AFF_SENSE_LIFE);
-    break;
-
-  case SPELL_SHADOW_SHIELD: // illusion
-
-    if (affected_by_spell(victim, SPELL_SHIELD))
-    {
-      affect_from_char(victim, SPELL_SHIELD);
-    }
-
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 5;
-    af[0].duration = level * (HAS_FEAT(ch, FEAT_SHADOW_BLOODLINE_MASTER) ? 6 : 5);
-    af[0].bonus_type = BONUS_TYPE_SHIELD;
-
-    af[1].location = APPLY_RES_NEGATIVE;
-    af[1].modifier = 100;
-    af[1].duration = level * (HAS_FEAT(ch, FEAT_SHADOW_BLOODLINE_MASTER) ? 6 : 5);
-    af[1].bonus_type = BONUS_TYPE_RESISTANCE;
-
-    af[2].location = APPLY_DR;
-    af[2].modifier = 12;
-    af[2].duration = level * (HAS_FEAT(ch, FEAT_SHADOW_BLOODLINE_MASTER) ? 6 : 5);
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = level * (HAS_FEAT(ch, FEAT_SHADOW_BLOODLINE_MASTER) ? 6 : 5); /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_MATERIAL;
-    new_dr->bypass_val[0] = MATERIAL_ADAMANTINE;
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[1] = 0; /* Unused. */
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; /* Unused. */
-
-    new_dr->amount = 12;
-    new_dr->max_damage = -1;
-    new_dr->spell = SPELL_SHADOW_SHIELD;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-
-    to_vict = "You feel someone protecting you with the shadows.";
-    to_room = "$n is surrounded by a shadowy shield!";
-    break;
-
-  case SPELL_SHIELD: // transmutation
-    if (affected_by_spell(victim, SPELL_SHADOW_SHIELD))
-    {
-      send_to_char(victim, "You are already affected by shadow shield protection!\r\n");
+    if (savingthrow(ch, victim, SAVING_FORT, enchantment_bonus, casttype, level, NOSCHOOL))
       return;
-    }
 
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 4;
-    af[0].duration = 300;
-    af[0].bonus_type = BONUS_TYPE_SHIELD;
-    to_vict = "A magical shield of force appears in front of you.";
-    to_room = "A magical shield of force appears in front of $n.";
+    af[0].spell = WARLOCK_UTTERDARK_BLAST;
+    af[0].location = APPLY_HITROLL;
+    af[0].modifier = -2;
+    af[0].duration = dice(1, 4) + 1;
+
+    af[1].spell = WARLOCK_UTTERDARK_BLAST;
+    af[1].location = APPLY_AC_NEW;
+    af[1].modifier = -2;
+    af[1].duration = dice(1, 4) + 1;
+
+    af[2].spell = WARLOCK_UTTERDARK_BLAST;
+    af[2].location = APPLY_HIT;
+    af[2].modifier = -10;
+    af[2].duration = dice(1, 4) + 1;
+
+    GET_HIT(victim) += af[2].modifier;
+
+    to_room = "$n is weakened by the utterdark blast.";
+    to_vict = "You are weakened by an utterdark blast.";
+    victim->char_specials.eldritch_blast_cooldowns[ELDRITCH_BLAST_COOLDOWN_UTTERDARK_BLAST] = 10;
+
+    accum_duration = accum_affect = TRUE;
+  }
+  else
+  {
+    /* no special effects have happened as a result */
+    return;
+  }
+  break;
+
+case WARLOCK_TENACIOUS_PLAGUE:
+  if (is_immune_fear(ch, victim, 1))
+    break;
+  if (is_immune_mind_affecting(ch, victim, 1))
+    break;
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NECROMANCY))
     break;
 
-  case SPELL_SHRINK_PERSON: // transmutation
-    if (affected_by_spell(victim, SPELL_RIGHTEOUS_MIGHT)) return;
-    af[0].location = APPLY_SIZE;
-    af[0].duration = (level * 12) + 100;
+  af[0].location = APPLY_NONE;
+  af[0].modifier = 0;
+  af[0].duration = 10 * level;
+  SET_BIT_AR(af[0].bitvector, AFF_SHAKEN);
+  break;
+
+case WARLOCK_BEGUILING_INFLUENCE:
+  af[0].location = APPLY_SKILL;
+  af[0].modifier = 6;
+  af[0].duration = 3600;
+  af[0].specific = ABILITY_DIPLOMACY;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+
+  af[1].location = APPLY_SKILL;
+  af[1].modifier = 6;
+  af[1].duration = 3600;
+  af[1].specific = ABILITY_BLUFF;
+  af[1].bonus_type = BONUS_TYPE_INSIGHT;
+
+  af[2].location = APPLY_SKILL;
+  af[2].modifier = 6;
+  af[2].duration = 3600;
+  af[2].specific = ABILITY_INTIMIDATE;
+  af[2].bonus_type = BONUS_TYPE_INSIGHT;
+
+  to_room = "$n radiates all the charm and influence of the dark one himself.";
+  to_vict = "You radiate all the charm and influence of the dark one himself.";
+  break;
+
+case WARLOCK_DARK_ONES_OWN_LUCK:
+  af[0].location = APPLY_SAVING_WILL;
+  af[0].modifier = GET_CHA_BONUS(ch);
+  af[0].duration = 3600;
+  af[0].bonus_type = BONUS_TYPE_LUCK;
+
+  af[1].location = APPLY_SAVING_REFL;
+  af[1].modifier = GET_CHA_BONUS(ch);
+  af[1].duration = 3600;
+  af[1].bonus_type = BONUS_TYPE_LUCK;
+
+  af[2].location = APPLY_SAVING_FORT;
+  af[2].modifier = GET_CHA_BONUS(ch);
+  af[2].duration = 3600;
+  af[2].bonus_type = BONUS_TYPE_LUCK;
+
+  to_room = "$n feels the dark one's luck.";
+  to_vict = "You feel the dark one's luck";
+  break;
+
+case WARLOCK_DEVILS_SIGHT:
+  af[0].duration = 3600;
+  SET_BIT_AR(af[0].bitvector, AFF_ULTRAVISION);
+  accum_duration = FALSE;
+  to_vict = "You can now see in the dark as well as in the light.";
+  break;
+
+case WARLOCK_LEAPS_AND_BOUNDS:
+  af[0].location = APPLY_DEX;
+  af[0].modifier = 4;
+  af[0].duration = 3600;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+
+  af[1].location = APPLY_SKILL;
+  af[1].modifier = 4;
+  af[1].duration = 3600;
+  af[1].specific = ABILITY_ACROBATICS;
+  af[1].bonus_type = BONUS_TYPE_INSIGHT;
+  to_vict = "You feel more graceful and acrobatic.";
+  break;
+
+case WARLOCK_OTHERWORLDLY_WHISPERS:
+  af[0].location = APPLY_SKILL;
+  af[0].modifier = 6;
+  af[0].duration = 3600;
+  af[0].specific = ABILITY_LORE;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+
+  af[1].location = APPLY_SKILL;
+  af[1].modifier = 6;
+  af[1].duration = 3600;
+  af[1].specific = ABILITY_SPELLCRAFT;
+  af[1].bonus_type = BONUS_TYPE_INSIGHT;
+  to_vict = "You tap into ancient knowledges and insights.";
+  break;
+
+case WARLOCK_SEE_THE_UNSEEN:
+
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1;
+  af[0].duration = 3600;
+  SET_BIT_AR(af[0].bitvector, AFF_DARKVISION);
+  af[1].location = APPLY_SPECIAL;
+  af[1].modifier = 1;
+  af[1].duration = 3600;
+  SET_BIT_AR(af[1].bitvector, AFF_DETECT_INVIS);
+  to_vict = "You can now see into the shadows and things not meant to be seen.";
+  break;
+
+case WARLOCK_WALK_UNSEEN:
+  if (!victim)
+    victim = ch;
+
+  af[0].duration = 3600;
+  af[0].modifier = 4;
+  af[0].location = APPLY_AC_NEW;
+  SET_BIT_AR(af[0].bitvector, AFF_INVISIBLE);
+  to_vict = "You vanish.";
+  to_room = "$n slowly fades out of existence.";
+  break;
+
+case WARLOCK_ENTROPIC_WARDING:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 20;
+  af[0].duration = level * 12;
+
+  af[1].location = APPLY_SKILL;
+  af[1].modifier = 4;
+  af[1].duration = level * 12;
+  af[1].specific = ABILITY_STEALTH;
+  af[1].bonus_type = BONUS_TYPE_INSIGHT;
+
+  to_vict = "A magical field of glowing runes encases you.";
+  to_room = "A magical field of glowing runes encases $n.";
+  break;
+
+case WARLOCK_DARK_FORESIGHT:
+  if (!victim)
+    victim = ch;
+
+  if (affected_by_spell(victim, SPELL_STONESKIN) || affected_by_spell(victim, SPELL_IRONSKIN) ||
+      affected_by_spell(victim, SPELL_EPIC_WARDING))
+  {
+    send_to_char(ch, "They already have a better ward active.\r\n");
+    return;
+  }
+
+  if (has_dr_affect(victim, WARLOCK_DARK_FORESIGHT) ||
+      affected_by_spell(victim, WARLOCK_DARK_FORESIGHT))
+  {
+    send_to_char(ch, "The target already has this affect.\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_DR;
+  af[0].duration = 100;
+  af[0].modifier = 10;
+
+  GET_STONESKIN(victim) = MIN(150, 10 * GET_WARLOCK_LEVEL(ch));
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_MATERIAL;
+  new_dr->bypass_val[0] = MATERIAL_ALCHEMAL_SILVER;
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[1] = 0; /* Unused. */
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; /* Unused. */
+
+  new_dr->amount = 10;
+  new_dr->max_damage = MIN(150, 10 * GET_WARLOCK_LEVEL(ch));
+  new_dr->spell = WARLOCK_DARK_FORESIGHT;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+  to_vict = "Your senses become enhanced with visions of the future.";
+  break;
+
+case WARLOCK_RETRIBUTIVE_INVISIBILITY:
+  if (!victim)
+    victim = ch;
+
+  af[0].duration = 3;
+  af[0].modifier = 4;
+  af[0].location = APPLY_AC_NEW;
+  SET_BIT_AR(af[0].bitvector, AFF_INVISIBLE);
+  to_vict = "You vanish.";
+  to_room = "$n slowly fades out of existence.";
+  break;
+
+case WARLOCK_CURSE_OF_DESPAIR:
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (affected_by_spell(victim, SPELL_CURSE))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+  if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus, casttype, level, NOSCHOOL))
+  {
+    af[0].location = APPLY_HITROLL;
     af[0].modifier = -1;
-    to_vict = "You feel yourself shrinking!";
-    to_room = "$n begins to shrink to being much smaller!";
-    break;
+    af[0].duration = 10;
+    to_vict = "A lesser despair grips you and you feel weakened.";
+    return;
+  }
 
-  case SPELL_PLANAR_HEALING: // conjuration
-    if (affected_by_spell(victim, SPELL_GREATER_PLANAR_HEALING))
-    {
-      if (ch == victim)
-      {
-        act("You are already under the effect of a more powerful spell.", FALSE, ch, 0, victim,
-            TO_CHAR);
-      }
-      else
-      {
-        act("$N is already under the effect of a more powerful spell.", FALSE, ch, 0, victim,
-            TO_CHAR);
-      }
-      return;
-    }
-    af[0].location = APPLY_FAST_HEALING;
-    af[0].duration = 10 + MAX(1, level / 2);
-    af[0].modifier = 1;
-    to_vict = "You feel an outside power offer you enhanced healing.";
-    break;
+  af[0].location = APPLY_DEX;
+  af[0].modifier = -3;
+  af[0].duration = 3600;
+  af[1].location = APPLY_STR;
+  af[1].modifier = -3;
+  af[1].duration = 3600;
+  af[2].location = APPLY_WIS;
+  af[2].modifier = -3;
+  af[2].duration = 3600;
+  af[3].location = APPLY_CON;
+  af[3].modifier = -3;
+  af[3].duration = 3600;
+  af[4].location = APPLY_INT;
+  af[4].modifier = -3;
+  af[4].duration = 3600;
+  af[5].location = APPLY_CHA;
+  af[5].modifier = -3;
+  af[5].duration = 3600;
 
-  case SPELL_GREATER_PLANAR_HEALING: // conjuration
-    if (affected_by_spell(victim, SPELL_PLANAR_HEALING))
-    {
-      affect_from_char(victim, SPELL_PLANAR_HEALING);
-    }
-    af[0].location = APPLY_FAST_HEALING;
-    af[0].duration = 10 + MAX(1, level / 2);
+  to_vict = "Despair grips you and you feel weakened.";
+  break;
+
+case SPELL_ROOT:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 3;
+  af[0].duration = 12;
+  af[0].bonus_type = BONUS_TYPE_RESISTANCE;
+  af[0].specific = 0; // can be used to specify type if needed
+  to_vict = "You feel deeply rooted, resistant to trip, knockdown, and grapple attempts.";
+  to_room = "$n looks deeply rooted and harder to knock down.";
+  break;
+
+case WARLOCK_DREAD_SEIZURE:
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_FORT, enchantment_bonus, casttype, level, NOSCHOOL))
+    return;
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -3;
+  af[0].duration = 3;
+
+  af[1].duration = 3;
+  SET_BIT_AR(af[0].bitvector, AFF_SLOW);
+
+  to_vict = "Unspeakable pain sears your mind.";
+  to_room = "$n screams in pain and seizes up.";
+  break;
+
+case WARLOCK_FLEE_THE_SCENE:
+  if (affected_by_spell(victim, SPELL_SLOW))
+  {
+    affect_from_char(victim, SPELL_SLOW);
+    send_to_char(ch, "You dispel the slow spell!\r\n");
+    send_to_char(victim, "Your slow spell is dispelled!\r\n");
+    return;
+  }
+
+  af[0].duration = 5;
+  SET_BIT_AR(af[0].bitvector, AFF_HASTE);
+  to_room = "$n begins to speed up!";
+  to_vict = "You begin to speed up!";
+  break;
+
+case WARLOCK_CHILLING_TENTACLES:
+  if (AFF_FLAGGED(victim, AFF_FREE_MOVEMENT))
+  {
+    act("You evade the tentacles.", FALSE, ch, 0, victim, TO_VICT);
+    act("$n evades the tentacles.", FALSE, ch, 0, victim, TO_ROOM);
+    return;
+  }
+  if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
+  {
+    send_to_char(ch, "Your spell is resisted!\r\n");
+    send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_BLACK_TENTACLES))
+  {
+    affect_from_char(victim, SPELL_BLACK_TENTACLES);
+  }
+  if (affected_by_spell(victim, SPELL_GREATER_BLACK_TENTACLES))
+  {
+    affect_from_char(victim, SPELL_GREATER_BLACK_TENTACLES);
+  }
+  af[0].duration = level; // 1 round per level
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 0;
+  SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
+  to_vict = "You are encircled and entangled by huge frigid black tentacles that writhe from the "
+            "ground.";
+  to_room =
+      "$n is encircled and entangled by huge frigid black tentacles that writhe from the ground.";
+  break;
+
+case WARLOCK_DEVOUR_MAGIC:
+  af[0].location = APPLY_HIT;
+  af[0].modifier = level * 2;
+  af[0].duration = level * 6;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  GET_HIT(victim) += af[0].modifier;
+
+  to_vict = "You devour energy and are filled with life.";
+  to_room = "$n devours magical energy and is filled with false life.";
+
+  break;
+
+  // spells and other effects
+
+case SPELL_GRAND_DESTINY:
+  af[0].duration = 12 * 10 * level;
+  af[0].modifier = 0;
+  af[0].location = APPLY_SPECIAL;
+
+  to_vict = "A brief aura of brilliant blue surrounds you.";
+  to_room = "A brief aura of brilliant blue surrounds $n.";
+  break;
+
+case SPELL_HOLY_AURA:
+  af[0].duration = 10 + level;
+  af[0].modifier = 4;
+  af[0].location = APPLY_AC_NEW;
+  af[0].bonus_type = BONUS_TYPE_DEFLECTION;
+
+  af[1].duration = 10 + level;
+  af[1].modifier = 4;
+  af[1].location = APPLY_SAVING_FORT;
+  af[1].bonus_type = BONUS_TYPE_SACRED;
+
+  af[2].duration = 10 + level;
+  af[2].modifier = 4;
+  af[2].location = APPLY_SAVING_REFL;
+  af[2].bonus_type = BONUS_TYPE_SACRED;
+
+  af[3].duration = 10 + level;
+  af[3].modifier = 4;
+  af[3].location = APPLY_SAVING_WILL;
+  af[3].bonus_type = BONUS_TYPE_SACRED;
+
+  break;
+
+case SPELL_DJINNI_KIND:
+  af[0].duration = 16000;
+  af[0].modifier = 20;
+  af[0].location = APPLY_RES_AIR;
+  af[0].bonus_type = BONUS_TYPE_INHERENT;
+  SET_BIT_AR(af[0].bitvector, AFF_FLYING);
+
+  af[1].duration = 16000;
+  af[1].modifier = 20;
+  af[1].bonus_type = BONUS_TYPE_INHERENT;
+  af[1].location = APPLY_RES_ELECTRIC;
+
+  af[2].duration = 16000;
+  af[2].modifier = 2;
+  af[2].bonus_type = BONUS_TYPE_INHERENT;
+  af[2].location = APPLY_DEX;
+
+  to_vict = "You take on the characteristics of a djinni.";
+  to_room = "$n takes on the characteristics of a djinni.";
+  break;
+
+case SPELL_EFREETI_KIND:
+  af[0].duration = 16000;
+  af[0].modifier = 20;
+  af[0].location = APPLY_RES_FIRE;
+  af[0].bonus_type = BONUS_TYPE_INHERENT;
+  SET_BIT_AR(af[0].bitvector, AFF_FLAME_BLADE);
+
+  af[1].duration = 16000;
+  af[1].modifier = 2;
+  af[1].bonus_type = BONUS_TYPE_INHERENT;
+  af[1].location = APPLY_INT;
+
+  to_vict = "You take on the characteristics of an efreeti.";
+  to_room = "$n takes on the characteristics of an efreeti.";
+  break;
+
+case SPELL_MARID_KIND:
+  af[0].duration = 16000;
+  af[0].modifier = 20;
+  af[0].location = APPLY_RES_WATER;
+  af[0].bonus_type = BONUS_TYPE_INHERENT;
+  SET_BIT_AR(af[0].bitvector, AFF_WATER_BREATH);
+
+  af[1].duration = 16000;
+  af[1].modifier = 20;
+  af[1].bonus_type = BONUS_TYPE_INHERENT;
+  af[1].location = APPLY_RES_COLD;
+  SET_BIT_AR(af[1].bitvector, AFF_WATERWALK);
+
+  af[2].duration = 16000;
+  af[2].modifier = 2;
+  af[2].bonus_type = BONUS_TYPE_INHERENT;
+  af[2].location = APPLY_CON;
+
+  to_vict = "You take on the characteristics of a marid.";
+  to_room = "$n takes on the characteristics of a marid.";
+  break;
+
+case SPELL_SHAITAN_KIND:
+
+  af[0].duration = 16000;
+  af[0].modifier = 20;
+  af[0].location = APPLY_RES_EARTH;
+  af[0].bonus_type = BONUS_TYPE_INHERENT;
+
+  af[1].duration = 16000;
+  af[1].modifier = 20;
+  af[1].bonus_type = BONUS_TYPE_INHERENT;
+  af[1].location = APPLY_RES_ACID;
+
+  af[2].duration = 16000;
+  af[2].modifier = 2;
+  af[2].bonus_type = BONUS_TYPE_INHERENT;
+  af[2].location = APPLY_STR;
+
+  to_vict = "You take on the characteristics of a marid.";
+  to_room = "$n takes on the characteristics of a marid.";
+  break;
+
+case SPELL_ACID_SHEATH: // divination
+  if (affected_by_spell(victim, SPELL_FIRE_SHIELD) || affected_by_spell(victim, SPELL_COLD_SHIELD))
+  {
+    send_to_char(ch, "You are already affected by an elemental shield!\r\n");
+    return;
+  }
+
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_ASHIELD);
+
+  accum_duration = FALSE;
+  to_vict = "A shield of acid surrounds you.";
+  to_room = "$n is surrounded by shield of acid.";
+  break;
+
+case SPELL_DIVINE_FAVOR:
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = MIN(3, MAX(1, level / 3));
+  af[0].duration = 10;
+  af[0].bonus_type = BONUS_TYPE_LUCK;
+
+  af[1].location = APPLY_DAMROLL;
+  af[1].modifier = MIN(3, MAX(1, level / 3));
+  af[1].duration = 10;
+  af[1].bonus_type = BONUS_TYPE_LUCK;
+  to_vict = "A feeling of divine favor fills you.";
+  to_room = "$n appears bolstered and strengthened.";
+  break;
+
+case SPELL_AID:
+  if (affected_by_spell(victim, SPELL_PRAYER))
+  {
+    send_to_char(ch, "The target is already blessed!\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_BLESS))
+  {
+    affect_from_char(victim, SPELL_BLESS);
+  }
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 1;
+  af[0].duration = 300;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].modifier = 2;
+  af[1].duration = 300;
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  af[2].location = APPLY_HIT;
+  af[2].modifier = dice(2, 6) + MAX(level, 15);
+  af[2].duration = 300;
+  af[2].bonus_type = BONUS_TYPE_MORALE;
+
+  GET_HIT(victim) += af[2].modifier;
+
+  to_room = "$n is now divinely aided!";
+  to_vict = "You feel divinely aided.";
+  break;
+
+case SPELL_LULLABY:
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, ENCHANTMENT))
+    return;
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  af[0].location = APPLY_SKILL;
+  af[0].specific = ABILITY_PERCEPTION;
+  af[0].modifier = -5;
+  af[0].duration = 12;
+  to_vict = "You feel drowsy...";
+  to_room = "$n looks drowsy.";
+  break;
+
+case SPELL_GUIDANCE:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1;
+  af[0].duration = 12;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+  to_vict = "You feel guided in your actions.";
+  to_room = "$n looks more guided.";
+  break;
+
+case SPELL_GRASP:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1;
+  af[0].duration = 12;
+  af[0].bonus_type = BONUS_TYPE_COMPETENCE;
+  to_vict = "Your feel your ability to climb improve.";
+  to_room = "$n looks more sure-footed.";
+  break;
+
+case SPELL_FLARE:
+  if (!can_blind(victim))
+    return;
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, EVOCATION))
+    return;
+  if (AFF_FLAGGED(victim, AFF_BLIND))
+    return;
+  if (AFF_FLAGGED(victim, AFF_DAZZLED))
+    return;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 0;
+  af[0].duration = 12;
+  SET_BIT_AR(af[0].bitvector, AFF_DAZZLED);
+  to_vict = "A bright light flashes before your eyes!";
+  to_room = "$n is momentarily blinded by a flash of light!";
+  break;
+
+case SPELL_ENHANCED_DIPLOMACY:
+
+  af[0].location = APPLY_SKILL;
+  af[0].specific = ABILITY_PERSUASION;
+  af[0].modifier = 2;
+  af[0].duration = 12;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+
+  af[1].location = APPLY_SKILL;
+  af[1].specific = ABILITY_INTIMIDATE;
+  af[1].modifier = 2;
+  af[1].duration = 12;
+  af[1].bonus_type = BONUS_TYPE_INSIGHT;
+
+  to_vict = "You feel more persuasive.";
+  to_room = "$n looks more persuasive.";
+  break;
+
+case SPELL_SHIELD_OF_FAITH:
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = MIN(5, 2 + (level / 6));
+  af[0].duration = 400;
+  af[0].bonus_type = BONUS_TYPE_DEFLECTION;
+  to_vict = "You feel someone protecting you.";
+  to_room = "$n is surrounded by a shield of faith!";
+  break;
+
+case SPELL_VIRTUE:
+  /* Virtue: grants temporary HP equal to 1d4 + (level / 5) */
+  af[0].location = APPLY_HIT;
+  af[0].modifier = dice(1, 4) + (level / 5);
+  af[0].duration = 600; /* 10 minutes */
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+  GET_HIT(victim) += af[0].modifier;
+  to_vict = "You feel momentary vigor course through your body.";
+  to_room = "$n appears invigorated momentarily.";
+  break;
+
+case SPELL_RIGHTEOUS_VIGOR:
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 1;
+  af[0].duration = level;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+  to_vict = "Your accuracy improves.";
+  to_room = "$n looks a little stronger.";
+  break;
+
+case SPELL_LITANY_OF_DEFENSE:
+  if (affected_by_spell(victim, SPELL_LITANY_OF_RIGHTEOUSNESS) ||
+      affected_by_spell(victim, SPELL_LITANY_OF_DAMNATION))
+  {
+    send_to_char(ch, "This spell cannot be cast when you are already under the effect of a "
+                     "'litany' type spell.\r\n");
+    return;
+  }
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 0;
+  af[0].duration = 10;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+  to_vict = "The defensive prowess of your armor is increased.";
+  to_room = "The defensive prowess of $n's armor is increased.";
+  break;
+
+case SPELL_LITANY_OF_RIGHTEOUSNESS:
+case SPELL_LITANY_OF_DAMNATION:
+  if (affected_by_spell(victim, SPELL_LITANY_OF_DEFENSE) ||
+      affected_by_spell(victim, spellnum == SPELL_LITANY_OF_RIGHTEOUSNESS
+                                    ? SPELL_LITANY_OF_DAMNATION
+                                    : SPELL_LITANY_OF_RIGHTEOUSNESS))
+  {
+    send_to_char(ch, "This spell cannot be cast when you are already under the effect of a "
+                     "'litany' type spell.\r\n");
+    return;
+  }
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 0;
+  af[0].duration = 3;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+  if (spellnum == SPELL_LITANY_OF_DAMNATION)
+  {
+    to_vict = "You create an aura of damnation around you and your allies.";
+    to_room = "$n creates an aura of damnation around $m and $s allies.";
+  }
+  else
+  {
+    to_vict = "You create an aura of righteousness around you and your allies.";
+    to_room = "$n creates an aura of righteousness around $m and $s allies.";
+  }
+  break;
+
+case SPELL_VEIL_OF_POSITIVE_ENERGY:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 2;
+  af[0].duration = level * 100;
+  af[0].bonus_type = BONUS_TYPE_SACRED;
+  to_vict = "A translucent veil of yellow light envelops you.";
+  to_room = "A translucent veil of yellow light envelops $n.";
+  break;
+
+case SPELL_BESTOW_WEAPON_PROFICIENCY:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1;
+  af[0].duration = level * 100;
+  af[0].bonus_type = BONUS_TYPE_SACRED;
+  to_vict = "A wave of knowledge and muscle memory surge inside you.";
+  to_room = "A wave of energy flows over $n, and $e looks more confident.";
+  break;
+
+case SPELL_TACTICAL_ACUMEN:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = MAX(2, MIN(level / 4, 5));
+  af[0].duration = 600 * level;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+  to_vict = "You feel your tactical abilities increase.";
+  to_room = "$n seems more aware and attuned to the circumstances.";
+  break;
+
+case SPELL_STUNNING_BARRIER:
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 1;
+  af[0].duration = 10 * level;
+  af[0].bonus_type = BONUS_TYPE_DEFLECTION;
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].modifier = 1;
+  af[1].duration = 10 * level;
+  af[1].bonus_type = BONUS_TYPE_RESISTANCE;
+  af[2].location = APPLY_SAVING_FORT;
+  af[2].modifier = 1;
+  af[2].duration = 10 * level;
+  af[2].bonus_type = BONUS_TYPE_RESISTANCE;
+  af[3].location = APPLY_SAVING_REFL;
+  af[3].modifier = 1;
+  af[3].duration = 10 * level;
+  af[3].bonus_type = BONUS_TYPE_RESISTANCE;
+  to_vict = "You feel protected by a shimmering, pulsing field.";
+  to_room = "$n is surrounded by a shimmering, pulsing field!";
+  break;
+
+case SPELL_SHIELD_OF_FORTIFICATION:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1;
+  af[0].duration = 10 * level;
+  af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
+  to_vict = "You feel fortified against critical hits and sneak attacks!";
+  to_room = "$n is fortified by a shifting, transparent field!";
+  break;
+
+case SPELL_SUN_METAL:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 2;
+  af[0].duration = 50 + (1 * level);
+  af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
+  to_vict = "Flames surround your weapons!";
+  to_room = "Flames surround $n's weapons!";
+  break;
+
+case SPELL_RESISTANCE:
+
+  af[0].location = APPLY_SAVING_REFL;
+  af[0].modifier = 1;
+  af[0].duration = 12;
+  af[0].bonus_type = BONUS_TYPE_RESISTANCE;
+  af[1].location = APPLY_SAVING_FORT;
+  af[1].modifier = 1;
+  af[1].duration = 12;
+  af[1].bonus_type = BONUS_TYPE_RESISTANCE;
+  af[2].location = APPLY_SAVING_WILL;
+  af[2].modifier = 1;
+  af[2].duration = 12;
+  af[2].bonus_type = BONUS_TYPE_RESISTANCE;
+  to_vict = "You feel more resistant!";
+  to_room = "$n appears more durable!";
+  break;
+
+case SPELL_HEDGING_WEAPONS:
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 2 + MIN(3, (level - 6) / 4);
+  af[0].duration = 10 * level;
+  af[0].bonus_type = BONUS_TYPE_DEFLECTION;
+  to_vict = "You are surrounded by floating defending weapons!";
+  to_room = "$n is surrounded by floating, defending weapons!";
+  break;
+
+case SPELL_HONEYED_TONGUE:
+  af[0].location = APPLY_SKILL;
+  af[0].specific = ABILITY_DIPLOMACY;
+  af[0].modifier = 5;
+  af[0].duration = 100 * level;
+  af[0].bonus_type = BONUS_TYPE_COMPETENCE;
+  to_vict = "You are bolstered with a silver tongue!";
+  to_room = "$n looks more confident and personable!";
+  break;
+
+case SPELL_DISGUISE_SELF:
+  af[0].location = APPLY_SKILL;
+  af[0].specific = ABILITY_DISGUISE;
+  af[0].modifier = 10;
+  af[0].duration = MAX(1, level) * 100;
+  af[0].bonus_type = BONUS_TYPE_COMPETENCE;
+  to_vict = "Your ability to disguise yourself is enhanced.";
+  break;
+
+case SPELL_BARKSKIN: // transmutation
+
+  af[0].location = APPLY_AC_NEW;
+  if (level >= 12)
+    af[0].modifier = 5;
+  else if (level >= 9)
     af[0].modifier = 4;
-    to_vict = "You feel an outside power offer you highly enhanced healing.";
-    break;
+  else if (level >= 6)
+    af[0].modifier = 3;
+  else
+    af[0].modifier = 2;
+  af[0].duration = (level * 200); // divine level * 12, * 20 for minutes
+  af[0].bonus_type = BONUS_TYPE_NATURALARMOR;
+  accum_affect = FALSE;
+  accum_duration = FALSE;
+  to_vict = "Your skin hardens to bark.";
+  to_room = "$n skin hardens to bark!";
+  break;
 
-  case SPELL_SLEEP: // enchantment
-    if (GET_LEVEL(victim) >= 7 || is_immune_sleep)
+case SPELL_BATTLETIDE: // divine
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_BATTLETIDE);
+
+  af[1].duration = 50;
+  SET_BIT_AR(af[1].bitvector, AFF_HASTE);
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 3;
+  af[0].duration = 50;
+
+  af[1].location = APPLY_DAMROLL;
+  af[1].modifier = 3;
+  af[1].duration = 50;
+
+  accum_duration = FALSE;
+  to_vict = "You feel the tide of battle turn in your favor!";
+  to_room = "The tide of battle turns in $n's favor!";
+  break;
+
+case SPELL_RAGE:
+  if (!IS_NPC(ch) && PRF_FLAGGED(victim, PRF_NO_RAGE))
+  {
+    act("$N has their NO_RAGE toggle turned off, so they will be skipped.", FALSE, ch, 0, victim,
+        TO_CHAR);
+    act("You hav your NO_RAGE toggle turned off, so you will be skipped. Use PREFEDIT or type "
+        "NORAGE to toggle it on.",
+        FALSE, ch, 0, victim, TO_VICT);
+    return;
+  }
+
+  af[0].location = APPLY_STR;
+  af[0].modifier = 2;
+  af[0].duration = compute_ability(ch, ABILITY_CONCENTRATION) + level;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+
+  af[1].location = APPLY_CON;
+  af[1].modifier = 2;
+  af[1].duration = compute_ability(ch, ABILITY_CONCENTRATION) + level;
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].modifier = 1;
+  af[1].duration = compute_ability(ch, ABILITY_CONCENTRATION) + level;
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = -2;
+  af[1].duration = compute_ability(ch, ABILITY_CONCENTRATION) + level;
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  to_room = "$n enters a vicious rage!";
+  to_vict = "You enter a vicious rage!";
+  break;
+
+case SPELL_BLESS:
+  if (affected_by_spell(victim, SPELL_AID) || affected_by_spell(victim, SPELL_PRAYER))
+  {
+    send_to_char(ch, "The target is already blessed!\r\n");
+    return;
+  }
+
+  if (affected_by_spell(victim, SPELL_BANE))
+    affect_from_char(victim, SPELL_BANE);
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 1;
+  af[0].duration = 300;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].modifier = 1;
+  af[1].duration = 300;
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  to_room = "$n is now righteous!";
+  to_vict = "You feel righteous.";
+  break;
+
+case SPELL_BANE:
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus, casttype, level, ENCHANTMENT))
+  {
+    send_to_char(ch, "The bane is resisted!\r\n");
+    return;
+  }
+
+  if (affected_by_spell(victim, SPELL_BLESS))
+    affect_from_char(victim, SPELL_BLESS);
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -1;
+  af[0].duration = 10 * level;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].modifier = -1;
+  af[1].duration = 10 * level;
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  to_room = "$n is afflicted by a baneful curse!";
+  to_vict = "A baneful curse burdens your aim and resolve!";
+  break;
+
+case SPELL_CAUSTIC_BLOOD: // transmutation
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 0;
+  af[0].duration = level;
+  to_vict = "Your blood becomes acidic to others and will sear any who pierce your skin with "
+            "piercing or slashing attacks.";
+  break;
+
+case AFFECT_CAUSTIC_BLOOD_DAMAGE: // transmutation
+  if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, TRANSMUTATION))
+  {
+    send_to_char(victim,
+                 "You manage to dodge well enough that the acidic blood doesn't stick!\r\n");
+    act("$n manages to dodge well enough that the acidic blood doesn't stick!", FALSE, victim, 0, 0,
+        TO_ROOM);
+    return;
+  }
+
+  accum_duration = TRUE;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = MIN(7, level / 2);
+  af[0].duration = 1;
+  to_room = "$n is covered in acidic blood";
+  to_vict = "You are covered in acidic blood.";
+  break;
+
+case SPELL_AURAK_BREATH:
+  if (!can_poison(victim) ||
+      savingthrow_full(ch, victim, SAVING_FORT, 0, casttype, level, CONJURATION, spellnum))
+    return;
+  af[0].location = APPLY_STR;
+  af[0].modifier = -dice(1, 2);
+  af[0].duration = dice(1, 4);
+  if (can_blind(victim))
+  {
+    af[1].location = APPLY_HITROLL;
+    af[1].modifier = -4;
+    af[1].duration = af[0].duration;
+    SET_BIT_AR(af[1].bitvector, AFF_BLIND);
+    af[2].location = APPLY_AC_NEW;
+    af[2].modifier = -4;
+    af[2].duration = af[0].duration;
+    SET_BIT_AR(af[2].bitvector, AFF_BLIND);
+  }
+  to_vict = "Noxious Aurak fumes sap your strength and sting your eyes!";
+  to_room = "$n chokes on the noxious fumes!";
+  break;
+
+case SPELL_BLINDNESS: // necromancy
+  if (!can_blind(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NECROMANCY))
+  {
+    send_to_char(ch, "The blindness is resisted!\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -4;
+  af[0].duration = 25;
+  SET_BIT_AR(af[0].bitvector, AFF_BLIND);
+
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = -4;
+  af[1].duration = 25;
+  SET_BIT_AR(af[1].bitvector, AFF_BLIND);
+
+  to_room = "$n seems to be blinded!";
+  to_vict = "You have been blinded!";
+  break;
+
+case SPELL_GLITTERDUST: // conjuration
+  if (!can_blind(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
+    return;
+  }
+  if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, CONJURATION))
+  {
+    send_to_char(ch, "The blindness is resisted!\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -4;
+  af[0].duration = level;
+  SET_BIT_AR(af[0].bitvector, AFF_BLIND);
+
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = -4;
+  af[1].duration = level;
+  SET_BIT_AR(af[1].bitvector, AFF_BLIND);
+
+  to_room = "$n seems to be blinded!";
+  to_vict = "You have been blinded!";
+  break;
+
+case SPELL_BLINDING_RAY: // evocation
+  if (!can_blind(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, EVOCATION))
+  {
+    send_to_char(ch, "The blindness is resisted!\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -4;
+  af[0].duration = HAS_FEAT(victim, FEAT_LIGHT_BLINDNESS) ? dice(1, 4) : 1;
+  SET_BIT_AR(af[0].bitvector, AFF_BLIND);
+
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = -4;
+  af[1].duration = HAS_FEAT(victim, FEAT_LIGHT_BLINDNESS) ? dice(1, 4) : 1;
+  af[1].bonus_type = BONUS_TYPE_DODGE;
+  SET_BIT_AR(af[1].bitvector, AFF_BLIND);
+
+  accum_duration = TRUE;
+
+  to_room = "An intensely bright ray of light has blinded $n!";
+  to_vict = "An intensely bright ray of light has blinded you!";
+  break;
+
+case AFFECT_PRESCIENCE:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 2;
+  af[0].bonus_type = BONUS_TYPE_LUCK;
+  af[0].duration = 10;
+  if (victim == ch)
+    to_vict = "You are bolstered by your prescience";
+  else
+    to_vict = "You are bolstered by $N's prescience";
+  break;
+
+case AFFECT_GLORYS_CALL:
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 2;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+  af[0].duration = 10;
+  af[1].location = APPLY_HIT;
+  af[1].modifier = dice(5, 6);
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+  af[1].duration = 10;
+
+  GET_HIT(victim) += af[1].modifier;
+
+  if (victim == ch)
+    to_vict = "You are bolstered by your call to glory!";
+  else
+    to_vict = "You are bolstered by $N's call to glory!";
+  break;
+
+case AFFECT_PRESCIENCE_DEBUFF:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = -2;
+  af[0].bonus_type = BONUS_TYPE_LUCK;
+  af[0].duration = 10;
+  to_vict = "You are hindered by $N's prescience";
+  break;
+
+case SPELL_WEAPON_OF_AWE: // transmutation
+
+  af[0].duration = level * 10;
+  af[0].location = APPLY_DAMROLL;
+  af[0].modifier = 2;
+  af[0].bonus_type = BONUS_TYPE_SACRED;
+  to_room = "$n's weapons glow bright yellow!";
+  to_vict = "Your weapons begin to glow bright yellow!";
+  break;
+
+case SPELL_POWER_WORD_SILENCE: // necromancy
+  if (!can_silence(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem to be able to be silenced.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (is_immune_mind_affecting(ch, victim, true))
+    return;
+
+  af[0].duration = dice(1, 4) + 1;
+  SET_BIT_AR(af[0].bitvector, AFF_SILENCED);
+  to_room = "$n seems unable to speak.";
+  to_vict = "You become unable to speak!";
+  break;
+
+case AFFECT_RALLYING_CRY:
+
+  af[0].duration = 5; /* 5 rounds */
+  af[0].location = APPLY_SAVING_WILL;
+  af[0].modifier = 2; /* +2 morale to saves vs. fear/mind-affecting */
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+  to_room = "$n looks more eager to fight!";
+  to_vict = "You feel more confident and able in your abilities!";
+  break;
+
+case AFFECT_FINAL_STAND:
+
+  af[0].duration = level * 12;
+  af[0].location = APPLY_HIT;
+  af[0].modifier = 30;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[1].duration = level * 12;
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = 1;
+  af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  to_room = "$n has taken a defensive stance.";
+  to_vict = "You take a defensive stance.";
+  break;
+
+case AFFECT_KNIGHTHOODS_FLOWER:
+
+  af[0].duration = 600;
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 2;
+  af[0].bonus_type = BONUS_TYPE_INSIGHT;
+
+  af[1].duration = 600;
+  af[1].location = APPLY_SAVING_REFL;
+  af[1].modifier = 2;
+  af[1].bonus_type = BONUS_TYPE_INSIGHT;
+
+  to_room = "$n recites the Oath, 'Est Solarus Oth Mithas' and is bolstered in ability.";
+  to_vict = "You recite the Oath, 'Est Solarus Oth Mithas' and are bolstered in ability.";
+  break;
+
+case AFFECT_INSPIRE_GREATNESS:
+
+  af[0].duration = level + 10;
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier =
+      2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE) + (2 * HAS_FEAT(ch, FEAT_INSPIRE_GREATNESS));
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+
+  af[1].duration = level + 10;
+  af[1].location = APPLY_DAMROLL;
+  af[1].modifier =
+      2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE) + (2 * HAS_FEAT(ch, FEAT_INSPIRE_GREATNESS));
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  af[2].duration = level + 10;
+  af[2].location = APPLY_SAVING_WILL;
+  af[2].modifier =
+      2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE) + (2 * HAS_FEAT(ch, FEAT_INSPIRE_GREATNESS));
+  af[2].bonus_type = BONUS_TYPE_MORALE;
+
+  af[3].duration = level + 10;
+  af[3].location = APPLY_HIT;
+  af[3].modifier = 20;
+  af[3].bonus_type = BONUS_TYPE_MORALE;
+
+  af[4].duration = level + 10;
+  af[4].location = APPLY_SAVING_FORT;
+  af[4].modifier = 1;
+  af[4].bonus_type = BONUS_TYPE_MORALE;
+
+  to_room = "$n looks more confident!";
+  to_vict = "Your courage surges and with it your fighting prowess!";
+  break;
+
+case AFFECT_INSPIRE_COURAGE:
+
+  af[0].duration = level + 10;
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE);
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+
+  af[1].duration = level + 10;
+  af[1].location = APPLY_DAMROLL;
+  af[1].modifier = 2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE) + get_bard_battle_hymn_damage_bonus(ch);
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  af[2].duration = level + 10;
+  af[2].location = APPLY_SAVING_WILL;
+  af[2].modifier = 2 + HAS_FEAT(ch, FEAT_INSPIRE_COURAGE);
+  af[2].bonus_type = BONUS_TYPE_MORALE;
+
+  /* Warchanter's Dominance: Additional +1 attack and +1 AC to allies */
+  if (has_bard_warchanters_dominance(ch))
+  {
+    /* Additional +1 to hit from Warchanter's Dominance */
+    af[3].duration = level + 10;
+    af[3].location = APPLY_HITROLL;
+    af[3].modifier = 1;
+    af[3].bonus_type = BONUS_TYPE_MORALE;
+
+    /* Additional +1 AC from Warchanter's Dominance (negative for AC system) */
+    af[4].duration = level + 10;
+    af[4].location = APPLY_AC_NEW;
+    af[4].modifier = -1;
+    af[4].bonus_type = BONUS_TYPE_MORALE;
+
+    /* Warbeat Enhancement: Additional +1 damage to allies */
+    af[5].duration = level + 10;
+    af[5].location = APPLY_DAMROLL;
+    af[5].modifier = 1;
+    af[5].bonus_type = BONUS_TYPE_MORALE;
+  }
+
+  to_room = "$n looks more confident!";
+  to_vict = "Your courage surges and with it your fighting prowess!";
+  break;
+
+case AFFECT_BARD_FLOURISH:
+
+  af[0].duration = 2;
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 2;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[1].duration = 2;
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = -2;
+  af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  to_room = "$n performs a dazzling flourish!";
+  to_vict = "You perform a dazzling flourish, your movements become fluid and precise!";
+  break;
+
+case AFFECT_BARD_AGILE_DISENGAGE:
+
+  af[0].duration = 3;
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 4;
+  af[0].bonus_type = BONUS_TYPE_DODGE;
+
+  to_room = "$n assumes a defensive stance after the failed escape!";
+  to_vict = "You gracefully recover from the failed escape, gaining a defensive boost!";
+  break;
+
+case AFFECT_BARD_PERFECT_TEMPO:
+
+  af[0].duration = 2;
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 4;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  to_room = "$n moves with perfect timing!";
+  to_vict = "You move with perfect timing, your next strike will be devastating!";
+  break;
+
+case AFFECT_BARD_SHOWSTOPPER:
+
+  af[0].duration = 2;
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = -2;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[1].duration = 2;
+  af[1].location = APPLY_HITROLL;
+  af[1].modifier = -2;
+  af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  to_room = "$N has been dazzled by $n's showstopping move!";
+  to_vict = "$n's showstopper move has left you stunned and vulnerable!";
+  break;
+
+case AFFECT_BARD_FEINT_AND_FINISH:
+
+  af[0].duration = 2;
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 2;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  to_room = "$n prepares a finishing move after feinting!";
+  to_vict = "You've set up a finishing move with your feint!";
+  break;
+
+case AFFECT_BARD_SUPREME_STYLE:
+  /* Continuous passive buff while wielding finesse/single weapon */
+  af[0].duration = -1; /* Permanent until removed */
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 2;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[1].duration = -1;
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = 2; /* +2 AC (dodge) */
+  af[1].bonus_type = BONUS_TYPE_DODGE;
+
+  to_room = "$n flows with supreme duelist grace!";
+  to_vict = "You flow with supreme duelist grace, your every movement perfect!";
+  break;
+
+case AFFECT_BARD_CURTAIN_CALL:
+  /* Active buff during Curtain Call execution */
+  af[0].duration = 1;
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 0; /* Placeholder for multi-target effect */
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  to_room = "$n takes center stage for a final curtain call!";
+  to_vict = "You take center stage for your final curtain call!";
+  break;
+
+case AFFECT_BARD_CURTAIN_CALL_DISORIENTED:
+  /* Disoriented condition - disadvantage on attacks (penalty to to-hit) */
+  af[0].duration = 2;
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -2; /* Disadvantage represented as -2 to hit */
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  to_room = "$N is disoriented by the stunning performance!";
+  to_vict = "You're disoriented by the stunning performance, struggling to act!";
+  break;
+
+case SPELL_SILENCE: // illusion
+  if (!can_silence(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem prone to being silenced.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, ILLUSION))
+  {
+    send_to_char(ch, "The silencing is resisted!\r\n");
+    return;
+  }
+
+  af[0].duration = level;
+  SET_BIT_AR(af[0].bitvector, AFF_SILENCED);
+  to_room = "$n seems unable to speak.";
+  to_vict = "You become unable to speak!";
+  break;
+
+  // These two are the same except for messages
+case SPELL_SPIRITUAL_WEAPON:
+  to_room = "A spiritual weapon appears beside $n!";
+  to_vict = "A spiritual weapons appears beside you!";
+case SPELL_DANCING_WEAPON:
+  to_room = "A dancing weapon appears beside $n!";
+  to_vict = "A dancing weapons appears beside you!";
+  af[0].duration = level;
+  break;
+
+case SPELL_GREATER_MAGIC_WEAPON:
+  af[0].duration = 60 * 10 * level; // 60 minutes per level
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = MIN(5, level / 4);
+  to_vict = "Your weapons glow with magical energy.";
+  to_room = "$n's weapons glow with magical energy.";
+  break;
+
+case SPELL_MAGIC_VESTMENT:
+  af[0].duration = 60 * 10 * level; // 60 minutes per level
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = MIN(5, level / 4);
+  to_vict = "Your armor glows with magical energy.";
+  to_room = "$n's armor glows with magical energy.";
+  break;
+
+case SPELL_PROTECTION_FROM_ENERGY:
+  af[0].duration = 10 * 10 * level; // 10 minutes per level
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = level;
+  to_vict = "A shield of shimmering force envelops you.";
+  to_room = "A shield of shimmering force envelops $n.";
+  break;
+
+case SPELL_SPIDER_CLIMB:
+  af[0].duration = 10 * 10 * level; // 10 minutes per level
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 0;
+  SET_BIT_AR(af[0].bitvector, AFF_SPIDER_CLIMB);
+  to_vict = "You gain the ability to scale surfaces like a spider.";
+  to_room = "Tiny pinions grow forth from $n's hands and feet.";
+  break;
+
+case SPELL_BLACK_TENTACLES:
+  if (AFF_FLAGGED(victim, AFF_FREE_MOVEMENT))
+  {
+    act("You evade the tentacles.", FALSE, ch, 0, victim, TO_VICT);
+    act("$n evades the tentacles.", FALSE, ch, 0, victim, TO_ROOM);
+    return;
+  }
+  if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
+  {
+    send_to_char(ch, "Your spell is resisted!\r\n");
+    send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_GREATER_BLACK_TENTACLES))
+  {
+    act("$N is already affected by greater black tentacles.", FALSE, ch, 0, victim, TO_CHAR);
+    return;
+  }
+  if (affected_by_spell(victim, WARLOCK_CHILLING_TENTACLES))
+  {
+    act("$N is already affected by chilling black tentacles.", FALSE, ch, 0, victim, TO_CHAR);
+    return;
+  }
+  af[0].duration = dice(1, 4) + 1; // 1d4+1 rounds
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 0;
+  SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
+  to_vict = "You are encircled and entangled by large black tentacles that writhe from the ground.";
+  to_room = "$n is encircled and entangled by large black tentacles that writhe from the ground.";
+  break;
+
+case SPELL_GREATER_BLACK_TENTACLES:
+  if (AFF_FLAGGED(victim, AFF_FREE_MOVEMENT))
+  {
+    act("You evade the tentacles.", FALSE, ch, 0, victim, TO_VICT);
+    act("$n evades the tentacles.", FALSE, ch, 0, victim, TO_ROOM);
+    return;
+  }
+  if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
+  {
+    send_to_char(ch, "Your spell is resisted!\r\n");
+    send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_BLACK_TENTACLES))
+  {
+    affect_from_char(victim, SPELL_BLACK_TENTACLES);
+  }
+  if (affected_by_spell(victim, WARLOCK_CHILLING_TENTACLES))
+  {
+    act("$N is already affected by chilling black tentacles.", FALSE, ch, 0, victim, TO_CHAR);
+    return;
+  }
+  af[0].duration = dice(1, 6) + 1; // 1d4+1 rounds
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 0;
+  SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
+  to_vict = "You are encircled and entangled by huge black tentacles that writhe from the ground.";
+  to_room = "$n is encircled and entangled by huge black tentacles that writhe from the ground.";
+  break;
+
+case SPELL_WARDING_WEAPON:
+  af[0].duration = 10 + level; // 10 rounds + 1 round per level
+  af[0].location = APPLY_SKILL;
+  af[0].modifier = 6;
+  af[0].specific = ABILITY_CONCENTRATION;
+  af[1].duration = 10 + level; // 10 rounds + 1 round per level
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = 2;
+  af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+  to_vict = "A shimmering blade of force appears before you to ward off attempts to distract you.";
+  to_room = "A shimmering blade of force appears before $n.";
+  break;
+
+case SPELL_PROTECTION_FROM_ARROWS:
+  af[0].duration = 10 * level; // 1 minute per level
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 3;
+  to_vict = "A shield of shimmering green force envelops you.";
+  to_room = "A shield of shimmering green force envelops $n.";
+  break;
+
+case SPELL_KEEN_EDGE:
+  af[0].duration = 10 * 10 * level; // 10 minutes per level
+  af[0].modifier = 1;
+  af[0].location = APPLY_SPECIAL;
+  to_vict = "Your weapons obtain a fine, keen edge.";
+  to_room = "$n's weapons become extremely keen and sharp.";
+  break;
+
+case SPELL_WEAPON_OF_IMPACT:
+  af[0].duration = 10 * 10 * level; // 10 minutes per level
+  af[0].modifier = 1;
+  af[0].location = APPLY_SPECIAL;
+  to_vict = "Your weapons begin to glow bright blue.";
+  to_room = "$n's weapons begin to glow bright blue.";
+  break;
+
+case SPELL_DOOM: // necromancy
+  if (is_immune_fear(ch, victim, 1))
+    return;
+  if (is_immune_mind_affecting(ch, victim, 1))
+    return;
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod, casttype, level, NECROMANCY))
+  {
+    send_to_char(ch, "The sense of doom is resisted!\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_NONE;
+  af[0].modifier = 0;
+  af[0].duration = 10 * level;
+  SET_BIT_AR(af[0].bitvector, AFF_SHAKEN);
+
+  to_room = "$n has been filled with a sense of doom!";
+  to_vict = "You feel overwhelming feelings of doom!";
+  break;
+
+case SPELL_BLUR:               // illusion
+  af[0].location = APPLY_NONE; /* this is just a tag */
+  af[0].modifier = 0;
+  af[0].duration = 300;
+  to_room = "$n's image becomes blurry!.";
+  to_vict = "You observe as your image becomes blurry.";
+  SET_BIT_AR(af[0].bitvector, AFF_BLUR);
+  accum_duration = FALSE;
+  break;
+
+case SPELL_BRAVERY:
+  af[0].duration = 25 + level;
+  SET_BIT_AR(af[0].bitvector, AFF_BRAVERY);
+
+  to_vict = "You suddenly feel very brave.";
+  to_room = "$n suddenly feels very brave.";
+  break;
+
+case SPELL_CHARISMA: // transmutation
+  if (affected_by_spell(victim, SPELL_MASS_CHARISMA))
+  {
+    send_to_char(ch, "Your target already has a charisma spell in effect.\r\n");
+    return;
+  }
+  af[0].location = APPLY_CHA;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 4;
+  accum_duration = FALSE;
+  to_vict = "You feel more charismatic!";
+  to_room = "$n's charisma increases!";
+  break;
+
+case SPELL_DIVINE_POWER: // evocation
+
+  af[0].location = APPLY_STR;
+  af[0].duration = level;
+  af[0].modifier = level / 6;
+  af[0].bonus_type = BONUS_TYPE_LUCK;
+
+  af[1].location = APPLY_HITROLL;
+  af[1].duration = level;
+  af[1].modifier = level / 6;
+  af[1].bonus_type = BONUS_TYPE_LUCK;
+
+  af[2].location = APPLY_DAMROLL;
+  af[2].duration = level;
+  af[2].modifier = level / 6;
+  af[2].bonus_type = BONUS_TYPE_LUCK;
+
+  af[3].location = APPLY_HIT;
+  af[3].duration = level;
+  af[3].modifier = level;
+  af[3].bonus_type = BONUS_TYPE_LUCK;
+
+  GET_HIT(victim) += af[3].modifier;
+
+  to_vict = "You feel divine power fill you!";
+  to_room = "$n is filled with divine power!";
+  break;
+
+case SPELL_CHILL_TOUCH: // necromancy
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NECROMANCY))
+    return;
+
+  af[0].location = APPLY_STR;
+  af[0].duration = 4 + level;
+  af[0].modifier = -2;
+  accum_duration = TRUE;
+  to_room = "$n's strength is withered!";
+  to_vict = "You feel your strength wither!";
+  break;
+
+case AFFECT_FORETELL:
+  af[0].location = APPLY_SPECIAL;
+  af[0].duration = 20;
+  af[0].modifier = 5;
+  GET_FORETELL_USES(ch) = 5;
+  break;
+
+
+case SPELL_COLD_SHIELD: // evocation
+  if (affected_by_spell(victim, SPELL_ACID_SHEATH) || affected_by_spell(victim, SPELL_FIRE_SHIELD))
+  {
+    send_to_char(ch, "You are already affected by an elemental shield!\r\n");
+    return;
+  }
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_CSHIELD);
+
+  accum_duration = FALSE;
+  to_vict = "A shield of ice surrounds you.";
+  to_room = "$n is surrounded by shield of ice.";
+  break;
+
+case SPELL_COLOR_SPRAY: // enchantment
+  if (!can_stun(victim))
+  {
+    send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
+    return;
+  }
+  if (GET_LEVEL(victim) > 5)
+  {
+    send_to_char(ch, "Your target is too powerful to be stunned by this illusion.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, illusion_bonus + misc_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  af[0].duration = dice(1, 4);
+  to_room = "$n is stunned by the colors!";
+  to_vict = "You are stunned by the colors!";
+  break;
+
+case SPELL_CONTAGION: // necromancy
+  if (!can_disease(victim))
+  {
+    send_to_char(ch, "It seems your opponent is not susceptible to disease.\r\n");
+    return;
+  }
+  if (HAS_FEAT(victim, FEAT_GRUBBY))
+    GET_DC_BONUS(ch) -= 4;
+  switch (rand_number(1, 7))
+  {
+  case 1: // blinding sickness
+    af[0].location = APPLY_STR;
+    af[0].modifier = -1 * dice(1, 4);
+    to_vict = "You are overcome with a blinding sickness.";
+    to_room = "$n is overcome with a blinding sickness.";
+    break;
+  case 2: // cackle fever
+    af[0].location = APPLY_WIS;
+    af[0].modifier = -1 * dice(1, 6);
+    to_vict = "You suddenly come down with cackle fever.";
+    to_room = "$n suddenly comes down with cackle fever.";
+    break;
+  case 3: // filth fever
+    af[0].location = APPLY_DEX;
+    af[0].modifier = -1 * dice(1, 3);
+    SET_BIT_AR(af[1].bitvector, AFF_DISEASE);
+    af[1].location = APPLY_CON;
+    af[1].modifier = -1 * dice(1, 3);
+    af[1].duration = 300;
+    to_vict = "You suddenly come down with filth fever.";
+    to_room = "$n suddenly comes down with filth fever.";
+    break;
+  case 4: // mindfire
+    af[0].location = APPLY_INT;
+    af[0].modifier = -1 * dice(1, 4);
+    to_vict = "You feel your mind start to burn incessantly.";
+    to_room = "$n's mind starts to burn incessantly.";
+    break;
+  case 5: // red ache
+    af[0].location = APPLY_STR;
+    af[0].modifier = -1 * dice(1, 6);
+    to_vict = "You suddenly feel weakened by the red ache.";
+    to_room = "$n suddenly feels weakened by the red ache.";
+    break;
+  case 6: // shakes
+    af[0].location = APPLY_DEX;
+    af[0].modifier = -1 * dice(1, 8);
+    to_vict = "You feel yourself start to uncontrollably shake.";
+    to_room = "$n starts to shake uncontrollably.";
+    break;
+  case 7: // slimy doom
+    af[0].location = APPLY_CON;
+    af[0].modifier = -1 * dice(1, 4);
+    to_vict = "You feel yourself affected by the slimy doom.";
+    to_room = "$n feels affected by the slimy doom.";
+    break;
+  }
+  SET_BIT_AR(af[0].bitvector, AFF_DISEASE);
+  af[0].duration = 300; // 15 real minutes (supposed to be permanent)
+  accum_affect = FALSE;
+  accum_duration = FALSE;
+  break;
+
+case SPELL_CUNNING: // transmutation
+  if (affected_by_spell(victim, SPELL_MASS_CUNNING))
+  {
+    send_to_char(ch, "Your target already has a cunning spell in effect.\r\n");
+    return;
+  }
+  af[0].location = APPLY_INT;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 4;
+  af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
+  to_vict = "You feel more intelligent!";
+  to_room = "$n's intelligence increases!";
+  break;
+
+case SPELL_CURSE: // necromancy
+  if (affected_by_spell(victim, WARLOCK_CURSE_OF_DESPAIR))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, NECROMANCY))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+
+  af[0].location = APPLY_HITROLL;
+  af[0].duration = 25 + (level * 12);
+  af[0].modifier = -2;
+  SET_BIT_AR(af[0].bitvector, AFF_CURSE);
+
+  af[1].location = APPLY_DAMROLL;
+  af[1].duration = 25 + (level * 12);
+  af[1].modifier = -2;
+  SET_BIT_AR(af[1].bitvector, AFF_CURSE);
+
+  af[2].location = APPLY_SAVING_WILL;
+  af[2].duration = 25 + (level * 12);
+  af[2].modifier = -2;
+  SET_BIT_AR(af[2].bitvector, AFF_CURSE);
+
+  accum_duration = TRUE;
+  accum_affect = TRUE;
+  to_room = "$n briefly glows red!";
+  to_vict = "You feel very uncomfortable.";
+  break;
+
+case SPELL_DAZE_MONSTER: // enchantment
+  if (!can_stun(victim))
+  {
+    send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
+    return;
+  }
+  if (GET_LEVEL(victim) > 8)
+  {
+    send_to_char(ch, "Your target is too powerful to be affected by this illusion.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus + misc_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    return;
+  }
+
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  af[0].duration = dice(1, 3);
+  to_room = "$n is dazed by the spell!";
+  to_vict = "You are dazed by the spell!";
+  break;
+
+case SPELL_DEAFNESS: // necromancy
+  if (!can_deafen(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem deafable.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, NECROMANCY))
+  {
+    send_to_char(ch, "You fail.\r\n");
+    return;
+  }
+
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_DEAF);
+
+  to_room = "$n seems to be deafened!";
+  to_vict = "You have been deafened!";
+  break;
+
+case SPELL_PROTECTION_FROM_POISON:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 5;
+  af[0].duration = 100 * level; /* ten minutes per caster level */
+  to_vict = "You feel protected against poison.";
+  to_room = "$n is protected against poison.";
+  break;
+
+case SPELL_PANACEA:
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1;
+  af[0].duration = level; /* one round per caster level */
+  to_vict = "A cleansing warmth shields you from poison and disease.";
+  to_room = "$n glows with a cleansing warmth.";
+  break;
+
+case SPELL_DEATH_WARD: // necromancy
+  af[0].duration = 12 * level;
+  SET_BIT_AR(af[0].bitvector, AFF_DEATH_WARD);
+
+  accum_affect = FALSE;
+  accum_duration = FALSE;
+  to_room = "$n is warded against death magic!";
+  to_vict = "You are warded against death magic!";
+  break;
+
+case SPELL_DEEP_SLUMBER: // enchantment
+
+  if ((!IS_PIXIE(ch) && GET_LEVEL(victim) >= 15) || is_immune_sleep)
+  {
+    send_to_char(ch, "The target is too powerful for this enchantment!\r\n");
+    return;
+  }
+  if (sleep_immunity(victim))
+  {
+    send_to_char(ch, "Your target is unfazed.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (!CONFIG_PK_ALLOWED && !IS_NPC(ch) && !IS_NPC(victim))
+    return;
+  if (MOB_FLAGGED(victim, MOB_NOSLEEP))
+  {
+    send_to_char(ch, "Your victim doesn't seem vulnerable to your spell.");
+    return;
+  }
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus = get_evolution_appearance_save_bonus(victim);
+  if (affected_by_spell(victim, SPELL_LULLABY))
+    misc_bonus -= 2;
+  if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, ENCHANTMENT))
+  {
+    return;
+  }
+
+  af[0].duration = 100 + (level * 6);
+  SET_BIT_AR(af[0].bitvector, AFF_SLEEP);
+
+  if (GET_POS(victim) > POS_SLEEPING)
+  {
+    send_to_char(victim, "You feel very sleepy...  Zzzz......\r\n");
+    act("$n goes to sleep.", TRUE, victim, 0, 0, TO_ROOM);
+    if (FIGHTING(victim))
+      stop_fighting(victim);
+    change_position(victim, POS_SLEEPING);
+    if (FIGHTING(ch) == victim)
+      stop_fighting(ch);
+  }
+  break;
+
+case SPELL_UNDETECTABLE_ALIGNMENT:
+  af[0].duration = 24 * 60 * 10; // 24 hours
+  SET_BIT_AR(af[0].bitvector, AFF_HIDE_ALIGNMENT);
+  to_vict = "Your alignment becomes magically hidden from divining attempts.";
+  break;
+
+case SPELL_DETECT_ALIGN:
+  af[0].duration = 300 + level * 25;
+  SET_BIT_AR(af[0].bitvector, AFF_DETECT_ALIGN);
+  to_room = "$n's eyes become sensitive to motives!";
+  to_vict = "Your eyes become sensitive to motives.";
+  break;
+
+case SPELL_DETECT_INVIS: // divination
+  af[0].duration = 300 + level * 25;
+  SET_BIT_AR(af[0].bitvector, AFF_DETECT_INVIS);
+  to_vict = "Your eyes tingle, now sensitive to invisibility.";
+  to_room = "$n's eyes become sensitive to invisibility!";
+  break;
+
+case SPELL_DETECT_MAGIC: // divination
+  af[0].duration = 300 + level * 25;
+  SET_BIT_AR(af[0].bitvector, AFF_DETECT_MAGIC);
+  to_room = "$n's eyes become sensitive to magic!";
+  to_vict = "Magic becomes clear as your eyes tingle.";
+  break;
+
+case SPELL_DIMENSIONAL_LOCK: // divination
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, DIVINATION))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+
+  af[0].duration = (level + 12);
+  SET_BIT_AR(af[0].bitvector, AFF_DIM_LOCK);
+  to_room = "$n is bound to this dimension!";
+  to_vict = "You feel yourself bound to this dimension!";
+  break;
+
+case SPELL_PLANAR_ANCHOR: // abjuration - warlock perk
+  af[0].duration = (level + 12);
+  SET_BIT_AR(af[0].bitvector, AFF_NOTELEPORT);
+  to_room = "$n is anchored to this plane!";
+  to_vict = "You feel anchored to this plane, protected from unwanted teleportation!";
+  break;
+
+case SPELL_DISPLACEMENT:       // illusion
+  af[0].location = APPLY_NONE; /* this is just a tag */
+  af[0].modifier = 0;
+  af[0].duration = 100;
+  to_room = "$n's images becomes displaced!";
+  to_vict = "You observe as your image becomes displaced!";
+  SET_BIT_AR(af[0].bitvector, AFF_DISPLACE);
+  accum_duration = FALSE;
+  break;
+
+case SPELL_BLINK:                 // transmutation
+  af[0].location = APPLY_SPECIAL; /* this is just a tag */
+  af[0].modifier = 0;
+  af[0].duration = level;
+  to_room = "$n's form blinks in and out of existence!";
+  to_vict = "You observe as your form blinks in and out of existence!";
+  SET_BIT_AR(af[0].bitvector, AFF_BLINKING);
+  accum_duration = FALSE;
+  break;
+
+case SPELL_ENDURANCE: // transmutation
+  af[0].location = APPLY_CON;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+  af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
+  to_vict = "You feel more hardy!";
+  to_room = "$n begins to feel more hardy!";
+  break;
+
+case SPELL_ENDURE_ELEMENTS: // abjuration
+  af[0].duration = 600;
+  SET_BIT_AR(af[0].bitvector, AFF_ELEMENT_PROT);
+  to_vict = "You feel a slight protection from the elements!";
+  to_room = "$n begins to feel slightly protected from the elements!";
+  break;
+
+case SPELL_ENFEEBLEMENT: // enchantment
+  if (mag_resistance(ch, victim, 0))
+    return;
+
+  if (savingthrow(ch, victim, SAVING_FORT, (enchantment_bonus - 4), casttype, level, ENCHANTMENT))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+
+  af[0].location = APPLY_STR;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = -(2 + (level / 5));
+
+  af[1].location = APPLY_DEX;
+  af[1].duration = (level * 12) + 100;
+  af[1].modifier = -(2 + (level / 5));
+
+  af[2].location = APPLY_CON;
+  af[2].duration = (level * 12) + 100;
+  af[2].modifier = -(2 + (level / 5));
+
+  accum_duration = FALSE;
+  accum_affect = FALSE;
+  to_room = "$n is terribly enfeebled!";
+  to_vict = "You feel terribly enfeebled!";
+  break;
+
+case SPELL_ENLARGE_PERSON: // transmutation
+  if (affected_by_spell(victim, SPELL_RIGHTEOUS_MIGHT))
+    return;
+  af[0].location = APPLY_SIZE;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 1;
+  af[0].bonus_type = BONUS_TYPE_SIZE;
+  af[1].location = APPLY_STR;
+  af[1].duration = (level * 12) + 100;
+  af[1].modifier = +2;
+  af[1].bonus_type = BONUS_TYPE_SIZE;
+  af[2].location = APPLY_DEX;
+  af[2].duration = (level * 12) + 100;
+  af[2].modifier = -2;
+  af[2].bonus_type = BONUS_TYPE_SIZE;
+  to_vict = "You feel yourself growing!";
+  to_room = "$n begins to grow much larger!";
+  break;
+
+case SPELL_ANT_HAUL: // transmutation
+  af[0].location = APPLY_ENCUMBRANCE;
+  af[0].duration = level * 2 * 100;
+  af[0].modifier = 6;
+  af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
+  to_vict = "You feel your carrying capacity improve!";
+  to_room = "$n looks much more able!";
+  break;
+
+case SPELL_EPIC_MAGE_ARMOR: // epic
+  if (affected_by_spell(victim, SPELL_MAGE_ARMOR))
+  {
+    affect_from_char(victim, SPELL_MAGE_ARMOR);
+  }
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 20;
+  af[0].duration = 2400;
+  af[0].bonus_type = BONUS_TYPE_ARMOR;
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = 3;
+  af[1].duration = 2400;
+  af[1].bonus_type = BONUS_TYPE_DODGE;
+
+  accum_duration = FALSE;
+  to_vict = "You feel magic protecting you.";
+  to_room = "$n is surrounded by magical bands of armor!";
+  break;
+
+case SPELL_EPIC_WARDING: // no school
+  if (affected_by_spell(victim, SPELL_STONESKIN))
+  {
+    affect_from_char(victim, SPELL_STONESKIN);
+  }
+  if (affected_by_spell(victim, SPELL_IRONSKIN))
+  {
+    affect_from_char(victim, SPELL_IRONSKIN);
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_WARDED);
+  af[0].duration = 600;
+  to_room = "$n becomes surrounded by a powerful magical ward!";
+  to_vict = "You become surrounded by a powerful magical ward!";
+  GET_STONESKIN(victim) = level * 60;
+  {
+    struct affected_type surge;
+    new_affect(&surge);
+    surge.spell = AFFECT_EPIC_WARD_SURGE;
+    surge.location = APPLY_NONE;
+    surge.duration = 3;
+    affect_from_char(victim, AFFECT_EPIC_WARD_SURGE);
+    affect_to_char(victim, &surge);
+    send_to_char(victim, "Your ward surges for three rounds: stronger absorption, "
+                         "unbroken concentration, and knockdown protection.\r\n");
+    send_to_char(ch, "Epic Warding grants %d points of absorption.\r\n", level * 60);
+  }
+  break;
+
+case SPELL_EXPEDITIOUS_RETREAT: // transmutation
+  af[0].location = APPLY_MOVE;
+  af[0].modifier = 500;
+  af[0].duration = level * 2;
+  af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
+  to_vict = "You feel expeditious.";
+  to_room = "$n is now expeditious!";
+  break;
+
+case SPELL_EYEBITE: // necromancy
+  if (!can_disease(victim))
+  {
+    send_to_char(ch, "It seems your opponent is not susceptible to disease.\r\n");
+    return;
+  }
+  if (HAS_FEAT(victim, FEAT_GRUBBY))
+    GET_DC_BONUS(ch) -= 4;
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE) ||
+      HAS_EVOLUTION(victim, EVOLUTION_CELESTIAL_APPEARANCE))
+    misc_bonus = get_evolution_appearance_save_bonus(victim);
+  if (savingthrow_full(ch, victim, SAVING_FORT, misc_bonus, casttype, level, NECROMANCY, spellnum))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+
+  af[0].duration = 75;
+  SET_BIT_AR(af[0].bitvector, AFF_DISEASE);
+  to_vict = "You feel a powerful necromantic disease overcome you.";
+  to_room = "$n suffers visibly as a powerful necromantic disease strikes $m!";
+  break;
+
+case SPELL_FAERIE_FIRE: // evocation
+  if (mag_resistance(ch, victim, 0))
+    return;
+
+  // need to make this show an outline around concealed, blue, displaced, invisible people
+  SET_BIT_AR(af[0].bitvector, AFF_FAERIE_FIRE);
+  af[0].duration = level;
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = -2;
+  accum_duration = FALSE;
+  accum_affect = FALSE;
+  to_room = "A pale blue light begins to glow around $n.";
+  to_vict = "You are suddenly surrounded by a pale blue light.";
+  break;
+
+case SPELL_FALSE_LIFE: // necromancy
+  af[0].location = APPLY_HIT;
+  af[0].modifier = 30;
+  af[0].duration = 300;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  GET_HIT(victim) += af[0].modifier;
+
+  to_room = "$n grows strong with \tDdark\tn life!";
+  to_vict = "You grow strong with \tDdark\tn life!";
+  break;
+
+case SPELL_FEEBLEMIND: // enchantment
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    return;
+  }
+
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  af[0].location = APPLY_INT;
+  af[0].duration = level;
+  af[0].modifier = -(GET_REAL_INT(victim) - 3);
+
+  af[1].location = APPLY_WIS;
+  af[1].duration = level;
+  af[1].modifier = -(GET_REAL_WIS(victim) - 3);
+
+  af[2].location = APPLY_CHA;
+  af[2].duration = level;
+  af[2].modifier = -(GET_REAL_CHA(victim) - 3);
+
+  to_room = "$n grasps $s head in pain, $s eyes glazing over!";
+  to_vict = "Your head starts to throb and a wave of confusion washes over you.";
+  break;
+
+case SPELL_CONFUSION: // enchantment
+  if (!can_confuse(victim))
+  {
+    send_to_char(ch, "Your opponent seems to be immune to confusion effects.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow_full(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus, casttype, level,
+                       ENCHANTMENT, spellnum))
+  {
+    return;
+  }
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  SET_BIT_AR(af[0].bitvector, AFF_CONFUSED);
+  af[0].duration = level;
+  victim->confuser_idnum = GET_IDNUM(ch);
+  to_room = "A look of utter confusion washes over $n's face.";
+  to_vict = "You find yourself completely confused and disoriented.";
+  break;
+
+case SPELL_ENTANGLE: // transmutation
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, TRANSMUTATION))
+    return;
+  if (AFF_FLAGGED(victim, AFF_FREE_MOVEMENT))
+    return;
+  if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
+  {
+    send_to_char(ch, "Your spell is resisted!\r\n");
+    send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
+  af[0].duration = 10 + level;
+  af[0].location = APPLY_DEX;
+  af[0].modifier = -2;
+  accum_duration = FALSE;
+  to_room = "$n is grasped by waving and entangling vines!";
+  to_vict = "You are grasped by waving and entangling vines!";
+  break;
+
+case SPELL_FIRE_SHIELD: // evocation
+  if (affected_by_spell(victim, SPELL_ACID_SHEATH) || affected_by_spell(victim, SPELL_COLD_SHIELD))
+  {
+    send_to_char(ch, "You are already affected by an elemental shield!\r\n");
+    return;
+  }
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_FSHIELD);
+
+  accum_duration = FALSE;
+  to_vict = "A shield of flames surrounds you.";
+  to_room = "$n is surrounded by shield of flames.";
+  break;
+
+case SPELL_GASEOUS_FORM:
+  af[0].duration = 2 * 10 * level; // 2 minutes / level
+  SET_BIT_AR(af[0].bitvector, AFF_IMMATERIAL);
+  af[1].duration = 2 * 10 * level; // 2 minutes / level
+  SET_BIT_AR(af[1].bitvector, AFF_LEVITATE);
+  to_room = "$n fades into a gaseous form.";
+  to_vict = "You fade into a gaseous form.";
+  break;
+
+case SPELL_FLY:
+  /* Check if grounded by gale spirits */
+  if (affected_by_spell(victim, SKILL_RUSH_OF_GALE_SPIRITS))
+  {
+    send_to_char(ch, "The violent winds prevent %s from taking flight!\r\n", PERS(victim, ch));
+    if (ch != victim)
+      send_to_char(victim, "The violent winds still prevent you from taking flight!\r\n");
+    return;
+  }
+  af[0].duration = 600;
+  SET_BIT_AR(af[0].bitvector, AFF_FLYING);
+  to_room = "$n begins to fly above the ground!";
+  to_vict = "You fly above the ground.";
+  break;
+
+case SPELL_AIR_WALK:
+  af[0].duration = 10 * 10 * level; // 10 minutes / level
+  SET_BIT_AR(af[0].bitvector, AFF_FLYING);
+  to_room = "$n begins to walk on air!";
+  to_vict = "You begin to walk in air.";
+  break;
+
+case SPELL_FREE_MOVEMENT:
+  if (affected_by_spell(victim, AFFECT_MONSTER_PARALYSIS))
+    affect_from_char(victim, AFFECT_MONSTER_PARALYSIS);
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_FREE_MOVEMENT);
+
+  accum_duration = FALSE;
+  to_vict = "Your limbs feel looser as the free movement spell takes effect.";
+  to_room = "$n's limbs now move freer.";
+  break;
+
+case SPELL_GLOBE_OF_INVULN: // abjuration
+  if (affected_by_spell(victim, SPELL_MINOR_GLOBE))
+  {
+    affect_from_char(victim, SPELL_MINOR_GLOBE);
+  }
+
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_GLOBE_OF_INVULN);
+
+  accum_duration = FALSE;
+  to_vict = "A globe of invulnerability surrounds you.";
+  to_room = "$n is surrounded by a globe of invulnerability.";
+  break;
+
+case SPELL_GRACE: // transmutation
+  af[0].location = APPLY_DEX;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+  af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
+  to_vict = "You feel more dexterous!";
+  to_room = "$n's appears to be more dexterous!";
+  break;
+
+case SPELL_GRASPING_HAND: // evocation (also does damage)
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, EVOCATION))
+    return;
+  if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
+  {
+    send_to_char(ch, "Your spell is resisted!\r\n");
+    send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
+  af[0].duration = dice(2, 4) - 1;
+  accum_duration = FALSE;
+  to_room = "$n's is grasped by the spell!";
+  to_vict = "You are grasped by the magical hand!";
+  break;
+
+case SPELL_GREASE: // divination
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, DIVINATION))
+  {
+    send_to_char(ch, "You fail.\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_MOVE;
+  af[0].modifier = (-20 - level) * 10;
+  af[0].duration = level * 2;
+  to_vict = "Your feet are all greased up!";
+  to_room = "$n now has greasy feet!";
+  break;
+
+case SPELL_GREATER_HEROISM: // enchantment
+  if (affected_by_spell(victim, SPELL_HEROISM))
+  {
+    affect_from_char(victim, SPELL_HEROISM);
+  }
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 4;
+  af[0].duration = 12 * level;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].modifier = 4;
+  af[1].duration = 12 * level;
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  af[2].location = APPLY_SAVING_FORT;
+  af[2].modifier = 4;
+  af[2].duration = 12 * level;
+  af[2].bonus_type = BONUS_TYPE_MORALE;
+
+  af[3].location = APPLY_SAVING_REFL;
+  af[3].modifier = 4;
+  af[3].duration = 12 * level;
+  af[3].bonus_type = BONUS_TYPE_MORALE;
+
+  af[4].location = APPLY_HIT;
+  af[4].modifier = MIN(20, level);
+  af[4].duration = 12 * level;
+  af[4].bonus_type = BONUS_TYPE_MORALE;
+
+  GET_HIT(victim) += af[4].modifier;
+
+  to_room = "$n is now very heroic!";
+  to_vict = "You feel very heroic.";
+  break;
+
+case SPELL_GREATER_INVIS: // illusion
+  if (!victim)
+    victim = ch;
+
+  af[0].duration = 10 + (level * 6);
+  af[0].modifier = 4;
+  af[0].location = APPLY_AC_NEW;
+  SET_BIT_AR(af[0].bitvector, AFF_INVISIBLE);
+  to_vict = "You vanish.";
+  to_room = "$n slowly fades out of existence.";
+  break;
+
+case SPELL_GREATER_MAGIC_FANG:
+  if (!IS_ANIMAL(victim))
+  {
+    send_to_char(ch, "Magic fang can only be cast upon animals.\r\n");
+    return;
+  }
+  af[0].location = APPLY_HITROLL;
+  if (CLASS_LEVEL(ch, CLASS_DRUID) >= 20)
+    af[0].modifier = 5;
+  else if (CLASS_LEVEL(ch, CLASS_DRUID) >= 16)
+    af[0].modifier = 4;
+  else if (CLASS_LEVEL(ch, CLASS_DRUID) >= 12)
+    af[0].modifier = 3;
+  else if (CLASS_LEVEL(ch, CLASS_DRUID) >= 8)
+    af[0].modifier = 2;
+  else
+    af[0].modifier = 1;
+  af[0].duration = 5 * level;
+
+  to_room = "$n is now affected by magic fang!";
+  to_vict = "You are suddenly empowered by magic fang.";
+  break;
+
+case SPELL_MINOR_ILLUSION: // illusion
+  if (affected_by_spell(victim, SPELL_MINOR_ILLUSION))
+  {
+    send_to_char(ch, "You already have an illusory double.\r\n");
+    return;
+  }
+  af[0].duration = 300;
+  SET_BIT_AR(af[0].bitvector, AFF_MIRROR_IMAGED);
+  to_room = "$n grins as a duplicate image pops up and smiles!";
+  to_vict = "You watch as a duplicate image pops up and smiles at you!";
+  GET_IMAGES(victim) = 1;
+  break;
+
+case SPELL_GREATER_MIRROR_IMAGE: // illusion
+  if (affected_by_spell(victim, SPELL_MINOR_ILLUSION))
+  {
+    affect_from_char(victim, SPELL_MINOR_ILLUSION);
+  }
+  if (affected_by_spell(victim, SPELL_MIRROR_IMAGE))
+  {
+    affect_from_char(victim, SPELL_MIRROR_IMAGE);
+  }
+  if (affected_by_spell(victim, SPELL_GREATER_MIRROR_IMAGE))
+  {
+    affect_from_char(victim, SPELL_GREATER_MIRROR_IMAGE);
+  }
+
+  af[0].duration = 300;
+  SET_BIT_AR(af[0].bitvector, AFF_MIRROR_IMAGED);
+  to_room = "$n grins as a host of identical images shimmer into being around $m!";
+  to_vict = "You watch as a host of identical images shimmer into being around you!";
+  GET_IMAGES(victim) = 6 + (level / 3);
+  break;
+
+case SPELL_GREATER_SPELL_MANTLE: // abjuration
+  if (affected_by_spell(victim, SPELL_MANTLE))
+  {
+    affect_from_char(victim, SPELL_MANTLE);
+  }
+
+  af[0].duration = level * 4;
+  SET_BIT_AR(af[0].bitvector, AFF_SPELL_MANTLE);
+  GET_SPELL_MANTLE(victim) = 4;
+  accum_duration = FALSE;
+  to_room = "$n begins to shimmer from a greater magical mantle!";
+  to_vict = "You begin to shimmer from a greater magical mantle.";
+  break;
+
+case SPELL_HALT_UNDEAD: // necromancy
+  if (!IS_UNDEAD(victim))
+  {
+    send_to_char(ch, "Your target is not undead.\r\n");
+    return;
+  }
+  if (GET_LEVEL(victim) > 11)
+  {
+    send_to_char(ch, "Your target is too powerful to be affected by this enchantment.\r\n");
+    return;
+  }
+  if (paralysis_immunity(victim))
+    return;
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, paralysis_bonus, casttype, level, NECROMANCY))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+  af[0].duration = dice(1, 3) + 1;
+  to_room = "$n is overcome by a powerful hold spell!";
+  to_vict = "You are overcome by a powerful hold spell!";
+  break;
+
+case SPELL_HASTE: // abjuration
+  if (affected_by_spell(victim, SPELL_SLOW))
+  {
+    affect_from_char(victim, SPELL_SLOW);
+    send_to_char(ch, "You dispel the slow spell!\r\n");
+    send_to_char(victim, "Your slow spell is dispelled!\r\n");
+    return;
+  }
+
+  af[0].duration = (level * 12);
+  SET_BIT_AR(af[0].bitvector, AFF_HASTE);
+  to_room = "$n begins to speed up!";
+  to_vict = "You begin to speed up!";
+  break;
+
+case SPELL_SHADOW_WALK: // illusion
+
+  af[0].location = APPLY_DEX;
+  af[0].modifier = 2;
+  af[0].duration = MIN(10, level);
+  af[0].bonus_type = BONUS_TYPE_INHERENT;
+
+  to_room = "$n melds with the shadow realm, giving $m blinding speed.";
+  to_vict = "You meld with the shadow realm, giving you blinding speed.";
+  break;
+
+case SPELL_HEROISM: // necromancy
+  if (affected_by_spell(victim, SPELL_GREATER_HEROISM))
+  {
+    send_to_char(ch, "The target is already heroic!\r\n");
+    return;
+  }
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 2;
+  af[0].duration = 300;
+
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].modifier = 2;
+  af[1].duration = 300;
+
+  af[2].location = APPLY_SAVING_FORT;
+  af[2].modifier = 2;
+  af[2].duration = 300;
+
+  af[3].location = APPLY_SAVING_REFL;
+  af[3].modifier = 2;
+  af[3].duration = 300;
+
+  to_room = "$n is now heroic!";
+  to_vict = "You feel heroic.";
+  break;
+
+case SPELL_HIDEOUS_LAUGHTER: // enchantment
+  if (GET_LEVEL(victim) > 8)
+  {
+    send_to_char(ch, "Your target is too powerful to be affected by this illusion.\r\n");
+    return;
+  }
+  if (paralysis_immunity(victim))
+    return;
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    paralysis_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus + paralysis_bonus, casttype,
+                  level, ENCHANTMENT))
+  {
+    return;
+  }
+
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+  af[0].duration = dice(1, 4);
+  to_room = "$n is overcome by a fit of hideous laughter!";
+  to_vict = "You are overcome by a fit of hideous luaghter!";
+  break;
+
+case ABILITY_PARALYZING_TOUCH:
+  if (paralysis_immunity(victim))
+    return;
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    paralysis_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_FORT, enchantment_bonus + paralysis_bonus, casttype, level,
+                  NECROMANCY))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+  af[0].duration = dice(1, 4 + 1);
+  to_room = "$n freezes in place!";
+  to_vict = "You freeze in place!";
+  break;
+
+case ABILITY_WEAKENING_TOUCH:
+  if (mag_resistance(ch, victim, 0))
+    return;
+  af[0].duration = level;
+  af[0].location = APPLY_STR;
+  af[0].modifier = -dice(1, 6);
+  af[0].bonus_type = BONUS_TYPE_PROFANE;
+  to_vict = "You feel your body and strength wither!";
+  to_room = "$n begins to wither before your eyes!";
+  break;
+
+case ABILITY_DEGENERATIVE_TOUCH:
+  if (mag_resistance(ch, victim, 0))
+    return;
+  af[0].duration = level;
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -2;
+  af[0].bonus_type = BONUS_TYPE_PROFANE;
+  af[1].duration = level;
+  af[1].location = APPLY_DAMROLL;
+  af[1].modifier = -2;
+  af[1].bonus_type = BONUS_TYPE_PROFANE;
+  to_vict = "You feel your abilities wither!";
+  to_room = "$n begins to wither before your eyes!";
+  break;
+
+case ABILITY_DESTRUCTIVE_TOUCH:
+  if (mag_resistance(ch, victim, 0))
+    return;
+  af[0].duration = level;
+  af[0].location = APPLY_CON;
+  af[0].modifier = -dice(1, 6);
+  af[0].bonus_type = BONUS_TYPE_PROFANE;
+  to_vict = "You feel your body and hardiness wither!";
+  to_room = "$n begins to wither before your eyes!";
+  break;
+
+
+case SPELL_HOLD_ANIMAL: // enchantment
+
+  if (!IS_ANIMAL(victim))
+  {
+    send_to_char(ch, "This spell is only effective on animals.\r\n");
+    return;
+  }
+
+  if (paralysis_immunity(victim))
+  {
+    send_to_char(ch, "Your target is unfazed.\r\n");
+    return;
+  }
+  if (GET_LEVEL(victim) > 11)
+  {
+    send_to_char(ch, "Your target is too powerful to be affected by this enchantment.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    paralysis_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+  af[0].duration = dice(1, 3) + 1;
+  to_room = "$n is overcome by a powerful hold spell!";
+  to_vict = "You are overcome by a powerful hold spell!";
+  break;
+
+case SPELL_HOLD_PERSON: // enchantment
+  if (GET_LEVEL(victim) > 11)
+  {
+    send_to_char(ch, "Your target is too powerful to be affected by this enchantment.\r\n");
+    return;
+  }
+  if (!IS_LIVING(victim))
+  {
+    send_to_char(ch, "This spell only works on living targets.\r\n");
+    return;
+  }
+  if (paralysis_immunity(victim))
+  {
+    send_to_char(ch, "Your target is unfazed.\r\n");
+    return;
+  }
+  if (paralysis_immunity(victim))
+  {
+    send_to_char(ch, "Your target is unfazed.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    paralysis_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+  af[0].duration = dice(1, 3) + 1;
+  to_room = "$n is overcome by a powerful hold spell!";
+  to_vict = "You are overcome by a powerful hold spell!";
+  break;
+
+case SPELL_HOLD_MONSTER: // enchantment
+  if (!IS_LIVING(victim))
+  {
+    send_to_char(ch, "This spell only works on living targets.\r\n");
+    return;
+  }
+  if (paralysis_immunity(victim))
+  {
+    send_to_char(ch, "Your target is unfazed.\r\n");
+    return;
+  }
+  if (paralysis_immunity(victim))
+  {
+    send_to_char(ch, "Your target is unfazed.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    paralysis_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+  af[0].duration = dice(1, 3) + 2;
+  to_room = "$n is overcome by a powerful hold spell!";
+  to_vict = "You are overcome by a powerful hold spell!";
+  break;
+
+case ABILITY_BAAZ_DRACONIAN_DEATH_THROES:
+  if (paralysis_immunity(victim))
+  {
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    paralysis_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+  af[0].duration = 2;
+  to_room = "$n is held fast by the paralyzing gas!";
+  to_vict = "You are held fast by the paralyzing gas!";
+  break;
+
+case SPELL_HORIZIKAULS_BOOM: // evocation
+  if (!can_deafen(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem deafable.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, EVOCATION))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_DEAF);
+  af[0].duration = dice(2, 4);
+  to_room = "$n is deafened by the blast!";
+  to_vict = "You feel deafened by the blast!";
+  break;
+
+case SPELL_INFRAVISION: // divination, shared
+  af[0].duration = 300 + level * 25;
+  SET_BIT_AR(af[0].bitvector, AFF_INFRAVISION);
+  to_vict = "Your eyes glow red.";
+  to_room = "$n's eyes glow red.";
+  break;
+
+case SPELL_INTERPOSING_HAND: // evocation
+  if (mag_resistance(ch, victim, 0))
+    return;
+  // no save
+
+  af[0].location = APPLY_HITROLL;
+  af[0].duration = 4 + level;
+  af[0].modifier = -4;
+
+  to_room = "A disembodied hand moves in front of $n!";
+  to_vict = "A disembodied hand moves in front of you!";
+  break;
+
+case SPELL_INVISIBLE: // illusion
+  if (!victim)
+    victim = ch;
+
+  af[0].duration = 300 + (level * 6);
+  af[0].modifier = 4;
+  af[0].location = APPLY_AC_NEW;
+  SET_BIT_AR(af[0].bitvector, AFF_INVISIBLE);
+  to_vict = "You vanish.";
+  to_room = "$n slowly fades out of existence.";
+  break;
+
+case SPELL_REPULSION: // abjuration
+  if (!victim)
+    victim = ch;
+
+  // setup the data.
+  if (ch->char_specials.repulse_blacklist != NULL)
+    free_list(ch->char_specials.repulse_blacklist);
+  ch->char_specials.repulse_blacklist = create_list();
+  if (ch->char_specials.repulse_whitelist != NULL)
+    free_list(ch->char_specials.repulse_whitelist);
+  ch->char_specials.repulse_whitelist = create_list();
+
+  // Add the affect
+  af[0].duration = level;
+  af[0].modifier = 0;
+  af[0].location = APPLY_NONE;
+  SET_BIT_AR(af[0].bitvector, AFF_REPULSION);
+  to_vict = "A bubble of repulsion forms around you.";
+  to_room = "$n now has a bubble of force around them.";
+  break;
+
+case SPELL_IRON_GUTS: // transmutation
+  af[0].location = APPLY_SAVING_FORT;
+  af[0].modifier = 3;
+  af[0].duration = 300;
+
+  to_room = "$n now has guts tough as iron!";
+  to_vict = "You feel like your guts are tough as iron!";
+  break;
+
+case SPELL_IRONSKIN: // transmutation
+  if (affected_by_spell(victim, SPELL_STONESKIN))
+  {
+    affect_from_char(victim, SPELL_STONESKIN);
+  }
+  if (affected_by_spell(victim, WARLOCK_DARK_FORESIGHT))
+  {
+    affect_from_char(victim, WARLOCK_DARK_FORESIGHT);
+  }
+  if (affected_by_spell(victim, SPELL_EPIC_WARDING))
+  {
+    send_to_char(ch, "They already have a better ward active.\r\n");
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_WARDED);
+  af[0].duration = 600;
+  to_room = "$n's skin takes on the texture of iron!";
+  to_vict = "Your skin takes on the texture of iron!";
+  level = MAX(10, level);
+  GET_STONESKIN(victim) = level * 35;
+  break;
+
+case SPELL_IRRESISTIBLE_DANCE: // enchantment
+  if (mag_resistance(ch, victim, 0))
+    return;
+
+  // no save, unless have special feat
+  if (HAS_FEAT(ch, FEAT_PARALYSIS_RESIST))
+  {
+    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+      paralysis_bonus += get_evolution_appearance_save_bonus(victim);
+    savingthrow(ch, victim, SAVING_WILL, paralysis_bonus, /* +4 bonus from feat */
+                casttype, level, ENCHANTMENT);
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+  af[0].duration = dice(1, 3) + 1;
+  to_room = "$n begins to dance uncontrollably!";
+  to_vict = "You begin to dance uncontrollably!";
+  break;
+
+case SPELL_JUMP: // transmutation
+
+  af[0].duration = (CLASS_LEVEL(ch, CLASS_DRUID) + CLASS_LEVEL(ch, CLASS_RANGER)) * 10;
+  SET_BIT_AR(af[0].bitvector, AFF_ACROBATIC);
+
+  accum_affect = FALSE;
+  accum_duration = FALSE;
+  to_room = "$n feels much lighter on $s feet.";
+  to_vict = "You feel much lighter on your feet.";
+  break;
+
+case SPELL_MAGE_ARMOR: // conjuration
+  if (affected_by_spell(victim, SPELL_EPIC_MAGE_ARMOR))
+  {
+    send_to_char(victim, "You are affected already by a more powerful magical armoring!\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 4;
+  af[0].duration = 600;
+  af[0].bonus_type = BONUS_TYPE_ARMOR;
+  accum_duration = FALSE;
+  to_vict = "You feel someone protecting you.";
+  to_room = "$n is surrounded by magical armor!";
+  break;
+
+case SPELL_EFFORTLESS_ARMOR: // transmutation
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1 + MIN(5, level / 5);
+  af[0].duration = 12 * level;
+  af[0].bonus_type = BONUS_TYPE_UNIVERSAL;
+  accum_duration = FALSE;
+  to_vict = "You feel the restrictiveness of your armor lessen";
+  to_room = "$n appears to be moving more fluidly.";
+  break;
+
+case SPELL_MAGIC_FANG:
+
+  if (!IS_ANIMAL(victim))
+  {
+    send_to_char(ch, "Magic fang can only be cast upon animals.\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 1;
+  af[0].duration = level;
+
+  to_room = "$n is now affected by magic fang!";
+  to_vict = "You are suddenly empowered by magic fang.";
+  break;
+
+case SPELL_MASS_CHARISMA: // transmutation
+  if (affected_by_spell(victim, SPELL_CHARISMA))
+  {
+    affect_from_char(victim, SPELL_CHARISMA);
+  }
+
+  af[0].location = APPLY_CHA;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+  to_vict = "You feel more charismatic!";
+  to_room = "$n's charisma increases!";
+  break;
+
+case SPELL_MASS_CUNNING: // transmutation
+  if (affected_by_spell(victim, SPELL_CUNNING))
+  {
+    affect_from_char(victim, SPELL_CUNNING);
+  }
+
+  af[0].location = APPLY_INT;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+
+  to_vict = "You feel more intelligent!";
+  to_room = "$n's intelligence increases!";
+  break;
+
+case SPELL_MASS_ENDURANCE: // transmutation
+  if (affected_by_spell(victim, SPELL_MASS_ENHANCE))
+  {
+    send_to_char(ch, "Your target already has a physical enhancement spell in effect.\r\n");
+    send_to_char(
+        victim,
+        "You already have a physical enhancement spell in effect! (mass endurance failed)\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_ENDURANCE))
+  {
+    affect_from_char(victim, SPELL_ENDURANCE);
+  }
+
+  af[0].location = APPLY_CON;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+  to_vict = "You feel more hardy!";
+  to_room = "$n begins to feel more hardy!";
+  break;
+
+case SPELL_MASS_GRACE: // transmutation
+  if (affected_by_spell(victim, SPELL_MASS_ENHANCE))
+  {
+    send_to_char(ch, "Your target already has a physical enhancement spell in effect.\r\n");
+    send_to_char(
+        victim, "You already have a physical enhancement spell in effect! (mass grace failed)\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_GRACE))
+  {
+    affect_from_char(victim, SPELL_GRACE);
+  }
+
+  af[0].location = APPLY_DEX;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+  to_vict = "You feel more dexterous!";
+  to_room = "$n's appears to be more dexterous!";
+  break;
+
+case SPELL_MASS_STRENGTH: // transmutation
+  if (affected_by_spell(victim, SPELL_MASS_ENHANCE))
+  {
+    send_to_char(ch, "Your target already has a physical enhancement spell in effect.\r\n");
+    send_to_char(
+        victim,
+        "You already have a physical enhancement spell in effect! (mass strength failed)\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_STRENGTH))
+  {
+    affect_from_char(victim, SPELL_STRENGTH);
+  }
+
+  af[0].location = APPLY_STR;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+  to_vict = "You feel stronger!";
+  to_room = "$n's muscles begin to bulge!";
+  break;
+
+case SPELL_MASS_WISDOM: // transmutation
+  if (affected_by_spell(victim, SPELL_WISDOM))
+  {
+    affect_from_char(victim, SPELL_WISDOM);
+  }
+
+  af[0].location = APPLY_WIS;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+  to_vict = "You feel more wise!";
+  to_room = "$n's wisdom increases!";
+  break;
+
+case SPELL_MASS_ENHANCE: // transmutation
+  if (affected_by_spell(victim, SPELL_GRACE))
+  {
+    affect_from_char(victim, SPELL_GRACE);
+  }
+  if (affected_by_spell(victim, SPELL_MASS_GRACE))
+  {
+    affect_from_char(victim, SPELL_MASS_GRACE);
+  }
+  if (affected_by_spell(victim, SPELL_ENDURANCE))
+  {
+    affect_from_char(victim, SPELL_ENDURANCE);
+  }
+  if (affected_by_spell(victim, SPELL_MASS_ENDURANCE))
+  {
+    affect_from_char(victim, SPELL_MASS_ENDURANCE);
+  }
+  if (affected_by_spell(victim, SPELL_MASS_STRENGTH))
+  {
+    affect_from_char(victim, SPELL_MASS_STRENGTH);
+  }
+  if (affected_by_spell(victim, SPELL_STRENGTH))
+  {
+    affect_from_char(victim, SPELL_STRENGTH);
+  }
+
+  af[0].location = APPLY_STR;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+  af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
+
+  af[1].location = APPLY_DEX;
+  af[1].duration = (level * 12) + 100;
+  af[1].modifier = 2 + (level / 5);
+  af[1].bonus_type = BONUS_TYPE_ENHANCEMENT;
+
+  af[2].location = APPLY_CON;
+  af[2].duration = (level * 12) + 100;
+  af[2].modifier = 2 + (level / 5);
+  af[2].bonus_type = BONUS_TYPE_ENHANCEMENT;
+
+  to_vict = "You feel your physical attributes enhanced!";
+  to_room = "$n's physical attributes are enhanced!";
+  break;
+
+case SPELL_MASS_HOLD_PERSON: // enchantment
+  if (paralysis_immunity(victim))
+  {
+    send_to_char(ch, "Your target is unfazed.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    paralysis_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + paralysis_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+  af[0].duration = dice(1, 3) + 1;
+  to_room = "$n is overcome by a powerful hold spell!";
+  to_vict = "You are overcome by a powerful hold spell!";
+  break;
+
+case SPELL_MINOR_GLOBE: // abjuration
+  if (affected_by_spell(victim, SPELL_GLOBE_OF_INVULN))
+  {
+    send_to_char(ch, "You are already affected by a globe spell!\r\n");
+    return;
+  }
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_MINOR_GLOBE);
+
+  accum_duration = FALSE;
+  to_vict = "A minor globe of invulnerability surrounds you.";
+  to_room = "$n is surrounded by a minor globe of invulnerability.";
+  break;
+
+case SPELL_MIND_BLANK: // abjuration
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_MIND_BLANK);
+
+  accum_duration = FALSE;
+  to_vict = "Your mind becomes blank from harmful magicks.";
+  to_room = "$n's mind becomes blanked from harmful magicks.";
+  break;
+
+case SPELL_MIND_FOG: // illusion
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod + illusion_bonus, casttype, level, ILLUSION))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  af[0].location = APPLY_SAVING_WILL;
+  af[0].duration = 10 + level;
+  af[0].modifier = -10;
+  to_room = "$n reels in confusion as a mind fog strikes $e!";
+  to_vict = "You reel in confusion as a mind fog spell strikes you!";
+  break;
+
+case SPELL_MIRROR_IMAGE: // illusion
+  if (affected_by_spell(victim, SPELL_GREATER_MIRROR_IMAGE))
+  {
+    send_to_char(victim, "You are already affected by greater mirror image!\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_MINOR_ILLUSION))
+  {
+    affect_from_char(victim, SPELL_MINOR_ILLUSION);
+  }
+
+  if (affected_by_spell(victim, SPELL_MIRROR_IMAGE))
+  {
+    affect_from_char(victim, SPELL_MIRROR_IMAGE);
+  }
+
+  af[0].duration = 300;
+  SET_BIT_AR(af[0].bitvector, AFF_MIRROR_IMAGED);
+  to_room = "$n grins as multiple images pop up and smiles!";
+  to_vict = "You watch as multiple images pop up and smiles at you!";
+  GET_IMAGES(victim) = 4 + MIN(5, (int)(level / 3));
+  break;
+
+case SPELL_BANISHING_BLADE:
+  af[0].duration = level;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1;
+  to_vict = "A blade of bright green energy appears beside you.";
+  to_room = "A blade of bright green energy appears beside $n.";
+  break;
+
+case SPELL_PLANAR_SOUL:
+  if (affected_by_spell(ch, AFFECT_PLANAR_SOUL_SURGE))
+  {
+    send_to_char(ch, "You cannot cast planar soul when you're already under the effect of a "
+                     "planar soul surge.\r\n");
+    return;
+  }
+  af[0].duration = level * 600;
+  af[0].location = APPLY_INITIATIVE;
+  af[0].modifier = 2;
+  af[0].bonus_type = BONUS_TYPE_MORALE;
+  SET_BIT_AR(af[0].bitvector, AFF_DETECT_ALIGN);
+
+  af[1].duration = level * 600;
+  af[1].location = APPLY_SKILL;
+  af[1].modifier = 2;
+  af[1].specific = ABILITY_PERCEPTION;
+  af[1].bonus_type = BONUS_TYPE_MORALE;
+
+  to_vict = "You feel the power of the outer planes fuse with your soul.";
+  to_room = "An unknown power surges through $n's body.";
+  break;
+
+case SPELL_HOSTILE_JUXTAPOSITION:
+  if (affected_by_spell(ch, SPELL_GREATER_HOSTILE_JUXTAPOSITION))
+  {
+    send_to_char(ch, "You are already under the effect of a greater hostile juxtaposition.\r\n");
+    return;
+  }
+  af[0].duration = level;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 1;
+  to_vict = "You sense a supernatural ability to reflect the next attack against you.";
+  to_room = "You seem a gleam in $n's eye.";
+  break;
+
+case SPELL_GREATER_HOSTILE_JUXTAPOSITION:
+  if (affected_by_spell(ch, SPELL_HOSTILE_JUXTAPOSITION))
+  {
+    affect_from_char(ch, SPELL_HOSTILE_JUXTAPOSITION);
+  }
+  af[0].duration = level;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 3;
+  to_vict = "You sense a supernatural ability to reflect the next few attacks against you.";
+  to_room = "You seem a gleam in $n's eye.";
+  break;
+
+case SPELL_NIGHTMARE: // illusion
+  if (mag_resistance(ch, victim, 0))
+    return;
+
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus = get_evolution_appearance_save_bonus(victim);
+
+  if (savingthrow(ch, victim, SAVING_FORT, dc_mod + illusion_bonus + misc_bonus, casttype, level,
+                  ILLUSION))
+    return;
+
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  SET_BIT_AR(af[0].bitvector, AFF_FATIGUED);
+  GET_MOVE(victim) -= level;
+  af[0].duration = level;
+  to_room = "$n is overcome by overwhelming fatigue from the nightmare!";
+  to_vict = "You are overcome by overwhelming fatigue from the nightmare!";
+  break;
+
+case SPELL_NON_DETECTION:
+  af[0].duration = 25 + (level * 12);
+  SET_BIT_AR(af[0].bitvector, AFF_NON_DETECTION);
+  to_room = "$n briefly glows green!";
+  to_vict = "You feel protection from scrying.";
+  break;
+
+case SPELL_POISON: // enchantment, shared
+  // poison check made above in passed_poison_checks
+  af[0].location = APPLY_STR;
+  if (casttype == CAST_INNATE || casttype == CAST_WEAPON_POISON) /* trelux for example */
+    af[0].duration = GET_LEVEL(ch) * 5;
+  else
+    af[0].duration = level * 12;
+  if (KNOWS_DISCOVERY(ch, ALC_DISC_MALIGNANT_POISON))
+    af[0].duration *= 1.5;
+  af[0].modifier = -2;
+  SET_BIT_AR(af[0].bitvector, AFF_POISON);
+  to_vict = "You feel very sick.";
+  to_room = "$n gets violently ill!";
+  break;
+
+case SPELL_POISON_BREATH: // evocation
+  // poison check made above in passed_poison_checks
+  // Apply CON debuff: 1d4 + 1 per size category above small
+  {
+    int size_bonus = MAX(0, GET_SIZE(ch) - SIZE_SMALL);
+    af[0].location = APPLY_CON;
+    af[0].duration = level * 10;
+    af[0].modifier = -(dice(1, 4) + size_bonus);
+    SET_BIT_AR(af[0].bitvector, AFF_POISON);
+    to_vict = "You inhale the toxic fumes and feel your vitality draining away!";
+    to_room = "$n chokes on toxic fumes, looking weakened!";
+  }
+  break;
+
+case SPELL_WIND_WALL:
+  if (ROOM_FLAGGED(IN_ROOM(victim), ROOM_FOG))
+  {
+    REMOVE_BIT_AR(ROOM_FLAGS(IN_ROOM(victim)), ROOM_FOG);
+    send_to_room(IN_ROOM(victim), "The wall of wind disperses the fog.\r\n");
+  }
+  af[0].duration = level;
+  SET_BIT_AR(af[0].bitvector, AFF_WIND_WALL);
+  to_vict = "You are surrounded by a swirling wall of wind.";
+  to_room = "$n is surrounded by a swirling wall of wind.";
+  break;
+
+case SPELL_POWER_WORD_BLIND: // necromancy
+  if (!can_blind(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (is_immune_mind_affecting(ch, victim, true))
+    return;
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -4;
+  af[0].duration = dice(1, 4) + 1;
+  SET_BIT_AR(af[0].bitvector, AFF_BLIND);
+
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = -4;
+  af[1].duration = dice(1, 4) + 1;
+  SET_BIT_AR(af[1].bitvector, AFF_BLIND);
+
+  to_room = "$n seems to be blinded!";
+  to_vict = "You have been blinded!";
+  break;
+
+case SPELL_POWER_WORD_STUN: // divination
+  if (!can_stun(victim))
+  {
+    send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (is_immune_mind_affecting(ch, victim, true))
+    return;
+  // no save
+
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  af[0].duration = dice(1, 4);
+  to_room = "$n is stunned by a powerful magical word!";
+  to_vict = "You are stunned by a powerful magical word!";
+  break;
+
+case SPELL_PRAYER:
+  if (affected_by_spell(victim, SPELL_BLESS))
+  {
+    affect_from_char(victim, SPELL_BLESS);
+  }
+  if (affected_by_spell(victim, SPELL_AID))
+  {
+    affect_from_char(victim, SPELL_AID);
+  }
+
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = 5;
+  af[0].duration = 300;
+  af[0].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[1].location = APPLY_DAMROLL;
+  af[1].modifier = 5;
+  af[1].duration = 300;
+  af[1].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[2].location = APPLY_SAVING_WILL;
+  af[2].modifier = 3;
+  af[2].duration = 300;
+  af[2].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[3].location = APPLY_SAVING_FORT;
+  af[3].modifier = 3;
+  af[3].duration = 300;
+  af[3].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[4].location = APPLY_SAVING_REFL;
+  af[4].modifier = 3;
+  af[4].duration = 300;
+  af[4].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  af[5].location = APPLY_HIT;
+  af[5].modifier = dice(4, 12) + level;
+  af[5].duration = 300;
+  af[5].bonus_type = BONUS_TYPE_CIRCUMSTANCE;
+
+  GET_HIT(victim) += af[5].modifier;
+
+  to_room = "$n is now divinely blessed and aided!";
+  to_vict = "You feel divinely blessed and aided.";
+  break;
+
+case SPELL_PRISMATIC_SPRAY: // illusion, does damage too
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    paralysis_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, illusion_bonus + paralysis_bonus, casttype, level,
+                  ILLUSION))
+  {
+    return;
+  }
+
+  switch (dice(1, 4))
+  {
+  case 1:
+    if (!can_stun(victim))
     {
-      send_to_char(ch, "The target is too powerful for this enchantment!\r\n");
+      send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
       return;
     }
-    if (sleep_immunity(victim))
+    SET_BIT_AR(af[0].bitvector, AFF_STUN);
+    af[0].duration = dice(1, 6);
+    to_room = "$n is stunned by the colors!";
+    to_vict = "You are stunned by the colors!";
+    break;
+  case 2:
+    if (paralysis_immunity(victim))
     {
       send_to_char(ch, "Your target is unfazed.\r\n");
       return;
     }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (!CONFIG_PK_ALLOWED && !IS_NPC(ch) && !IS_NPC(victim))
-      return;
-    if (MOB_FLAGGED(victim, MOB_NOSLEEP))
-    {
-      send_to_char(ch, "Your victim doesn't seem vulnerable to your spell.");
-      return;
-    }
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus = get_evolution_appearance_save_bonus(victim);
-    if (affected_by_spell(victim, SPELL_LULLABY))
-      misc_bonus -= 2;
-    if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, ENCHANTMENT))
-    {
-      return;
-    }
-
-    af[0].duration = 100 + (level * 6);
-    SET_BIT_AR(af[0].bitvector, AFF_SLEEP);
-
-    if (GET_POS(victim) > POS_SLEEPING)
-    {
-      send_to_char(victim, "You feel very sleepy...  Zzzz......\r\n");
-      act("$n goes to sleep.", TRUE, victim, 0, 0, TO_ROOM);
-      if (FIGHTING(victim))
-        stop_fighting(victim);
-      change_position(victim, POS_SLEEPING);
-      if (FIGHTING(ch) == victim)
-        stop_fighting(ch);
-    }
+    SET_BIT_AR(af[0].bitvector, AFF_PARALYZED);
+    af[0].duration = dice(1, 4);
+    to_room = "$n is paralyzed by the colors!";
+    to_vict = "You are paralyzed by the colors!";
     break;
-
-  case SPELL_SLOW: // abjuration
-    if (affected_by_spell(victim, SPELL_HASTE))
-    {
-      affect_from_char(victim, SPELL_HASTE);
-      send_to_char(ch, "You dispel the haste spell!\r\n");
-      send_to_char(victim, "Your haste spell is dispelled!\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
-    {
-      send_to_char(ch, "Your spell is resisted!\r\n");
-      send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
-      return;
-    }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, ABJURATION))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-
-    af[1].duration = (level * 12);
-    SET_BIT_AR(af[0].bitvector, AFF_SLOW);
-    to_room = "$n begins to slow down!";
-    to_vict = "You feel yourself slow down!";
-    break;
-
-  case SPELL_SPELL_MANTLE: // abjuration
-    if (affected_by_spell(victim, SPELL_GREATER_SPELL_MANTLE))
-    {
-      send_to_char(ch, "A magical mantle is already in effect on target.\r\n");
-      return;
-    }
-
-    af[0].duration = level * 3;
-    SET_BIT_AR(af[0].bitvector, AFF_SPELL_MANTLE);
-    GET_SPELL_MANTLE(victim) = 2;
-    accum_duration = FALSE;
-    to_room = "$n begins to shimmer from a magical mantle!";
-    to_vict = "You begin to shimmer from a magical mantle.";
-    break;
-
-  case SPELL_SPELL_RESISTANCE:
-    af[0].duration = 50 + level;
-    SET_BIT_AR(af[0].bitvector, AFF_SPELL_RESISTANT);
-
-    accum_duration = FALSE;
-    to_vict = "You feel your spell resistance increase.";
-    to_room = "$n's spell resistance increases.";
-    break;
-
-  case SPELL_SPELL_TURNING: // abjuration
-    af[0].duration = 100;
-    SET_BIT_AR(af[0].bitvector, AFF_SPELL_TURNING);
-
-    accum_duration = FALSE;
-    to_vict = "A spell-turning shield surrounds you.";
-    to_room = "$n is surrounded by a spell turning shield.";
-    break;
-
-    case SPELL_ACID_FOG: // acid fog (conjuration)
-      if (AFF_FLAGGED(victim, AFF_WIND_WALL))
-      {
-        send_to_char(ch, "The wall of wind surrounding you blows away the acid fog.\r\n");
-        act("A wall of wind surrounding $n dissipates the acid fog", FALSE, ch, 0, 0, TO_ROOM);
-        affect_from_char(victim, SPELL_ACID_FOG);
-        return;
-      }
-      af[0].duration = level;
-      af[0].location = APPLY_SPECIAL;
-      af[0].modifier = 0;
-      to_room = "$n is covered in the acid fog!";
-      to_vict = "You are covered in the acid fog!";
-      break;
-
-  case SPELL_STINKING_CLOUD: // conjuration
-    if (!can_nauseate(victim))
-    {
-      send_to_char(ch, "Your opponent doesn't seem to be affected by stinky clouds.\r\n");
-      return;
-    }
-    if (AFF_FLAGGED(victim, AFF_WIND_WALL))
-    {
-      send_to_char(ch, "The wall of wind surrounding you blows away the stench.\r\n");
-      act("A wall of wind surrounding $n dissipates the stench", FALSE, ch, 0, 0, TO_ROOM);
-      return;
-    }
-    if (GET_LEVEL(victim) >= 10)
-    {
-      GET_DC_BONUS(ch) -= 2;
-    }
-    if (GET_LEVEL(victim) >= 20)
-    {
-      GET_DC_BONUS(ch) -= 2;
-    }
-    if (GET_LEVEL(victim) >= 30)
-    {
-      GET_DC_BONUS(ch) -= 2;
-    }
-    if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, ABJURATION))
-    {
-      return;
-    }
-
-    SET_BIT_AR(af[0].bitvector, AFF_NAUSEATED);
-    af[0].duration = 10;
-    to_room = "$n becomes nauseated from the stinky fumes!";
-    to_vict = "You become nauseated from the stinky fumes!";
-    break;
-
-  case SPELL_STONESKIN:
-    if (affected_by_spell(victim, SPELL_EPIC_WARDING) ||
-        affected_by_spell(victim, SPELL_IRONSKIN) ||
-        affected_by_spell(victim, WARLOCK_DARK_FORESIGHT))
-    {
-      send_to_char(ch, "A magical ward is already in effect on target.\r\n");
-      return;
-    }
-    /* Remove the old affect (and its DR) before creating the refreshed pool.
-     * The generic buff replacement below would otherwise remove the new DR too. */
-    affect_from_char(victim, SPELL_STONESKIN);
-    af[0].location = APPLY_DR;
-    af[0].modifier = 0;
-    af[0].duration = 600;
-    to_room = "$n's skin becomes hard as rock!";
-    to_vict = "Your skin becomes hard as stone.";
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_MATERIAL;
-    new_dr->bypass_val[0] = MATERIAL_ADAMANTINE;
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[1] = 0; /* Unused. */
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; /* Unused. */
-
-    new_dr->amount = 10;
-    new_dr->max_damage = MAX(MIN(150, level * 10), 60);
-    new_dr->spell = SPELL_STONESKIN;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-
-    break;
-
-  case SPELL_CUSHIONING_BANDS:
-    af[0].location = APPLY_DR;
-    af[0].modifier = 0;
-    af[0].duration = 600;
-    to_room = "$n's outer form ripples as unseen bands form a guard around $m.";
-    to_vict =
-        "The space around your body ripples as unseen bands of force form a guard around you.";
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_DAMTYPE;
-    new_dr->bypass_val[0] = DAM_SLICE;
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_DAMTYPE;
-    new_dr->bypass_val[1] = DAM_PUNCTURE;
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; /* Unused. */
-
-    new_dr->amount = 2;
-    new_dr->max_damage = MAX(MIN(120, level * 10), 60);
-    new_dr->spell = SPELL_CUSHIONING_BANDS;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-
-    break;
-
-  case RACIAL_ABILITY_CRYSTAL_BODY:
-
-    /* Remove the dr. */
-    for (dr = GET_DR(ch); dr != NULL; dr = next_dr)
-    {
-      next_dr = dr->next; /* Save next pointer before potential removal */
-      if (dr->spell == spellnum)
-      {
-        REMOVE_FROM_LIST(dr, GET_DR(ch), next);
-        free(dr); /* Free the damage reduction structure */
-      }
-    }
-
-    af[0].location = APPLY_DR;
-    af[0].modifier = 3;
-    af[0].duration = 24 + GET_CON_BONUS(ch) + level / 2;
-    to_room = "\tCYou watch as $n's crystalline body becomes harder!\tn";
-    to_vict = "\tCYour crystalline body becomes harder!\tn";
-
-    CREATE(new_dr, struct damage_reduction_type, 1);
-
-    new_dr->duration = 600;                       /* Initialize duration field - CRITICAL FIX */
-    new_dr->bypass_cat[0] = DR_BYPASS_CAT_UNUSED; /* Fix: was missing bypass_cat[0] */
-    new_dr->bypass_val[0] = 0;                    // Unused.
-
-    new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[1] = 0; // Unused.
-
-    new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
-    new_dr->bypass_val[2] = 0; // Unused.
-
-    new_dr->amount = 3;
-    new_dr->max_damage = -1;
-    new_dr->spell = RACIAL_ABILITY_CRYSTAL_BODY;
-    new_dr->feat = FEAT_UNDEFINED;
-    new_dr->next = GET_DR(victim);
-    GET_DR(victim) = new_dr;
-    break;
-
-  case RACIAL_ABILITY_INSECTBEING:
-
-    af[0].location = APPLY_AC_NEW;
-    af[0].bonus_type = BONUS_TYPE_RACIAL;
-    af[0].duration = 24 + GET_CON_BONUS(ch) + level / 2;
-    af[0].modifier = level / 6;
-
-    af[1].location = APPLY_HITROLL;
-    af[1].bonus_type = BONUS_TYPE_RACIAL;
-    af[1].duration = 24 + GET_CON_BONUS(ch) + level / 2;
-    af[1].modifier = level / 6;
-
-    af[2].location = APPLY_SAVING_FORT;
-    af[2].bonus_type = BONUS_TYPE_RACIAL;
-    af[2].duration = 24 + GET_CON_BONUS(ch) + level / 2;
-    af[2].modifier = level / 6;
-
-    af[3].location = APPLY_SAVING_WILL;
-    af[3].bonus_type = BONUS_TYPE_RACIAL;
-    af[3].duration = 24 + GET_CON_BONUS(ch) + level / 2;
-    af[3].modifier = level / 6;
-
-    af[4].location = APPLY_SAVING_REFL;
-    af[4].bonus_type = BONUS_TYPE_RACIAL;
-    af[4].duration = 24 + GET_CON_BONUS(ch) + level / 2;
-    af[4].modifier = level / 6;
-
-    af[5].location = APPLY_DEX;
-    af[5].bonus_type = BONUS_TYPE_RACIAL;
-    af[5].duration = 24 + GET_CON_BONUS(ch) + level / 2;
-    af[5].modifier = level / 6;
-
-    to_vict = "\tCYou attune to your insect being!\tn";
-    to_room = "\tC$n attunes to $s insect being!\tn";
-
-    break;
-
-  case RACIAL_ABILITY_CRYSTAL_FIST:
-
-    af[0].location = APPLY_DAMROLL;
-    af[0].bonus_type = BONUS_TYPE_RACIAL;
-    af[0].duration = 24 + GET_CON_BONUS(ch) + level / 2;
-    af[0].modifier = 3;
-
-    to_vict = "\tCLarge, razor sharp crystals sprout from your hands and arms!\tn";
-    to_room = "\tCRazor sharp crystals sprout from $n's arms and hands!\tn";
-
-    break;
-
-  case SPELL_STRENGTH: // transmutation
-    af[0].location = APPLY_STR;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 2 + (level / 5);
-    af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
-    accum_duration = FALSE;
-    to_vict = "You feel stronger!";
-    to_room = "$n's muscles begin to bulge!";
-    break;
-
-  case SPELL_LESSER_EVOLUTION_SURGE: // conjuration
-    if (victim != get_eidolon_in_room(ch))
-    {
-      send_to_char(ch, "This spell can only be cast upon your eidolon.\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_EVOLUTION_SURGE) ||
-        affected_by_spell(victim, SPELL_GREATER_EVOLUTION_SURGE))
-    {
-      send_to_char(ch,
-                   "You eidolon is already affected by a more powerful version of this spell.\r\n");
-      return;
-    }
-    af[0].location = APPLY_STR;
-    af[0].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[0].modifier = 2;
-    af[0].bonus_type = BONUS_TYPE_EIDOLON;
-
-    af[1].location = APPLY_DEX;
-    af[1].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[1].modifier = 2;
-    af[1].bonus_type = BONUS_TYPE_EIDOLON;
-
-    af[2].location = APPLY_CON;
-    af[2].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[2].modifier = 2;
-    af[2].bonus_type = BONUS_TYPE_EIDOLON;
-
-    af[3].location = APPLY_AC_NEW;
-    af[3].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[3].modifier = 2;
-    af[3].bonus_type = BONUS_TYPE_EIDOLON;
-
-    accum_duration = FALSE;
-    to_vict = "You feel more powrful!";
-    to_room = "$n seems to grow in prowess!";
-    break;
-
-  case SPELL_EVOLUTION_SURGE: // conjuration
-    if (victim != get_eidolon_in_room(ch))
-    {
-      send_to_char(ch, "This spell can only be cast upon your eidolon.\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, SPELL_GREATER_EVOLUTION_SURGE))
-    {
-      send_to_char(ch,
-                   "You eidolon is already affected by a more powerful version of this spell.\r\n");
-      return;
-    }
-    // remove a weaker version of this spell and apply this new one
-    if (affected_by_spell(victim, SPELL_LESSER_EVOLUTION_SURGE))
-    {
-      affect_from_char(victim, SPELL_LESSER_EVOLUTION_SURGE);
-    }
-    af[0].location = APPLY_STR;
-    af[0].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[0].modifier = 4;
-    af[0].bonus_type = BONUS_TYPE_EIDOLON;
-
-    af[1].location = APPLY_DEX;
-    af[1].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[1].modifier = 4;
-    af[1].bonus_type = BONUS_TYPE_EIDOLON;
-
-    af[2].location = APPLY_CON;
-    af[2].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[2].modifier = 4;
-    af[2].bonus_type = BONUS_TYPE_EIDOLON;
-
-    af[3].location = APPLY_AC;
-    af[3].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[3].modifier = 4;
-    af[3].bonus_type = BONUS_TYPE_EIDOLON;
-
-    accum_duration = FALSE;
-    to_vict = "You feel more powrful!";
-    to_room = "$n seems to grow in prowess!";
-    break;
-
-  case SPELL_GREATER_EVOLUTION_SURGE: // conjuration
-    if (victim != get_eidolon_in_room(ch))
-    {
-      send_to_char(ch, "This spell can only be cast upon your eidolon.\r\n");
-      return;
-    }
-    // remove a weaker version of this spell and apply this new one
-    if (affected_by_spell(victim, SPELL_LESSER_EVOLUTION_SURGE))
-    {
-      affect_from_char(victim, SPELL_LESSER_EVOLUTION_SURGE);
-    }
-    if (affected_by_spell(victim, SPELL_EVOLUTION_SURGE))
-    {
-      affect_from_char(victim, SPELL_EVOLUTION_SURGE);
-    }
-    af[0].location = APPLY_STR;
-    af[0].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[0].modifier = 6;
-    af[0].bonus_type = BONUS_TYPE_EIDOLON;
-
-    af[1].location = APPLY_DEX;
-    af[1].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[1].modifier = 6;
-    af[1].bonus_type = BONUS_TYPE_EIDOLON;
-
-    af[2].location = APPLY_CON;
-    af[2].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[2].modifier = 6;
-    af[2].bonus_type = BONUS_TYPE_EIDOLON;
-
-    af[3].location = APPLY_AC;
-    af[3].duration = (level * 12) +
-             (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
-    af[3].modifier = 6;
-    af[3].bonus_type = BONUS_TYPE_EIDOLON;
-
-    accum_duration = FALSE;
-    to_vict = "You feel more powrful!";
-    to_room = "$n seems to grow in prowess!";
-    break;
-
-  case SPELL_STRENGTHEN_BONE:
-    if (!IS_UNDEAD(victim))
-      return;
-
-    af[0].location = APPLY_AC_NEW;
-    af[0].modifier = 2;
-    af[0].duration = 600;
-    af[0].bonus_type = BONUS_TYPE_RACIAL;
-    to_vict = "You feel your bones harden.";
-    to_room = "$n's bones harden!";
-    break;
-
-  case SPELL_SUNBEAM:  // evocation[light]
-  case SPELL_SUNBURST: // divination, does damage and room affect
+  case 3:
     if (!can_blind(victim))
     {
       send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
       return;
     }
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, DIVINATION))
-    {
-      return;
-    }
-
     af[0].location = APPLY_HITROLL;
     af[0].modifier = -4;
     af[0].duration = 25;
@@ -11291,645 +10884,1421 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
     af[1].duration = 25;
     SET_BIT_AR(af[1].bitvector, AFF_BLIND);
 
-    to_room = "$n seems to be blinded!";
-    to_vict = "You have been blinded!";
+    to_room = "$n seems to be blinded by the colors!";
+    to_vict = "You have been blinded by the colors!";
+
     break;
-
-  case SPELL_THUNDERCLAP: // abjuration
-    success = 0;
-
-    if (!can_deafen(victim))
-    {
-      send_to_char(ch, "Your opponent seems immune to being deafened.\r\n");
-      return;
-    }
-    if (!savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, ABJURATION) &&
-        !mag_resistance(ch, victim, 0))
-    {
-      af[0].duration = 10;
-      SET_BIT_AR(af[0].bitvector, AFF_DEAF);
-
-      act("You have been deafened!", FALSE, victim, 0, ch, TO_CHAR);
-      act("$n seems to be deafened!", TRUE, victim, 0, ch, TO_ROOM);
-      success = 1;
-    }
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus += get_evolution_appearance_save_bonus(victim);
-    if (!savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, ABJURATION) &&
-        !mag_resistance(ch, victim, 0))
-    {
-      if (!can_stun(victim))
-      {
-        send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
-        return;
-      }
-      af[1].duration = dice(1, 4) + 1;
-      SET_BIT_AR(af[1].bitvector, AFF_STUN);
-
-      act("You have been stunned!", FALSE, victim, 0, ch, TO_CHAR);
-      act("$n seems to be stunned!", TRUE, victim, 0, ch, TO_ROOM);
-      success = 1;
-    }
-
-    if (!epic_ward_surge_active(victim) &&
-        !savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, ABJURATION) &&
-        !mag_resistance(ch, victim, 0))
-    {
-      change_position(victim, POS_SITTING);
-
-      act("You have been knocked down!", FALSE, victim, 0, ch, TO_CHAR);
-      act("$n is knocked down!", TRUE, victim, 0, ch, TO_ROOM);
-    }
-
-    if (!success)
-      return;
-    break;
-
-  case SPELL_TIMESTOP: // abjuration
-    af[0].duration = 14;
-    SET_BIT_AR(af[0].bitvector, AFF_TIME_STOPPED);
-
-    accum_duration = FALSE;
-    to_vict = "The world around starts moving very slowly.";
-    to_room = "$n begins to move outside of time.";
-    break;
-
-  case SPELL_TOUCH_OF_FATIGUE:
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus = get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + misc_bonus, casttype, level,
-                    ENCHANTMENT))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-    if (attack_roll(ch, victim, ATTACK_TYPE_UNARMED, TRUE, 1) < 0)
-    {
-      return;
-    }
+  case 4:
     af[0].duration = level;
-    SET_BIT_AR(af[0].bitvector, AFF_FATIGUED);
-    to_vict = "You feel faitgued.";
-    to_room = "$n looks fatigued.";
-    break;
+    SET_BIT_AR(af[0].bitvector, AFF_SLOW);
+    to_room = "$n begins to slow down from the prismatic spray!";
+    to_vict = "You feel yourself slow down because of the prismatic spray!";
 
-  case SPELL_TOUCH_OF_IDIOCY: // enchantment
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus, casttype, level,
-                    ENCHANTMENT))
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
-    }
-
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    af[0].location = APPLY_INT;
-    af[0].duration = 25 + (level * 12);
-    af[0].modifier = -(dice(1, 6));
-
-    af[1].location = APPLY_WIS;
-    af[1].duration = 25 + (level * 12);
-    af[1].modifier = -(dice(1, 6));
-
-    af[2].location = APPLY_CHA;
-    af[2].duration = 25 + (level * 12);
-    af[2].modifier = -(dice(1, 6));
-
-    accum_duration = TRUE;
-    accum_affect = FALSE;
-    to_room = "A look of idiocy crosses $n's face!";
-    to_vict = "You feel very idiotic.";
-    break;
-
-  case SPELL_TRANSFORMATION: // necromancy
-    af[0].duration = 50;
-    SET_BIT_AR(af[0].bitvector, AFF_TFORM);
-
-    accum_duration = FALSE;
-    to_vict = "You feel your combat skill increase!";
-    to_room = "The combat skill of $n increases!";
-    break;
-
-  case SPELL_TRUE_SEEING: // divination
-    af[0].duration = 20 + level;
-    SET_BIT_AR(af[0].bitvector, AFF_TRUE_SIGHT);
-    to_vict = "Your eyes tingle, now with true-sight.";
-    to_room = "$n's eyes become enhanced with true-sight!";
-    break;
-
-  case SPELL_TRUE_STRIKE: // illusion
-    af[0].location = APPLY_HITROLL;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 20;
-    to_vict = "You feel able to strike true!";
-    to_room = "$n is now able to strike true!";
-    break;
-
-  case SPELL_WAIL_OF_THE_BANSHEE:                 // necromancy (does damage too)
-    if (is_immune_death_magic(ch, victim, FALSE)) // FALSE because we show the message in mag_damage
-      return;
-    if (is_immune_fear(ch, victim, TRUE))
-      return;
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (savingthrow(ch, victim, SAVING_FORT,
-                    dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0), casttype, level,
-                    NECROMANCY))
-    {
-      return;
-    }
-
-    if (is_immune_mind_affecting(ch, victim, TRUE))
-      return;
-
-    /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
-
-    SET_BIT_AR(af[0].bitvector, AFF_FEAR);
-    af[0].duration = dice(2, 6);
-    to_room = "$n is imbued with fear!";
-    to_vict = "You feel scared and fearful!";
-    break;
-
-  case SPELL_WATER_BREATHE:
-    af[0].duration = 600;
-    SET_BIT_AR(af[0].bitvector, AFF_SCUBA);
-    to_vict = "You feel gills grow behind your neck.";
-    to_room = "$n's neck grows gills!";
-    break;
-
-  case SPELL_LEVITATE: // transmutation
-    af[0].duration = 600;
-    SET_BIT_AR(af[0].bitvector, AFF_LEVITATE);
-    to_vict = "As you raise your arms, you begin to float in the air.";
-    to_room = "$n begins to slowly levitate above the ground!";
-    break;
-
-  case SPELL_WATERWALK: // transmutation
-    af[0].duration = 600;
-    SET_BIT_AR(af[0].bitvector, AFF_WATERWALK);
-    to_vict = "You feel webbing between your toes.";
-    to_room = "$n's feet grow webbing!";
-    break;
-
-  case SPELL_WAVES_OF_EXHAUSTION: // necromancy
-    if (mag_resistance(ch, victim, 0))
-      return;
-    // no save
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      if (get_evolution_appearance_save_bonus(victim) == 100)
-        return;
-
-    SET_BIT_AR(af[0].bitvector, AFF_FATIGUED);
-    GET_MOVE(victim) -= 20 + level;
-    af[0].duration = level + 10;
-    to_room = "$n is overcome by overwhelming exhaustion!!";
-    to_vict = "You are overcome by overwhelming exhaustion!!";
-    break;
-
-  case SPELL_WAVES_OF_FATIGUE: // necromancy
-    if (mag_resistance(ch, victim, 0))
-      return;
-    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-      misc_bonus = get_evolution_appearance_save_bonus(victim);
-    if (savingthrow(ch, victim, SAVING_FORT, misc_bonus, casttype, level, NECROMANCY))
-    {
-      return;
-    }
-    SET_BIT_AR(af[0].bitvector, AFF_FATIGUED);
-    GET_MOVE(victim) -= 10 + level;
-    af[0].duration = level;
-    to_room = "$n is overcome by overwhelming fatigue!!";
-    to_vict = "You are overcome by overwhelming fatigue!!";
-    break;
-
-  case SPELL_WEB: // conjuration
-    if (MOB_FLAGGED(victim, MOB_NOGRAPPLE))
-    {
-      send_to_char(ch, "Your opponent doesn't seem webbable.\r\n");
-      return;
-    }
-    if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
-    {
-      send_to_char(ch, "Your spell is resisted!\r\n");
-      send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
-      return;
-    }
-    if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, CONJURATION))
-    {
-      send_to_char(ch, "You fail.\r\n");
-      return;
-    }
-
-    af[0].duration = 7 * level;
-    SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
-
-    to_room = "$n is covered in a sticky magical web!";
-    to_vict = "You are covered in a sticky magical web!";
-    break;
-
-  case SPELL_WEIRD: // illusion (also does damage)
-    if (mag_resistance(ch, victim, 0))
-      return;
-
-    // no save, unless have special feat
-    if (HAS_FEAT(ch, FEAT_PHANTASM_RESIST))
-    {
-      if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
-        misc_bonus += get_evolution_appearance_save_bonus(victim);
-      savingthrow(ch, victim, SAVING_WILL, illusion_bonus + 4 + misc_bonus, /* +4 bonus from feat */
-                  casttype, level, ILLUSION);
-      return;
-    }
-
-    af[0].location = APPLY_STR;
-    af[0].duration = level;
-    af[0].modifier = -(dice(1, 4));
-    to_room = "$n's strength is withered!";
-    to_vict = "You feel your strength wither!";
-
-    if (can_stun(victim))
-    {
-      SET_BIT_AR(af[1].bitvector, AFF_STUN);
-      af[1].duration = 1;
-    }
-    to_room = "$n is stunned by a terrible WEIRD!";
-    to_vict = "You are stunned by a terrible WEIRD!";
-    break;
-
-  case SPELL_WISDOM: // transmutation
-    af[0].location = APPLY_WIS;
-    af[0].duration = (level * 12) + 100;
-    af[0].modifier = 4;
-    to_vict = "You feel more wise!";
-    to_room = "$n's wisdom increases!";
     break;
   }
+  break;
 
-  /* slippery mind */
-  if (!IS_NPC(victim) && HAS_FEAT(victim, FEAT_SLIPPERY_MIND) && spell_info[spellnum].violent)
+case SPELL_PROT_FROM_EVIL: // abjuration
+  af[0].duration = 600;
+  SET_BIT_AR(af[0].bitvector, AFF_PROTECT_EVIL);
+  to_vict = "You feel invulnerable to evil!";
+  break;
+
+case SPELL_PROT_FROM_GOOD: // abjuration
+  af[0].duration = 600;
+  SET_BIT_AR(af[0].bitvector, AFF_PROTECT_GOOD);
+  to_vict = "You feel invulnerable to good!";
+  break;
+
+case SPELL_PROTECT_FROM_SPELLS: // divination
+  af[1].location = APPLY_SAVING_WILL;
+  af[1].modifier = 1;
+  af[1].duration = 100;
+
+  to_room = "$n is now protected from spells!";
+  to_vict = "You feel protected from spells!";
+  break;
+
+case SPELL_RAINBOW_PATTERN: // illusion
+  if (!can_stun(victim))
   {
-    send_to_char(victim, "\tW*Slippery Mind*\tn  ");
-    if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, spell_school))
-      return;
+    send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
+    return;
+  }
+  if (GET_LEVEL(victim) > 13)
+  {
+    send_to_char(ch, "Your target is too powerful to be affected by this illusion.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus += get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod + illusion_bonus + misc_bonus, casttype, level,
+                  ILLUSION))
+  {
+    return;
   }
 
-  /* If this is a mob that has this affect set in its mob file, do not perform
-   * the affect.  This prevents people from un-sancting mobs by sancting them
-   * and waiting for it to fade, for example. */
-  if (IS_NPC(victim) && !affected_by_spell(victim, spellnum))
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  SET_BIT_AR(af[0].bitvector, AFF_STUN);
+  af[0].duration = dice(1, 4) + 2;
+  to_room = "$n is stunned by the pattern of bright colors!";
+  to_vict = "You are dazed by the pattern of bright colors!";
+  break;
+
+case SPELL_RAY_OF_ENFEEBLEMENT: // necromancy
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, NECROMANCY))
   {
-    for (i = 0; i < MAX_SPELL_AFFECTS; i++)
-    {
-      for (j = 0; j < NUM_AFF_FLAGS; j++)
-      {
-        if (IS_SET_AR(af[i].bitvector, j) && AFF_FLAGGED(victim, j))
-        {
-          send_to_char(ch, "Target is already under the effect of %s", affected_bits[j]);
-          return;
-        }
-      }
-      for (j = 0; j < NUM_AFF2_FLAGS; j++)
-      {
-        if (IS_SET_AR(af[i].bitvector2, j) && AFF2_FLAGGED(victim, j))
-        {
-          send_to_char(ch, "Target is already under the effect of %s", affected2_bits[j]);
-          return;
-        }
-      }
-    }
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
   }
 
-  /* If the victim is already affected by this spell, and the spell does not
-   * have an accumulative effect, then fail the spell. */
-  if (affected_by_spell(victim, spellnum) && !(accum_duration || accum_affect))
+  af[0].location = APPLY_STR;
+  af[0].duration = dice(2, 3) + level / 5;
+  af[0].modifier = -dice(2, 4);
+  accum_duration = TRUE;
+  to_room = "$n is struck by enfeeblement!";
+  to_vict = "You feel enfeebled!";
+  break;
+
+case SPELL_REGENERATION:
+  af[0].duration = 100;
+  SET_BIT_AR(af[0].bitvector, AFF_REGEN);
+
+  accum_duration = FALSE;
+  to_vict = "You begin regenerating.";
+  to_room = "$n begins regenerating.";
+  break;
+
+case SPELL_RESIST_ENERGY: // abjuration
+  af[0].duration = 600;
+  SET_BIT_AR(af[0].bitvector, AFF_ELEMENT_PROT);
+  to_vict = "You feel a slight protection from energy!";
+  to_room = "$n begins to feel slightly protected from energy!";
+  break;
+
+case SPELL_SANCTUARY:
+  af[0].duration = 100;
+  SET_BIT_AR(af[0].bitvector, AFF_SANCTUARY);
+
+  accum_duration = FALSE;
+  to_vict = "A white aura momentarily surrounds you.";
+  to_room = "$n is surrounded by a white aura.";
+  break;
+
+case SPELL_SCARE: // illusion
+  if (is_immune_fear(ch, victim, TRUE))
+    return;
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow_full(ch, victim, SAVING_WILL,
+                       illusion_bonus + dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0),
+                       casttype, level, ILLUSION, spellnum))
   {
-    if (casttype == CAST_WEAPON_POISON)
+    return;
+  }
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  if (GET_LEVEL(victim) >= 10)
+  {
+    send_to_char(ch, "The victim is too powerful for this illusion!\r\n");
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_FEAR);
+  af[0].duration = dice(2, 6);
+  to_room = "$n is imbued with fear!";
+  to_vict = "You feel scared and fearful!";
+  break;
+
+case SPELL_FEAR: // illusion
+  if (is_immune_fear(ch, victim, TRUE))
+    return;
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow_full(ch, victim, SAVING_WILL,
+                       illusion_bonus + dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0),
+                       casttype, level, ILLUSION, spellnum))
+  {
+    return;
+  }
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  SET_BIT_AR(af[0].bitvector, AFF_FEAR);
+  af[0].duration = dice(2, 6);
+  to_room = "$n is imbued with fear!";
+  to_vict = "You feel scared and fearful!";
+  break;
+
+case SPELL_SCINT_PATTERN: // illusion
+  if (!can_confuse(victim))
+  {
+    send_to_char(ch, "Your opponent seems to be immune to confusion effects.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  // no save
+
+  SET_BIT_AR(af[0].bitvector, AFF_CONFUSED);
+  af[0].duration = dice(2, 4) + 2;
+  victim->confuser_idnum = GET_IDNUM(ch);
+  to_room = "$n is confused by the scintillating pattern!";
+  to_vict = "You are confused by the scintillating pattern!";
+  break;
+
+case SPELL_SENSE_LIFE:
+  to_vict = "Your feel your awareness improve.";
+  to_room = "$n's eyes become aware of life forms!";
+  af[0].duration = level * 25;
+  SET_BIT_AR(af[0].bitvector, AFF_SENSE_LIFE);
+  break;
+
+case SPELL_SHADOW_SHIELD: // illusion
+
+  if (affected_by_spell(victim, SPELL_SHIELD))
+  {
+    affect_from_char(victim, SPELL_SHIELD);
+  }
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 5;
+  af[0].duration = level * (HAS_FEAT(ch, FEAT_SHADOW_BLOODLINE_MASTER) ? 6 : 5);
+  af[0].bonus_type = BONUS_TYPE_SHIELD;
+
+  af[1].location = APPLY_RES_NEGATIVE;
+  af[1].modifier = 100;
+  af[1].duration = level * (HAS_FEAT(ch, FEAT_SHADOW_BLOODLINE_MASTER) ? 6 : 5);
+  af[1].bonus_type = BONUS_TYPE_RESISTANCE;
+
+  af[2].location = APPLY_DR;
+  af[2].modifier = 12;
+  af[2].duration = level * (HAS_FEAT(ch, FEAT_SHADOW_BLOODLINE_MASTER) ? 6 : 5);
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = level * (HAS_FEAT(ch, FEAT_SHADOW_BLOODLINE_MASTER)
+                                  ? 6
+                                  : 5); /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_MATERIAL;
+  new_dr->bypass_val[0] = MATERIAL_ADAMANTINE;
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[1] = 0; /* Unused. */
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; /* Unused. */
+
+  new_dr->amount = 12;
+  new_dr->max_damage = -1;
+  new_dr->spell = SPELL_SHADOW_SHIELD;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+
+  to_vict = "You feel someone protecting you with the shadows.";
+  to_room = "$n is surrounded by a shadowy shield!";
+  break;
+
+case SPELL_SHIELD: // transmutation
+  if (affected_by_spell(victim, SPELL_SHADOW_SHIELD))
+  {
+    send_to_char(victim, "You are already affected by shadow shield protection!\r\n");
+    return;
+  }
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 4;
+  af[0].duration = 300;
+  af[0].bonus_type = BONUS_TYPE_SHIELD;
+  to_vict = "A magical shield of force appears in front of you.";
+  to_room = "A magical shield of force appears in front of $n.";
+  break;
+
+case SPELL_SHRINK_PERSON: // transmutation
+  if (affected_by_spell(victim, SPELL_RIGHTEOUS_MIGHT))
+    return;
+  af[0].location = APPLY_SIZE;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = -1;
+  to_vict = "You feel yourself shrinking!";
+  to_room = "$n begins to shrink to being much smaller!";
+  break;
+
+case SPELL_PLANAR_HEALING: // conjuration
+  if (affected_by_spell(victim, SPELL_GREATER_PLANAR_HEALING))
+  {
+    if (ch == victim)
     {
-      ; /* nicer with no message here */
-      return;
-    }
-    else if (spell_info[spellnum].violent)
-    {
-      send_to_char(ch, "%s", CONFIG_NOEFFECT);
-      return;
+      act("You are already under the effect of a more powerful spell.", FALSE, ch, 0, victim,
+          TO_CHAR);
     }
     else
     {
-      // if it's a buff, we want to replace it instead of failing
-      affect_from_char(victim, spellnum);
+      act("$N is already under the effect of a more powerful spell.", FALSE, ch, 0, victim,
+          TO_CHAR);
+    }
+    return;
+  }
+  af[0].location = APPLY_FAST_HEALING;
+  af[0].duration = 10 + MAX(1, level / 2);
+  af[0].modifier = 1;
+  to_vict = "You feel an outside power offer you enhanced healing.";
+  break;
+
+case SPELL_GREATER_PLANAR_HEALING: // conjuration
+  if (affected_by_spell(victim, SPELL_PLANAR_HEALING))
+  {
+    affect_from_char(victim, SPELL_PLANAR_HEALING);
+  }
+  af[0].location = APPLY_FAST_HEALING;
+  af[0].duration = 10 + MAX(1, level / 2);
+  af[0].modifier = 4;
+  to_vict = "You feel an outside power offer you highly enhanced healing.";
+  break;
+
+case SPELL_SLEEP: // enchantment
+  if (GET_LEVEL(victim) >= 7 || is_immune_sleep)
+  {
+    send_to_char(ch, "The target is too powerful for this enchantment!\r\n");
+    return;
+  }
+  if (sleep_immunity(victim))
+  {
+    send_to_char(ch, "Your target is unfazed.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (!CONFIG_PK_ALLOWED && !IS_NPC(ch) && !IS_NPC(victim))
+    return;
+  if (MOB_FLAGGED(victim, MOB_NOSLEEP))
+  {
+    send_to_char(ch, "Your victim doesn't seem vulnerable to your spell.");
+    return;
+  }
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus = get_evolution_appearance_save_bonus(victim);
+  if (affected_by_spell(victim, SPELL_LULLABY))
+    misc_bonus -= 2;
+  if (savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, ENCHANTMENT))
+  {
+    return;
+  }
+
+  af[0].duration = 100 + (level * 6);
+  SET_BIT_AR(af[0].bitvector, AFF_SLEEP);
+
+  if (GET_POS(victim) > POS_SLEEPING)
+  {
+    send_to_char(victim, "You feel very sleepy...  Zzzz......\r\n");
+    act("$n goes to sleep.", TRUE, victim, 0, 0, TO_ROOM);
+    if (FIGHTING(victim))
+      stop_fighting(victim);
+    change_position(victim, POS_SLEEPING);
+    if (FIGHTING(ch) == victim)
+      stop_fighting(ch);
+  }
+  break;
+
+case SPELL_SLOW: // abjuration
+  if (affected_by_spell(victim, SPELL_HASTE))
+  {
+    affect_from_char(victim, SPELL_HASTE);
+    send_to_char(ch, "You dispel the haste spell!\r\n");
+    send_to_char(victim, "Your haste spell is dispelled!\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
+  {
+    send_to_char(ch, "Your spell is resisted!\r\n");
+    send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, ABJURATION))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+
+  af[1].duration = (level * 12);
+  SET_BIT_AR(af[0].bitvector, AFF_SLOW);
+  to_room = "$n begins to slow down!";
+  to_vict = "You feel yourself slow down!";
+  break;
+
+case SPELL_SPELL_MANTLE: // abjuration
+  if (affected_by_spell(victim, SPELL_GREATER_SPELL_MANTLE))
+  {
+    send_to_char(ch, "A magical mantle is already in effect on target.\r\n");
+    return;
+  }
+
+  af[0].duration = level * 3;
+  SET_BIT_AR(af[0].bitvector, AFF_SPELL_MANTLE);
+  GET_SPELL_MANTLE(victim) = 2;
+  accum_duration = FALSE;
+  to_room = "$n begins to shimmer from a magical mantle!";
+  to_vict = "You begin to shimmer from a magical mantle.";
+  break;
+
+case SPELL_SPELL_RESISTANCE:
+  af[0].duration = 50 + level;
+  SET_BIT_AR(af[0].bitvector, AFF_SPELL_RESISTANT);
+
+  accum_duration = FALSE;
+  to_vict = "You feel your spell resistance increase.";
+  to_room = "$n's spell resistance increases.";
+  break;
+
+case SPELL_SPELL_TURNING: // abjuration
+  af[0].duration = 100;
+  SET_BIT_AR(af[0].bitvector, AFF_SPELL_TURNING);
+
+  accum_duration = FALSE;
+  to_vict = "A spell-turning shield surrounds you.";
+  to_room = "$n is surrounded by a spell turning shield.";
+  break;
+
+case SPELL_ACID_FOG: // acid fog (conjuration)
+  if (AFF_FLAGGED(victim, AFF_WIND_WALL))
+  {
+    send_to_char(ch, "The wall of wind surrounding you blows away the acid fog.\r\n");
+    act("A wall of wind surrounding $n dissipates the acid fog", FALSE, ch, 0, 0, TO_ROOM);
+    affect_from_char(victim, SPELL_ACID_FOG);
+    return;
+  }
+  af[0].duration = level;
+  af[0].location = APPLY_SPECIAL;
+  af[0].modifier = 0;
+  to_room = "$n is covered in the acid fog!";
+  to_vict = "You are covered in the acid fog!";
+  break;
+
+case SPELL_STINKING_CLOUD: // conjuration
+  if (!can_nauseate(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem to be affected by stinky clouds.\r\n");
+    return;
+  }
+  if (AFF_FLAGGED(victim, AFF_WIND_WALL))
+  {
+    send_to_char(ch, "The wall of wind surrounding you blows away the stench.\r\n");
+    act("A wall of wind surrounding $n dissipates the stench", FALSE, ch, 0, 0, TO_ROOM);
+    return;
+  }
+  if (GET_LEVEL(victim) >= 10)
+  {
+    GET_DC_BONUS(ch) -= 2;
+  }
+  if (GET_LEVEL(victim) >= 20)
+  {
+    GET_DC_BONUS(ch) -= 2;
+  }
+  if (GET_LEVEL(victim) >= 30)
+  {
+    GET_DC_BONUS(ch) -= 2;
+  }
+  if (savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, ABJURATION))
+  {
+    return;
+  }
+
+  SET_BIT_AR(af[0].bitvector, AFF_NAUSEATED);
+  af[0].duration = 10;
+  to_room = "$n becomes nauseated from the stinky fumes!";
+  to_vict = "You become nauseated from the stinky fumes!";
+  break;
+
+case SPELL_STONESKIN:
+  if (affected_by_spell(victim, SPELL_EPIC_WARDING) || affected_by_spell(victim, SPELL_IRONSKIN) ||
+      affected_by_spell(victim, WARLOCK_DARK_FORESIGHT))
+  {
+    send_to_char(ch, "A magical ward is already in effect on target.\r\n");
+    return;
+  }
+  /* Remove the old affect (and its DR) before creating the refreshed pool.
+     * The generic buff replacement below would otherwise remove the new DR too. */
+  affect_from_char(victim, SPELL_STONESKIN);
+  af[0].location = APPLY_DR;
+  af[0].modifier = 0;
+  af[0].duration = 600;
+  to_room = "$n's skin becomes hard as rock!";
+  to_vict = "Your skin becomes hard as stone.";
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_MATERIAL;
+  new_dr->bypass_val[0] = MATERIAL_ADAMANTINE;
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[1] = 0; /* Unused. */
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; /* Unused. */
+
+  new_dr->amount = 10;
+  new_dr->max_damage = MAX(MIN(150, level * 10), 60);
+  new_dr->spell = SPELL_STONESKIN;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+
+  break;
+
+case SPELL_CUSHIONING_BANDS:
+  af[0].location = APPLY_DR;
+  af[0].modifier = 0;
+  af[0].duration = 600;
+  to_room = "$n's outer form ripples as unseen bands form a guard around $m.";
+  to_vict = "The space around your body ripples as unseen bands of force form a guard around you.";
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = 600; /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_DAMTYPE;
+  new_dr->bypass_val[0] = DAM_SLICE;
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_DAMTYPE;
+  new_dr->bypass_val[1] = DAM_PUNCTURE;
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; /* Unused. */
+
+  new_dr->amount = 2;
+  new_dr->max_damage = MAX(MIN(120, level * 10), 60);
+  new_dr->spell = SPELL_CUSHIONING_BANDS;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+
+  break;
+
+case RACIAL_ABILITY_CRYSTAL_BODY:
+
+  /* Remove the dr. */
+  for (dr = GET_DR(ch); dr != NULL; dr = next_dr)
+  {
+    next_dr = dr->next; /* Save next pointer before potential removal */
+    if (dr->spell == spellnum)
+    {
+      REMOVE_FROM_LIST(dr, GET_DR(ch), next);
+      free(dr); /* Free the damage reduction structure */
     }
   }
 
-  if (spellnum >= PSIONIC_POWER_START && spellnum <= PSIONIC_POWER_END)
+  af[0].location = APPLY_DR;
+  af[0].modifier = 3;
+  af[0].duration = 24 + GET_CON_BONUS(ch) + level / 2;
+  to_room = "\tCYou watch as $n's crystalline body becomes harder!\tn";
+  to_vict = "\tCYour crystalline body becomes harder!\tn";
+
+  CREATE(new_dr, struct damage_reduction_type, 1);
+
+  new_dr->duration = 600;                       /* Initialize duration field - CRITICAL FIX */
+  new_dr->bypass_cat[0] = DR_BYPASS_CAT_UNUSED; /* Fix: was missing bypass_cat[0] */
+  new_dr->bypass_val[0] = 0;                    // Unused.
+
+  new_dr->bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[1] = 0; // Unused.
+
+  new_dr->bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
+  new_dr->bypass_val[2] = 0; // Unused.
+
+  new_dr->amount = 3;
+  new_dr->max_damage = -1;
+  new_dr->spell = RACIAL_ABILITY_CRYSTAL_BODY;
+  new_dr->feat = FEAT_UNDEFINED;
+  new_dr->next = GET_DR(victim);
+  GET_DR(victim) = new_dr;
+  break;
+
+case RACIAL_ABILITY_INSECTBEING:
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].bonus_type = BONUS_TYPE_RACIAL;
+  af[0].duration = 24 + GET_CON_BONUS(ch) + level / 2;
+  af[0].modifier = level / 6;
+
+  af[1].location = APPLY_HITROLL;
+  af[1].bonus_type = BONUS_TYPE_RACIAL;
+  af[1].duration = 24 + GET_CON_BONUS(ch) + level / 2;
+  af[1].modifier = level / 6;
+
+  af[2].location = APPLY_SAVING_FORT;
+  af[2].bonus_type = BONUS_TYPE_RACIAL;
+  af[2].duration = 24 + GET_CON_BONUS(ch) + level / 2;
+  af[2].modifier = level / 6;
+
+  af[3].location = APPLY_SAVING_WILL;
+  af[3].bonus_type = BONUS_TYPE_RACIAL;
+  af[3].duration = 24 + GET_CON_BONUS(ch) + level / 2;
+  af[3].modifier = level / 6;
+
+  af[4].location = APPLY_SAVING_REFL;
+  af[4].bonus_type = BONUS_TYPE_RACIAL;
+  af[4].duration = 24 + GET_CON_BONUS(ch) + level / 2;
+  af[4].modifier = level / 6;
+
+  af[5].location = APPLY_DEX;
+  af[5].bonus_type = BONUS_TYPE_RACIAL;
+  af[5].duration = 24 + GET_CON_BONUS(ch) + level / 2;
+  af[5].modifier = level / 6;
+
+  to_vict = "\tCYou attune to your insect being!\tn";
+  to_room = "\tC$n attunes to $s insect being!\tn";
+
+  break;
+
+case RACIAL_ABILITY_CRYSTAL_FIST:
+
+  af[0].location = APPLY_DAMROLL;
+  af[0].bonus_type = BONUS_TYPE_RACIAL;
+  af[0].duration = 24 + GET_CON_BONUS(ch) + level / 2;
+  af[0].modifier = 3;
+
+  to_vict = "\tCLarge, razor sharp crystals sprout from your hands and arms!\tn";
+  to_room = "\tCRazor sharp crystals sprout from $n's arms and hands!\tn";
+
+  break;
+
+case SPELL_STRENGTH: // transmutation
+  af[0].location = APPLY_STR;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 2 + (level / 5);
+  af[0].bonus_type = BONUS_TYPE_ENHANCEMENT;
+  accum_duration = FALSE;
+  to_vict = "You feel stronger!";
+  to_room = "$n's muscles begin to bulge!";
+  break;
+
+case SPELL_LESSER_EVOLUTION_SURGE: // conjuration
+  if (victim != get_eidolon_in_room(ch))
   {
-    // tidier this way
-    accum_affect = FALSE;
+    send_to_char(ch, "This spell can only be cast upon your eidolon.\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_EVOLUTION_SURGE) ||
+      affected_by_spell(victim, SPELL_GREATER_EVOLUTION_SURGE))
+  {
+    send_to_char(ch,
+                 "You eidolon is already affected by a more powerful version of this spell.\r\n");
+    return;
+  }
+  af[0].location = APPLY_STR;
+  af[0].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[0].modifier = 2;
+  af[0].bonus_type = BONUS_TYPE_EIDOLON;
+
+  af[1].location = APPLY_DEX;
+  af[1].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[1].modifier = 2;
+  af[1].bonus_type = BONUS_TYPE_EIDOLON;
+
+  af[2].location = APPLY_CON;
+  af[2].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[2].modifier = 2;
+  af[2].bonus_type = BONUS_TYPE_EIDOLON;
+
+  af[3].location = APPLY_AC_NEW;
+  af[3].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[3].modifier = 2;
+  af[3].bonus_type = BONUS_TYPE_EIDOLON;
+
+  accum_duration = FALSE;
+  to_vict = "You feel more powrful!";
+  to_room = "$n seems to grow in prowess!";
+  break;
+
+case SPELL_EVOLUTION_SURGE: // conjuration
+  if (victim != get_eidolon_in_room(ch))
+  {
+    send_to_char(ch, "This spell can only be cast upon your eidolon.\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, SPELL_GREATER_EVOLUTION_SURGE))
+  {
+    send_to_char(ch,
+                 "You eidolon is already affected by a more powerful version of this spell.\r\n");
+    return;
+  }
+  // remove a weaker version of this spell and apply this new one
+  if (affected_by_spell(victim, SPELL_LESSER_EVOLUTION_SURGE))
+  {
+    affect_from_char(victim, SPELL_LESSER_EVOLUTION_SURGE);
+  }
+  af[0].location = APPLY_STR;
+  af[0].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[0].modifier = 4;
+  af[0].bonus_type = BONUS_TYPE_EIDOLON;
+
+  af[1].location = APPLY_DEX;
+  af[1].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[1].modifier = 4;
+  af[1].bonus_type = BONUS_TYPE_EIDOLON;
+
+  af[2].location = APPLY_CON;
+  af[2].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[2].modifier = 4;
+  af[2].bonus_type = BONUS_TYPE_EIDOLON;
+
+  af[3].location = APPLY_AC;
+  af[3].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[3].modifier = 4;
+  af[3].bonus_type = BONUS_TYPE_EIDOLON;
+
+  accum_duration = FALSE;
+  to_vict = "You feel more powrful!";
+  to_room = "$n seems to grow in prowess!";
+  break;
+
+case SPELL_GREATER_EVOLUTION_SURGE: // conjuration
+  if (victim != get_eidolon_in_room(ch))
+  {
+    send_to_char(ch, "This spell can only be cast upon your eidolon.\r\n");
+    return;
+  }
+  // remove a weaker version of this spell and apply this new one
+  if (affected_by_spell(victim, SPELL_LESSER_EVOLUTION_SURGE))
+  {
+    affect_from_char(victim, SPELL_LESSER_EVOLUTION_SURGE);
+  }
+  if (affected_by_spell(victim, SPELL_EVOLUTION_SURGE))
+  {
+    affect_from_char(victim, SPELL_EVOLUTION_SURGE);
+  }
+  af[0].location = APPLY_STR;
+  af[0].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[0].modifier = 6;
+  af[0].bonus_type = BONUS_TYPE_EIDOLON;
+
+  af[1].location = APPLY_DEX;
+  af[1].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[1].modifier = 6;
+  af[1].bonus_type = BONUS_TYPE_EIDOLON;
+
+  af[2].location = APPLY_CON;
+  af[2].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[2].modifier = 6;
+  af[2].bonus_type = BONUS_TYPE_EIDOLON;
+
+  af[3].location = APPLY_AC;
+  af[3].duration = (level * 12) + (get_summoner_evolution_surge_duration_bonus_rounds(ch) * 12);
+  af[3].modifier = 6;
+  af[3].bonus_type = BONUS_TYPE_EIDOLON;
+
+  accum_duration = FALSE;
+  to_vict = "You feel more powrful!";
+  to_room = "$n seems to grow in prowess!";
+  break;
+
+case SPELL_STRENGTHEN_BONE:
+  if (!IS_UNDEAD(victim))
+    return;
+
+  af[0].location = APPLY_AC_NEW;
+  af[0].modifier = 2;
+  af[0].duration = 600;
+  af[0].bonus_type = BONUS_TYPE_RACIAL;
+  to_vict = "You feel your bones harden.";
+  to_room = "$n's bones harden!";
+  break;
+
+case SPELL_SUNBEAM:  // evocation[light]
+case SPELL_SUNBURST: // divination, does damage and room affect
+  if (!can_blind(victim))
+  {
+    send_to_char(ch, "Your opponent doesn't seem blindable.\r\n");
+    return;
+  }
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, DIVINATION))
+  {
+    return;
   }
 
-  if (can_spell_be_extended(spellnum))
+  af[0].location = APPLY_HITROLL;
+  af[0].modifier = -4;
+  af[0].duration = 25;
+  SET_BIT_AR(af[0].bitvector, AFF_BLIND);
+
+  af[1].location = APPLY_AC_NEW;
+  af[1].modifier = -4;
+  af[1].duration = 25;
+  SET_BIT_AR(af[1].bitvector, AFF_BLIND);
+
+  to_room = "$n seems to be blinded!";
+  to_vict = "You have been blinded!";
+  break;
+
+case SPELL_THUNDERCLAP: // abjuration
+  success = 0;
+
+  if (!can_deafen(victim))
   {
-    if (!IS_NPC(ch) && CASTING_CLASS(ch) == CLASS_CLERIC && is_domain_spell_of_ch(ch, spellnum))
-    {
-      int domain_duration_bonus = get_cleric_extended_domain_bonus(ch);
+    send_to_char(ch, "Your opponent seems immune to being deafened.\r\n");
+    return;
+  }
+  if (!savingthrow(ch, victim, SAVING_FORT, 0, casttype, level, ABJURATION) &&
+      !mag_resistance(ch, victim, 0))
+  {
+    af[0].duration = 10;
+    SET_BIT_AR(af[0].bitvector, AFF_DEAF);
 
-      if (domain_duration_bonus > 0)
+    act("You have been deafened!", FALSE, victim, 0, ch, TO_CHAR);
+    act("$n seems to be deafened!", TRUE, victim, 0, ch, TO_ROOM);
+    success = 1;
+  }
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus += get_evolution_appearance_save_bonus(victim);
+  if (!savingthrow(ch, victim, SAVING_WILL, misc_bonus, casttype, level, ABJURATION) &&
+      !mag_resistance(ch, victim, 0))
+  {
+    if (!can_stun(victim))
+    {
+      send_to_char(ch, "It seems your opponent cannot be stunned.\r\n");
+      return;
+    }
+    af[1].duration = dice(1, 4) + 1;
+    SET_BIT_AR(af[1].bitvector, AFF_STUN);
+
+    act("You have been stunned!", FALSE, victim, 0, ch, TO_CHAR);
+    act("$n seems to be stunned!", TRUE, victim, 0, ch, TO_ROOM);
+    success = 1;
+  }
+
+  if (!epic_ward_surge_active(victim) &&
+      !savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, ABJURATION) &&
+      !mag_resistance(ch, victim, 0))
+  {
+    change_position(victim, POS_SITTING);
+
+    act("You have been knocked down!", FALSE, victim, 0, ch, TO_CHAR);
+    act("$n is knocked down!", TRUE, victim, 0, ch, TO_ROOM);
+  }
+
+  if (!success)
+    return;
+  break;
+
+case SPELL_TIMESTOP: // abjuration
+  af[0].duration = 14;
+  SET_BIT_AR(af[0].bitvector, AFF_TIME_STOPPED);
+
+  accum_duration = FALSE;
+  to_vict = "The world around starts moving very slowly.";
+  to_room = "$n begins to move outside of time.";
+  break;
+
+case SPELL_TOUCH_OF_FATIGUE:
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus = get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_WILL, enchantment_bonus + misc_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+  if (attack_roll(ch, victim, ATTACK_TYPE_UNARMED, TRUE, 1) < 0)
+  {
+    return;
+  }
+  af[0].duration = level;
+  SET_BIT_AR(af[0].bitvector, AFF_FATIGUED);
+  to_vict = "You feel faitgued.";
+  to_room = "$n looks fatigued.";
+  break;
+
+case SPELL_TOUCH_OF_IDIOCY: // enchantment
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_WILL, dc_mod + enchantment_bonus, casttype, level,
+                  ENCHANTMENT))
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  af[0].location = APPLY_INT;
+  af[0].duration = 25 + (level * 12);
+  af[0].modifier = -(dice(1, 6));
+
+  af[1].location = APPLY_WIS;
+  af[1].duration = 25 + (level * 12);
+  af[1].modifier = -(dice(1, 6));
+
+  af[2].location = APPLY_CHA;
+  af[2].duration = 25 + (level * 12);
+  af[2].modifier = -(dice(1, 6));
+
+  accum_duration = TRUE;
+  accum_affect = FALSE;
+  to_room = "A look of idiocy crosses $n's face!";
+  to_vict = "You feel very idiotic.";
+  break;
+
+case SPELL_TRANSFORMATION: // necromancy
+  af[0].duration = 50;
+  SET_BIT_AR(af[0].bitvector, AFF_TFORM);
+
+  accum_duration = FALSE;
+  to_vict = "You feel your combat skill increase!";
+  to_room = "The combat skill of $n increases!";
+  break;
+
+case SPELL_TRUE_SEEING: // divination
+  af[0].duration = 20 + level;
+  SET_BIT_AR(af[0].bitvector, AFF_TRUE_SIGHT);
+  to_vict = "Your eyes tingle, now with true-sight.";
+  to_room = "$n's eyes become enhanced with true-sight!";
+  break;
+
+case SPELL_TRUE_STRIKE: // illusion
+  af[0].location = APPLY_HITROLL;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 20;
+  to_vict = "You feel able to strike true!";
+  to_room = "$n is now able to strike true!";
+  break;
+
+case SPELL_WAIL_OF_THE_BANSHEE:                 // necromancy (does damage too)
+  if (is_immune_death_magic(ch, victim, FALSE)) // FALSE because we show the message in mag_damage
+    return;
+  if (is_immune_fear(ch, victim, TRUE))
+    return;
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (savingthrow(ch, victim, SAVING_FORT,
+                  dc_mod + (affected_by_aura_of_cowardice(victim) ? -4 : 0), casttype, level,
+                  NECROMANCY))
+  {
+    return;
+  }
+
+  if (is_immune_mind_affecting(ch, victim, TRUE))
+    return;
+
+  /* is_mind_affect = TRUE; */ /* Variable removed - was unused */
+
+  SET_BIT_AR(af[0].bitvector, AFF_FEAR);
+  af[0].duration = dice(2, 6);
+  to_room = "$n is imbued with fear!";
+  to_vict = "You feel scared and fearful!";
+  break;
+
+case SPELL_WATER_BREATHE:
+  af[0].duration = 600;
+  SET_BIT_AR(af[0].bitvector, AFF_SCUBA);
+  to_vict = "You feel gills grow behind your neck.";
+  to_room = "$n's neck grows gills!";
+  break;
+
+case SPELL_LEVITATE: // transmutation
+  af[0].duration = 600;
+  SET_BIT_AR(af[0].bitvector, AFF_LEVITATE);
+  to_vict = "As you raise your arms, you begin to float in the air.";
+  to_room = "$n begins to slowly levitate above the ground!";
+  break;
+
+case SPELL_WATERWALK: // transmutation
+  af[0].duration = 600;
+  SET_BIT_AR(af[0].bitvector, AFF_WATERWALK);
+  to_vict = "You feel webbing between your toes.";
+  to_room = "$n's feet grow webbing!";
+  break;
+
+case SPELL_WAVES_OF_EXHAUSTION: // necromancy
+  if (mag_resistance(ch, victim, 0))
+    return;
+  // no save
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    if (get_evolution_appearance_save_bonus(victim) == 100)
+      return;
+
+  SET_BIT_AR(af[0].bitvector, AFF_FATIGUED);
+  GET_MOVE(victim) -= 20 + level;
+  af[0].duration = level + 10;
+  to_room = "$n is overcome by overwhelming exhaustion!!";
+  to_vict = "You are overcome by overwhelming exhaustion!!";
+  break;
+
+case SPELL_WAVES_OF_FATIGUE: // necromancy
+  if (mag_resistance(ch, victim, 0))
+    return;
+  if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+    misc_bonus = get_evolution_appearance_save_bonus(victim);
+  if (savingthrow(ch, victim, SAVING_FORT, misc_bonus, casttype, level, NECROMANCY))
+  {
+    return;
+  }
+  SET_BIT_AR(af[0].bitvector, AFF_FATIGUED);
+  GET_MOVE(victim) -= 10 + level;
+  af[0].duration = level;
+  to_room = "$n is overcome by overwhelming fatigue!!";
+  to_vict = "You are overcome by overwhelming fatigue!!";
+  break;
+
+case SPELL_WEB: // conjuration
+  if (MOB_FLAGGED(victim, MOB_NOGRAPPLE))
+  {
+    send_to_char(ch, "Your opponent doesn't seem webbable.\r\n");
+    return;
+  }
+  if (affected_by_spell(victim, PSIONIC_SLIP_THE_BONDS))
+  {
+    send_to_char(ch, "Your spell is resisted!\r\n");
+    send_to_char(victim, "You avoid the effect due to your slip the bonds manifestation!\r\n");
+    return;
+  }
+  if (savingthrow(ch, victim, SAVING_REFL, 0, casttype, level, CONJURATION))
+  {
+    send_to_char(ch, "You fail.\r\n");
+    return;
+  }
+
+  af[0].duration = 7 * level;
+  SET_BIT_AR(af[0].bitvector, AFF_ENTANGLED);
+
+  to_room = "$n is covered in a sticky magical web!";
+  to_vict = "You are covered in a sticky magical web!";
+  break;
+
+case SPELL_WEIRD: // illusion (also does damage)
+  if (mag_resistance(ch, victim, 0))
+    return;
+
+  // no save, unless have special feat
+  if (HAS_FEAT(ch, FEAT_PHANTASM_RESIST))
+  {
+    if (HAS_EVOLUTION(victim, EVOLUTION_UNDEAD_APPEARANCE))
+      misc_bonus += get_evolution_appearance_save_bonus(victim);
+    savingthrow(ch, victim, SAVING_WILL, illusion_bonus + 4 + misc_bonus, /* +4 bonus from feat */
+                casttype, level, ILLUSION);
+    return;
+  }
+
+  af[0].location = APPLY_STR;
+  af[0].duration = level;
+  af[0].modifier = -(dice(1, 4));
+  to_room = "$n's strength is withered!";
+  to_vict = "You feel your strength wither!";
+
+  if (can_stun(victim))
+  {
+    SET_BIT_AR(af[1].bitvector, AFF_STUN);
+    af[1].duration = 1;
+  }
+  to_room = "$n is stunned by a terrible WEIRD!";
+  to_vict = "You are stunned by a terrible WEIRD!";
+  break;
+
+case SPELL_WISDOM: // transmutation
+  af[0].location = APPLY_WIS;
+  af[0].duration = (level * 12) + 100;
+  af[0].modifier = 4;
+  to_vict = "You feel more wise!";
+  to_room = "$n's wisdom increases!";
+  break;
+}
+
+/* slippery mind */
+if (!IS_NPC(victim) && HAS_FEAT(victim, FEAT_SLIPPERY_MIND) && spell_info[spellnum].violent)
+{
+  send_to_char(victim, "\tW*Slippery Mind*\tn  ");
+  if (savingthrow(ch, victim, SAVING_WILL, 0, casttype, level, spell_school))
+    return;
+}
+
+/* If this is a mob that has this affect set in its mob file, do not perform
+   * the affect.  This prevents people from un-sancting mobs by sancting them
+   * and waiting for it to fade, for example. */
+if (IS_NPC(victim) && !affected_by_spell(victim, spellnum))
+{
+  for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+  {
+    for (j = 0; j < NUM_AFF_FLAGS; j++)
+    {
+      if (IS_SET_AR(af[i].bitvector, j) && AFF_FLAGGED(victim, j))
       {
-        for (i = 0; i < MAX_SPELL_AFFECTS; i++)
-          if (af[i].duration > 0)
-            af[i].duration += domain_duration_bonus;
+        send_to_char(ch, "Target is already under the effect of %s", affected_bits[j]);
+        return;
       }
     }
+    for (j = 0; j < NUM_AFF2_FLAGS; j++)
+    {
+      if (IS_SET_AR(af[i].bitvector2, j) && AFF2_FLAGGED(victim, j))
+      {
+        send_to_char(ch, "Target is already under the effect of %s", affected2_bits[j]);
+        return;
+      }
+    }
+  }
+}
 
-    if (IS_SET(metamagic, METAMAGIC_EXTEND))
+/* If the victim is already affected by this spell, and the spell does not
+   * have an accumulative effect, then fail the spell. */
+if (affected_by_spell(victim, spellnum) && !(accum_duration || accum_affect))
+{
+  if (casttype == CAST_WEAPON_POISON)
+  {
+    ; /* nicer with no message here */
+    return;
+  }
+  else if (spell_info[spellnum].violent)
+  {
+    send_to_char(ch, "%s", CONFIG_NOEFFECT);
+    return;
+  }
+  else
+  {
+    // if it's a buff, we want to replace it instead of failing
+    affect_from_char(victim, spellnum);
+  }
+}
+
+if (spellnum >= PSIONIC_POWER_START && spellnum <= PSIONIC_POWER_END)
+{
+  // tidier this way
+  accum_affect = FALSE;
+}
+
+if (can_spell_be_extended(spellnum))
+{
+  if (!IS_NPC(ch) && CASTING_CLASS(ch) == CLASS_CLERIC && is_domain_spell_of_ch(ch, spellnum))
+  {
+    int domain_duration_bonus = get_cleric_extended_domain_bonus(ch);
+
+    if (domain_duration_bonus > 0)
     {
       for (i = 0; i < MAX_SPELL_AFFECTS; i++)
-      {
-        af[i].duration *= 1.5;
-      }
+        if (af[i].duration > 0)
+          af[i].duration += domain_duration_bonus;
     }
+  }
 
-    /* Extend Spell perk - applies to non-violent buff spells */
-    int extend_bonus = get_extend_spell_bonus(ch, spellnum);
-    if (extend_bonus > 100)
-    {
-      for (i = 0; i < MAX_SPELL_AFFECTS; i++)
-      {
-        int old_duration = af[i].duration;
-        af[i].duration = af[i].duration * extend_bonus / 100;
-
-        /* Ensure minimum +1 round bonus */
-        if (old_duration > 0 && af[i].duration < old_duration + 1)
-          af[i].duration = old_duration + 1;
-      }
-    }
-
-    /* Master Enchanter perk - doubles duration of enchantment spells */
-    if (spell_info[spellnum].schoolOfMagic == ENCHANTMENT)
-    {
-      float enchant_mult = get_master_enchanter_duration_multiplier(ch);
-      if (enchant_mult > 1.0)
-      {
-        for (i = 0; i < MAX_SPELL_AFFECTS; i++)
-        {
-          if (af[i].duration > 0)
-            af[i].duration = (int)(af[i].duration * enchant_mult);
-        }
-      }
-    }
-
-    /* Master Transmuter perk - increases duration of transmutation spells by 50% */
-    if (spell_info[spellnum].schoolOfMagic == TRANSMUTATION)
-    {
-      float transmute_mult = get_master_transmuter_duration_multiplier(ch);
-      if (transmute_mult > 1.0)
-      {
-        for (i = 0; i < MAX_SPELL_AFFECTS; i++)
-        {
-          if (af[i].duration > 0)
-            af[i].duration = (int)(af[i].duration * transmute_mult);
-        }
-      }
-    }
-
-    /* Archmage of Control perk - increases duration of control effects by 50% */
-    /* Check if spell applies any control effects */
-    bool has_control_effect = FALSE;
+  if (IS_SET(metamagic, METAMAGIC_EXTEND))
+  {
     for (i = 0; i < MAX_SPELL_AFFECTS; i++)
     {
-      if (IS_SET_AR(af[i].bitvector, AFF_CHARM) || IS_SET_AR(af[i].bitvector, AFF_CONFUSED) ||
-          IS_SET_AR(af[i].bitvector, AFF_DAZED) || IS_SET_AR(af[i].bitvector, AFF_SLEEP))
+      af[i].duration *= 1.5;
+    }
+  }
+
+  /* Extend Spell perk - applies to non-violent buff spells */
+  int extend_bonus = get_extend_spell_bonus(ch, spellnum);
+  if (extend_bonus > 100)
+  {
+    for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+    {
+      int old_duration = af[i].duration;
+      af[i].duration = af[i].duration * extend_bonus / 100;
+
+      /* Ensure minimum +1 round bonus */
+      if (old_duration > 0 && af[i].duration < old_duration + 1)
+        af[i].duration = old_duration + 1;
+    }
+  }
+
+  /* Master Enchanter perk - doubles duration of enchantment spells */
+  if (spell_info[spellnum].schoolOfMagic == ENCHANTMENT)
+  {
+    float enchant_mult = get_master_enchanter_duration_multiplier(ch);
+    if (enchant_mult > 1.0)
+    {
+      for (i = 0; i < MAX_SPELL_AFFECTS; i++)
       {
-        has_control_effect = TRUE;
-        break;
+        if (af[i].duration > 0)
+          af[i].duration = (int)(af[i].duration * enchant_mult);
       }
     }
+  }
 
-    if (has_control_effect)
+  /* Master Transmuter perk - increases duration of transmutation spells by 50% */
+  if (spell_info[spellnum].schoolOfMagic == TRANSMUTATION)
+  {
+    float transmute_mult = get_master_transmuter_duration_multiplier(ch);
+    if (transmute_mult > 1.0)
     {
-      float control_mult = get_archmage_control_duration_multiplier(ch);
-      if (control_mult > 1.0)
+      for (i = 0; i < MAX_SPELL_AFFECTS; i++)
       {
-        for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+        if (af[i].duration > 0)
+          af[i].duration = (int)(af[i].duration * transmute_mult);
+      }
+    }
+  }
+
+  /* Archmage of Control perk - increases duration of control effects by 50% */
+  /* Check if spell applies any control effects */
+  bool has_control_effect = FALSE;
+  for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+  {
+    if (IS_SET_AR(af[i].bitvector, AFF_CHARM) || IS_SET_AR(af[i].bitvector, AFF_CONFUSED) ||
+        IS_SET_AR(af[i].bitvector, AFF_DAZED) || IS_SET_AR(af[i].bitvector, AFF_SLEEP))
+    {
+      has_control_effect = TRUE;
+      break;
+    }
+  }
+
+  if (has_control_effect)
+  {
+    float control_mult = get_archmage_control_duration_multiplier(ch);
+    if (control_mult > 1.0)
+    {
+      for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+      {
+        if (af[i].duration > 0)
+          af[i].duration = (int)(af[i].duration * control_mult);
+      }
+    }
+  }
+
+  for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+  {
+    if (af[i].duration > 0)
+    {
+      int percent = get_spell_duration_bonus(ch) +
+                    get_spell_focus_duration_bonus(ch, spell_info[spellnum].schoolOfMagic);
+      long long extended;
+      if (casttype != CAST_SPELL)
+        percent = MAX(100, percent - religion_blessing_value(ch, CHURCH_DURATION));
+      extended = (long long)af[i].duration * percent / 100;
+      af[i].duration = extended > INT_MAX ? INT_MAX : extended < 1 ? 1 : (int)extended;
+    }
+    if (af[i].modifier > 0)
+      af[i].modifier = af[i].modifier *
+                       (get_spell_potency_bonus(ch) +
+                        get_spell_focus_potency_bonus(ch, spell_info[spellnum].schoolOfMagic)) /
+                       100;
+    else if (af[i].modifier < 0)
+      af[i].modifier =
+          af[i].modifier *
+          (100 + get_spell_focus_potency_bonus(ch, spell_info[spellnum].schoolOfMagic)) / 100;
+  }
+
+  if (!spell_info[spellnum].violent && ch && !IS_NPC(ch) &&
+      (casttype == CAST_DEVICE || CASTING_CLASS(ch) == CLASS_ARTIFICER) && victim &&
+      (victim == ch || (!IS_NPC(victim) && is_player_grouped(ch, victim))))
+  {
+    int reinforcing_motif_bonus = get_artificer_reinforcing_motif_rank(ch) * 10;
+
+    if (reinforcing_motif_bonus > 0)
+    {
+      for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+      {
+        if (af[i].duration > 0)
         {
-          if (af[i].duration > 0)
-            af[i].duration = (int)(af[i].duration * control_mult);
+          int old_duration = af[i].duration;
+          af[i].duration = af[i].duration * (100 + reinforcing_motif_bonus) / 100;
+          if (af[i].duration < old_duration + 1)
+            af[i].duration = old_duration + 1;
         }
       }
     }
+  }
+
+  if (recursive_call && victim && IS_NPC(victim) && MOB_FLAGGED(victim, MOB_GOLEM) && ch &&
+      victim->master == ch && !spell_info[spellnum].violent &&
+      (casttype == CAST_DEVICE || CASTING_CLASS(ch) == CLASS_ARTIFICER) &&
+      get_artificer_companion_conduit_rank(ch) > 0)
+  {
+    int conduit_pct = get_artificer_companion_conduit_rank(ch) * 30;
+
+    if (has_artificer_omni_forge_commander(ch) &&
+        ch->char_specials.saved.golem_directive == GOLEM_DIRECTIVE_SUPPORT)
+      conduit_pct = MAX(conduit_pct, 100);
 
     for (i = 0; i < MAX_SPELL_AFFECTS; i++)
     {
       if (af[i].duration > 0)
+        af[i].duration = MAX(1, (af[i].duration * conduit_pct) / 100);
+      if (af[i].location != APPLY_NONE && af[i].modifier != 0)
       {
-        int percent = get_spell_duration_bonus(ch) +
-                      get_spell_focus_duration_bonus(ch, spell_info[spellnum].schoolOfMagic);
-        long long extended;
-        if (casttype != CAST_SPELL)
-          percent = MAX(100, percent - religion_blessing_value(ch, CHURCH_DURATION));
-        extended = (long long)af[i].duration * percent / 100;
-        af[i].duration = extended > INT_MAX ? INT_MAX : extended < 1 ? 1 : (int)extended;
-      }
-      if (af[i].modifier > 0)
-        af[i].modifier = af[i].modifier *
-                         (get_spell_potency_bonus(ch) +
-                          get_spell_focus_potency_bonus(ch, spell_info[spellnum].schoolOfMagic)) /
-                         100;
-      else if (af[i].modifier < 0)
-        af[i].modifier = af[i].modifier *
-                         (100 + get_spell_focus_potency_bonus(
-                                    ch, spell_info[spellnum].schoolOfMagic)) /
-                         100;
-    }
+        int scaled_modifier = (abs(af[i].modifier) * conduit_pct) / 100;
 
-    if (!spell_info[spellnum].violent && ch && !IS_NPC(ch) &&
-        (casttype == CAST_DEVICE || CASTING_CLASS(ch) == CLASS_ARTIFICER) && victim &&
-        (victim == ch || (!IS_NPC(victim) && is_player_grouped(ch, victim))))
-    {
-      int reinforcing_motif_bonus = get_artificer_reinforcing_motif_rank(ch) * 10;
-
-      if (reinforcing_motif_bonus > 0)
-      {
-        for (i = 0; i < MAX_SPELL_AFFECTS; i++)
-        {
-          if (af[i].duration > 0)
-          {
-            int old_duration = af[i].duration;
-            af[i].duration = af[i].duration * (100 + reinforcing_motif_bonus) / 100;
-            if (af[i].duration < old_duration + 1)
-              af[i].duration = old_duration + 1;
-          }
-        }
+        if (scaled_modifier < 1)
+          scaled_modifier = 1;
+        af[i].modifier = af[i].modifier < 0 ? -scaled_modifier : scaled_modifier;
       }
     }
+  }
 
-    if (recursive_call && victim && IS_NPC(victim) && MOB_FLAGGED(victim, MOB_GOLEM) && ch &&
-        victim->master == ch && !spell_info[spellnum].violent &&
-        (casttype == CAST_DEVICE || CASTING_CLASS(ch) == CLASS_ARTIFICER) &&
-        get_artificer_companion_conduit_rank(ch) > 0)
+  /* Ectoplasmic Artisan I: +10% duration on metacreative buffs */
+  if (is_spellnum_psionic(spellnum) && psionic_powers[spellnum].power_type == METACREATIVITY &&
+      !spell_info[spellnum].violent)
+  {
+    int dur_bonus = get_ectoplasmic_artisan_duration_bonus(ch);
+    if (dur_bonus > 0)
     {
-      int conduit_pct = get_artificer_companion_conduit_rank(ch) * 30;
-
-      if (has_artificer_omni_forge_commander(ch) &&
-          ch->char_specials.saved.golem_directive == GOLEM_DIRECTIVE_SUPPORT)
-        conduit_pct = MAX(conduit_pct, 100);
-
       for (i = 0; i < MAX_SPELL_AFFECTS; i++)
       {
         if (af[i].duration > 0)
-          af[i].duration = MAX(1, (af[i].duration * conduit_pct) / 100);
-        if (af[i].location != APPLY_NONE && af[i].modifier != 0)
         {
-          int scaled_modifier = (abs(af[i].modifier) * conduit_pct) / 100;
-
-          if (scaled_modifier < 1)
-            scaled_modifier = 1;
-          af[i].modifier = af[i].modifier < 0 ? -scaled_modifier : scaled_modifier;
-        }
-      }
-    }
-
-    /* Ectoplasmic Artisan I: +10% duration on metacreative buffs */
-    if (is_spellnum_psionic(spellnum) && psionic_powers[spellnum].power_type == METACREATIVITY &&
-        !spell_info[spellnum].violent)
-    {
-      int dur_bonus = get_ectoplasmic_artisan_duration_bonus(ch);
-      if (dur_bonus > 0)
-      {
-        for (i = 0; i < MAX_SPELL_AFFECTS; i++)
-        {
-          if (af[i].duration > 0)
-          {
-            int old_duration = af[i].duration;
-            af[i].duration = af[i].duration * (100 + dur_bonus) / 100;
-            if (af[i].duration < old_duration + 1)
-              af[i].duration = old_duration + 1;
-            if (has_warlock_eldritch_apotheosis(ch))
-              af[i].duration++;
-          }
+          int old_duration = af[i].duration;
+          af[i].duration = af[i].duration * (100 + dur_bonus) / 100;
+          if (af[i].duration < old_duration + 1)
+            af[i].duration = old_duration + 1;
+          if (has_warlock_eldritch_apotheosis(ch))
+            af[i].duration++;
         }
       }
     }
   }
+}
 
-  /* School focus applies to positive spell effects even when the spell is not
+/* School focus applies to positive spell effects even when the spell is not
    * eligible for ordinary duration extension. Preserve existing global potency
    * behavior for those spells. */
+for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+{
+  if (af[i].modifier != 0 && !can_spell_be_extended(spellnum))
+    af[i].modifier = af[i].modifier *
+                     (100 + get_spell_focus_potency_bonus(ch, spell_info[spellnum].schoolOfMagic)) /
+                     100;
+}
+
+/* send messages */
+if (to_vict != NULL)
+  act(to_vict, FALSE, victim, 0, ch, TO_CHAR);
+if (to_room != NULL)
+  act(to_room, ACT_CONDENSE_VALUE, victim, 0, ch, TO_ROOM);
+
+if (is_immune_to_ability_drain)
+{
   for (i = 0; i < MAX_SPELL_AFFECTS; i++)
   {
-    if (af[i].modifier != 0 && !can_spell_be_extended(spellnum))
-      af[i].modifier = af[i].modifier *
-                       (100 + get_spell_focus_potency_bonus(
-                                  ch, spell_info[spellnum].schoolOfMagic)) /
-                       100;
-  }
-
-  /* send messages */
-  if (to_vict != NULL)
-    act(to_vict, FALSE, victim, 0, ch, TO_CHAR);
-  if (to_room != NULL)
-    act(to_room, ACT_CONDENSE_VALUE, victim, 0, ch, TO_ROOM);
-
-  if (is_immune_to_ability_drain)
-  {
-    for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+    if (af[i].modifier < 0 &&
+        (af[i].location == APPLY_STR || af[i].location == APPLY_DEX || af[i].location == APPLY_CON))
     {
-      if (af[i].modifier < 0 && (af[i].location == APPLY_STR || af[i].location == APPLY_DEX ||
-                                 af[i].location == APPLY_CON))
-      {
-        af[i].modifier = 0;
-      }
+      af[i].modifier = 0;
     }
   }
+}
 
-  apply_psionic_dominion_extension(ch, victim, spellnum, af, MAX_SPELL_AFFECTS);
+apply_psionic_dominion_extension(ch, victim, spellnum, af, MAX_SPELL_AFFECTS);
 
-  for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+for (i = 0; i < MAX_SPELL_AFFECTS; i++)
+{
+  if (af[i].bitvector[0] || af[i].bitvector[1] || af[i].bitvector[2] || af[i].bitvector[3] ||
+      (af[i].location != APPLY_NONE))
   {
-    if (af[i].bitvector[0] || af[i].bitvector[1] || af[i].bitvector[2] || af[i].bitvector[3] ||
-        (af[i].location != APPLY_NONE))
+    if (casttype == CAST_MONSTER_POISON)
+      SET_BIT_AR(af[i].bitvector, AFF_POISON);
+    if (casttype == CAST_POTION)
+      if (KNOWS_DISCOVERY(ch, ALC_DISC_EXTEND_POTION))
+        af[i].duration *= 2;
+    if (IS_SET_AR(af[i].bitvector, AFF_FEAR) || IS_SET_AR(af[i].bitvector, AFF_BLEED))
+      legendary_condition_origin(&af[i], ch);
+    epic_third_provenance(ch, victim, af + i, spellnum, level,
+                          recursive_call ? CAST_INNATE : casttype);
+    affect_join(victim, af + i, accum_duration, FALSE, accum_affect, FALSE);
+    if (af[i].duration > 0 && affected_by_spell(victim, spellnum))
+      legendary_applied = true;
+  }
+}
+
+if (legendary_applied && !legendary_had_effect)
+{
+  if (spell_info[spellnum].violent)
+  {
+    clan_source_action(ch, victim, CLAN_COMBAT_SUPPORT, NULL, 1);
+    legendary_record_action(ch, victim, LEG_ACTION_DEBUFF, NULL, 1);
+  }
+  else
+    switch (spellnum)
     {
-      if (casttype == CAST_MONSTER_POISON)
-        SET_BIT_AR(af[i].bitvector, AFF_POISON);
-      if (casttype == CAST_POTION)
-        if (KNOWS_DISCOVERY(ch, ALC_DISC_EXTEND_POTION))
-          af[i].duration *= 2;
-      if(IS_SET_AR(af[i].bitvector,AFF_FEAR)||IS_SET_AR(af[i].bitvector,AFF_BLEED))legendary_condition_origin(&af[i],ch);
-      epic_third_provenance(ch,victim,af+i,spellnum,level,recursive_call?CAST_INNATE:casttype);
-      affect_join(victim, af + i, accum_duration, FALSE, accum_affect, FALSE);
-      if (af[i].duration > 0 && affected_by_spell(victim, spellnum)) legendary_applied = true;
+    case SPELL_ARMOR:
+    case SPELL_MAGE_ARMOR:
+    case SPELL_SHIELD:
+    case SPELL_SHIELD_OF_FAITH:
+    case SPELL_GROUP_SHIELD_OF_FAITH:
+    case SPELL_STONESKIN:
+    case SPELL_RESIST_ENERGY:
+    case SPELL_PROTECTION_FROM_ENERGY:
+    case SPELL_DEATH_WARD:
+    case SPELL_PROTECTION_FROM_ARROWS:
+    case SPELL_SPELL_RESISTANCE:
+    case SPELL_EPIC_MAGE_ARMOR:
+    case SPELL_EPIC_WARDING:
+    case SPELL_SANCTUARY:
+    case SPELL_BARKSKIN:
+    case SPELL_IRONSKIN:
+    case SPELL_BLUR:
+    case SPELL_MIRROR_IMAGE:
+    case SPELL_DISPLACEMENT:
+    case SPELL_MIND_BLANK:
+    case SPELL_PROT_FROM_EVIL:
+    case SPELL_PROT_FROM_GOOD:
+    case SPELL_ELEMENTAL_RESISTANCE:
+    case SPELL_RESISTANCE:
+    case SPELL_SHIELD_OF_FORTIFICATION:
+    case SPELL_PROTECTION_FROM_POISON:
+      clan_source_support(ch, victim, CLAN_COMBAT_DEFENSE, 1);
+      legendary_record_support(ch, victim, LEG_ACTION_DEFENSE, 1);
+      break;
     }
-  }
+}
 
-  if (legendary_applied && !legendary_had_effect)
-  {
-    if (spell_info[spellnum].violent)
-    {
-      clan_source_action(ch,victim,CLAN_COMBAT_SUPPORT,NULL,1);
-      legendary_record_action(ch, victim, LEG_ACTION_DEBUFF, NULL, 1);
-    }
-    else
-      switch (spellnum)
-      {
-        case SPELL_ARMOR: case SPELL_MAGE_ARMOR: case SPELL_SHIELD:
-        case SPELL_SHIELD_OF_FAITH: case SPELL_GROUP_SHIELD_OF_FAITH:
-        case SPELL_STONESKIN: case SPELL_RESIST_ENERGY: case SPELL_PROTECTION_FROM_ENERGY:
-        case SPELL_DEATH_WARD: case SPELL_PROTECTION_FROM_ARROWS: case SPELL_SPELL_RESISTANCE:
-        case SPELL_EPIC_MAGE_ARMOR: case SPELL_EPIC_WARDING: case SPELL_SANCTUARY:
-        case SPELL_BARKSKIN: case SPELL_IRONSKIN: case SPELL_BLUR: case SPELL_MIRROR_IMAGE:
-        case SPELL_DISPLACEMENT: case SPELL_MIND_BLANK: case SPELL_PROT_FROM_EVIL:
-        case SPELL_PROT_FROM_GOOD: case SPELL_ELEMENTAL_RESISTANCE: case SPELL_RESISTANCE:
-        case SPELL_SHIELD_OF_FORTIFICATION: case SPELL_PROTECTION_FROM_POISON:
-          clan_source_support(ch,victim,CLAN_COMBAT_DEFENSE,1);
-          legendary_record_support(ch, victim, LEG_ACTION_DEFENSE, 1); break;
-      }
-  }
+/* Linked Menace perk - apply AC penalty after successful Telepathy debuff */
+if (ch && spellnum >= PSIONIC_POWER_START && spellnum <= PSIONIC_POWER_END &&
+    psionic_powers[spellnum].power_type == TELEPATHY && has_linked_menace(ch))
+{
+  struct affected_type menace_af;
+  new_affect(&menace_af);
+  menace_af.spell = spellnum;
+  menace_af.location = APPLY_AC_NEW;
+  menace_af.modifier = -2;
+  menace_af.duration = level * 12;
+  menace_af.bonus_type = BONUS_TYPE_UNIVERSAL;
+  affect_join(victim, &menace_af, FALSE, FALSE, FALSE, FALSE);
+  send_to_char(victim, "\tRYour mind reels from the mental assault - your reflexes falter!\tn\r\n");
+}
 
-  /* Linked Menace perk - apply AC penalty after successful Telepathy debuff */
-  if (ch && spellnum >= PSIONIC_POWER_START && spellnum <= PSIONIC_POWER_END &&
-      psionic_powers[spellnum].power_type == TELEPATHY && has_linked_menace(ch))
-  {
-    struct affected_type menace_af;
-    new_affect(&menace_af);
-    menace_af.spell = spellnum;
-    menace_af.location = APPLY_AC_NEW;
-    menace_af.modifier = -2;
-    menace_af.duration = level * 12;
-    menace_af.bonus_type = BONUS_TYPE_UNIVERSAL;
-    affect_join(victim, &menace_af, FALSE, FALSE, FALSE, FALSE);
-    send_to_char(victim,
-                 "\tRYour mind reels from the mental assault - your reflexes falter!\tn\r\n");
-  }
+/* Hive Commander perk - mark target for +3 DC and grant allies +2 to hit */
+if (ch && spellnum >= PSIONIC_POWER_START && spellnum <= PSIONIC_POWER_END &&
+    psionic_powers[spellnum].power_type == TELEPATHY && has_psionic_hive_commander(ch))
+{
+  apply_hive_commander_mark(ch, victim);
+}
 
-  /* Hive Commander perk - mark target for +3 DC and grant allies +2 to hit */
-  if (ch && spellnum >= PSIONIC_POWER_START && spellnum <= PSIONIC_POWER_END &&
-      psionic_powers[spellnum].power_type == TELEPATHY && has_psionic_hive_commander(ch))
-  {
-    apply_hive_commander_mark(ch, victim);
-  }
+/* Absolute Geas: violent telepathy powers have 10% chance to apply debuffs */
+if (ch && spell_info[spellnum].violent && spellnum >= PSIONIC_POWER_START &&
+    spellnum <= PSIONIC_POWER_END && psionic_powers[spellnum].power_type == TELEPATHY &&
+    has_psionic_absolute_geas(ch))
+{
+  apply_absolute_geas_debuffs(ch, victim, GET_PSIONIC_LEVEL(ch));
+}
 
-  /* Absolute Geas: violent telepathy powers have 10% chance to apply debuffs */
-  if (ch && spell_info[spellnum].violent && spellnum >= PSIONIC_POWER_START &&
-      spellnum <= PSIONIC_POWER_END && psionic_powers[spellnum].power_type == TELEPATHY &&
-      has_psionic_absolute_geas(ch))
-  {
-    apply_absolute_geas_debuffs(ch, victim, GET_PSIONIC_LEVEL(ch));
-  }
-
-  if (HAS_FEAT(ch, FEAT_DRAGON_LINK) && is_riding_dragon_mount(ch) && !recursive_call &&
-      ch == victim && !spell_info[spellnum].violent)
-  {
-    mag_affects_full(level, (ch), RIDING(ch), wpn, spellnum, savetype, casttype, metamagic, true);
-  }
+if (HAS_FEAT(ch, FEAT_DRAGON_LINK) && is_riding_dragon_mount(ch) && !recursive_call &&
+    ch == victim && !spell_info[spellnum].violent)
+{
+  mag_affects_full(level, (ch), RIDING(ch), wpn, spellnum, savetype, casttype, metamagic, true);
+}
 }
 
 #undef WARD_THRESHOLD
@@ -11992,9 +12361,9 @@ static void perform_mag_groups(int level, struct char_data *ch, struct char_data
     break;
   case ABILITY_CHANNEL_POSITIVE_ENERGY:
     if (!IS_UNDEAD(tch) && (ch->char_specials.oracle_life_channel || !is_player_grouped(ch, tch)))
-      mag_points(ch->char_specials.oracle_life_channel ? CLASS_LEVEL(ch, CLASS_ORACLE) :
-                 compute_channel_energy_level(ch), ch, tch, obj, ABILITY_CHANNEL_POSITIVE_ENERGY,
-                 savetype, casttype);
+      mag_points(ch->char_specials.oracle_life_channel ? CLASS_LEVEL(ch, CLASS_ORACLE)
+                                                       : compute_channel_energy_level(ch),
+                 ch, tch, obj, ABILITY_CHANNEL_POSITIVE_ENERGY, savetype, casttype);
     break;
   case ABILITY_CHANNEL_NEGATIVE_ENERGY:
     if (IS_UNDEAD(tch))
@@ -12343,14 +12712,14 @@ void mag_masses(int level, struct char_data *ch, struct obj_data *obj, int spell
 // 0 = not allowed to hit target
 // 1 = allowed to hit target
 
-bool monster_area_begin(struct char_data *caster, struct char_data *target,
-                        int spellnum, struct monster_area_context *context)
+bool monster_area_begin(struct char_data *caster, struct char_data *target, int spellnum,
+                        struct monster_area_context *context)
 {
   struct char_data *person;
   size_t count = 0;
 
-  if (!caster || !target || !context || !IS_NPC(caster) ||
-      IN_ROOM(caster) == NOWHERE || IN_ROOM(caster) != IN_ROOM(target))
+  if (!caster || !target || !context || !IS_NPC(caster) || IN_ROOM(caster) == NOWHERE ||
+      IN_ROOM(caster) != IN_ROOM(target))
     return FALSE;
   for (person = world[IN_ROOM(caster)].people; person; person = person->next_in_room)
     if (person == target || (GROUP(target) && GROUP(person) == GROUP(target)))
@@ -12413,7 +12782,8 @@ int aoeOK(struct char_data *ch, struct char_data *tch, int spellnum)
   /* Death throes are involuntary and resolve after fighting has been cleared. */
   if (spellnum != ABILITY_BOZAK_DRACONIAN_DEATH_THROES &&
       ((!IS_NPC(ch) && PRF_FLAGGED(ch, PRF_CONTAIN_AOE)) ||
-       (IS_NPC(ch) && ch->master && !IS_NPC(ch->master) && PRF_FLAGGED(ch->master, PRF_CONTAIN_AOE))))
+       (IS_NPC(ch) && ch->master && !IS_NPC(ch->master) &&
+        PRF_FLAGGED(ch->master, PRF_CONTAIN_AOE))))
   {
     if (!FIGHTING(ch) || !FIGHTING(tch))
     {
@@ -12495,8 +12865,8 @@ int aoeOK(struct char_data *ch, struct char_data *tch, int spellnum)
       return 0;
 
     // charmee shouldn't hit pc's
-    if (IS_NPC(ch) && AFF_FLAGGED(ch, AFF_CHARM) &&
-        (!ch->master || !IS_NPC(ch->master)) && !IS_NPC(tch))
+    if (IS_NPC(ch) && AFF_FLAGGED(ch, AFF_CHARM) && (!ch->master || !IS_NPC(ch->master)) &&
+        !IS_NPC(tch))
       return 0;
   }
 
@@ -12574,7 +12944,6 @@ void mag_areas(int level, struct char_data *ch, struct obj_data *obj, int spelln
    * the damaging part of the spell.   */
   switch (spellnum)
   {
-
   case SPELL_FROST_FALL:
     to_char = "You cover the area in biting frost!";
     to_room = "$n covers the area in biting frost!";
@@ -12834,8 +13203,10 @@ void mag_areas(int level, struct char_data *ch, struct obj_data *obj, int spelln
     to_room = "$n throws a field of invisibility purging magic across the area.";
     break;
   case ABILITY_BAAZ_DRACONIAN_DEATH_THROES:
-    to_char = "As you die, your body turns to stone and a cloud of paralyzing gas puffs out around you.";
-    to_room = "As $n dies, $s body turns to stone and a cloud of paralyzing gas puffs out around $m.";
+    to_char =
+        "As you die, your body turns to stone and a cloud of paralyzing gas puffs out around you.";
+    to_room =
+        "As $n dies, $s body turns to stone and a cloud of paralyzing gas puffs out around $m.";
     isEffect = true;
     break;
 
@@ -12994,9 +13365,12 @@ void mag_areas(int level, struct char_data *ch, struct obj_data *obj, int spelln
 
     if (aoeOK(ch, tch, spellnum))
     {
-      if (!batch_area_limit(spellnum, &batch_targets)) break;
-      if (batch_damage_spell(spellnum)) GET_DC_BONUS(ch) = batch_dc;
-      if (spellnum == ABILITY_CHANNEL_POSITIVE_ENERGY && (!IS_UNDEAD(tch) || is_player_grouped(ch, tch)))
+      if (!batch_area_limit(spellnum, &batch_targets))
+        break;
+      if (batch_damage_spell(spellnum))
+        GET_DC_BONUS(ch) = batch_dc;
+      if (spellnum == ABILITY_CHANNEL_POSITIVE_ENERGY &&
+          (!IS_UNDEAD(tch) || is_player_grouped(ch, tch)))
         continue;
       else if (spellnum == ABILITY_CHANNEL_NEGATIVE_ENERGY && IS_UNDEAD(tch))
         continue;
@@ -13071,7 +13445,8 @@ void mag_areas(int level, struct char_data *ch, struct obj_data *obj, int spelln
 
     } /* end aoeOK */
   } /* for loop for cycling through room chars */
-  if (batch_damage_spell(spellnum)) GET_DC_BONUS(ch) = 0;
+  if (batch_damage_spell(spellnum))
+    GET_DC_BONUS(ch) = 0;
 }
 
 /* Resolve direct impact first; the explosion still occurs after a miss or kill.
@@ -13080,11 +13455,12 @@ void mag_hail_of_crystals(int level, struct char_data *ch, struct char_data *vic
                           struct obj_data *obj, int metamagic, int savetype, int casttype)
 {
   long uid;
-  if (!ch || !victim) return;
+  if (!ch || !victim)
+    return;
   uid = GET_ID(ch);
   if (attack_roll(ch, victim, ATTACK_TYPE_PSIONICS, TRUE, 1) >= 0)
-    mag_damage(level, ch, victim, obj, PSIONIC_HAIL_OF_CRYSTALS_IMPACT,
-               metamagic, savetype, casttype);
+    mag_damage(level, ch, victim, obj, PSIONIC_HAIL_OF_CRYSTALS_IMPACT, metamagic, savetype,
+               casttype);
   ch = find_char(uid);
   if (ch && GET_POS(ch) > POS_DEAD)
     mag_areas(level, ch, obj, PSIONIC_HAIL_OF_CRYSTALS, metamagic, savetype, casttype);
@@ -13097,7 +13473,8 @@ static void frost_fall_tick(struct raff_node *raff)
   struct char_data *caster = find_char(raff->caster_uid), *victim, *next;
   int old_class, old_dc, old_spell, old_casting_class;
   if (!caster || GET_POS(caster) <= POS_DEAD || IN_ROOM(caster) != raff->room ||
-      ROOM_FLAGGED(raff->room, ROOM_PEACEFUL) || ROOM_FLAGGED(raff->room, ROOM_NOMAGIC)) {
+      ROOM_FLAGGED(raff->room, ROOM_PEACEFUL) || ROOM_FLAGGED(raff->room, ROOM_NOMAGIC))
+  {
     raff->timer = 0;
     return;
   }
@@ -13108,16 +13485,19 @@ static void frost_fall_tick(struct raff_node *raff)
   GET_CASTING_CLASS(caster) = raff->caster_class;
   CASTING_CLASS(caster) = raff->caster_class;
   CASTING_SPELLNUM(caster) = SPELL_FROST_FALL;
-  for (victim = world[raff->room].people; victim; victim = next) {
+  for (victim = world[raff->room].people; victim; victim = next)
+  {
     next = victim->next_in_room;
     GET_DC_BONUS(caster) = 0;
     if (aoeOK(caster, victim, SPELL_FROST_FALL))
-      mag_damage(raff->caster_level, caster, victim, NULL, SPELL_FROST_FALL_TICK,
-                 0, SAVING_FORT, CAST_SPELL);
+      mag_damage(raff->caster_level, caster, victim, NULL, SPELL_FROST_FALL_TICK, 0, SAVING_FORT,
+                 CAST_SPELL);
     caster = find_char(raff->caster_uid);
-    if (!caster || IN_ROOM(caster) != raff->room) break;
+    if (!caster || IN_ROOM(caster) != raff->room)
+      break;
   }
-  if (caster) {
+  if (caster)
+  {
     GET_CASTING_CLASS(caster) = old_class;
     CASTING_CLASS(caster) = old_casting_class;
     GET_DC_BONUS(caster) = old_dc;
@@ -13135,14 +13515,20 @@ static void corrosive_aura_tick(struct char_data *caster)
   room_rnum room = IN_ROOM(caster);
   size_t count = 0, i = 0;
   int level, old_class, old_casting_class, old_spell, old_dc;
-  if (room == NOWHERE || GET_POS(caster) <= POS_DEAD ||
-      ROOM_FLAGGED(room, ROOM_PEACEFUL) || ROOM_FLAGGED(room, ROOM_NOMAGIC)) return;
-  for (af = caster->affected; af && af->spell != PSIONIC_CORROSIVE_AURA; af = af->next) {}
-  if (!af || af->duration <= 0) return;
+  if (room == NOWHERE || GET_POS(caster) <= POS_DEAD || ROOM_FLAGGED(room, ROOM_PEACEFUL) ||
+      ROOM_FLAGGED(room, ROOM_NOMAGIC))
+    return;
+  for (af = caster->affected; af && af->spell != PSIONIC_CORROSIVE_AURA; af = af->next)
+  {
+  }
+  if (!af || af->duration <= 0)
+    return;
   level = MAX(1, af->epic_cl);
-  for (victim = world[room].people; victim; victim = victim->next_in_room) count++;
+  for (victim = world[room].people; victim; victim = victim->next_in_room)
+    count++;
   targets = calloc(count ? count : 1, sizeof(*targets));
-  if (!targets) return;
+  if (!targets)
+    return;
   for (victim = world[room].people; victim; victim = victim->next_in_room)
     targets[i++] = GET_ID(victim);
   old_class = GET_CASTING_CLASS(caster);
@@ -13151,18 +13537,21 @@ static void corrosive_aura_tick(struct char_data *caster)
   old_dc = GET_DC_BONUS(caster);
   GET_CASTING_CLASS(caster) = CASTING_CLASS(caster) = CLASS_PSIONICIST;
   CASTING_SPELLNUM(caster) = PSIONIC_CORROSIVE_AURA;
-  for (i = 0; i < count; i++) {
+  for (i = 0; i < count; i++)
+  {
     caster = find_char(caster_uid);
     if (!caster || GET_POS(caster) <= POS_DEAD || IN_ROOM(caster) != room ||
-        !affected_by_spell(caster, PSIONIC_CORROSIVE_AURA)) break;
+        !affected_by_spell(caster, PSIONIC_CORROSIVE_AURA))
+      break;
     victim = find_char(targets[i]);
     GET_DC_BONUS(caster) = 0;
     if (victim && IN_ROOM(victim) == room && aoeOK(caster, victim, PSIONIC_CORROSIVE_AURA_DAMAGE))
-      mag_damage(level, caster, victim, NULL, PSIONIC_CORROSIVE_AURA_DAMAGE,
-                 0, SAVING_REFL, CAST_SPELL);
+      mag_damage(level, caster, victim, NULL, PSIONIC_CORROSIVE_AURA_DAMAGE, 0, SAVING_REFL,
+                 CAST_SPELL);
   }
   caster = find_char(caster_uid);
-  if (caster) {
+  if (caster)
+  {
     GET_CASTING_CLASS(caster) = old_class;
     CASTING_CLASS(caster) = old_casting_class;
     CASTING_SPELLNUM(caster) = old_spell;
@@ -13177,15 +13566,21 @@ static void corrosive_aura_update(void)
   long *casters;
   size_t count = 0, i = 0;
   for (caster = character_list; caster; caster = caster->next)
-    if (affected_by_spell(caster, PSIONIC_CORROSIVE_AURA)) count++;
-  if (!count) return;
+    if (affected_by_spell(caster, PSIONIC_CORROSIVE_AURA))
+      count++;
+  if (!count)
+    return;
   casters = calloc(count, sizeof(*casters));
-  if (!casters) return;
+  if (!casters)
+    return;
   for (caster = character_list; caster; caster = caster->next)
-    if (affected_by_spell(caster, PSIONIC_CORROSIVE_AURA)) casters[i++] = GET_ID(caster);
-  for (i = 0; i < count; i++) {
+    if (affected_by_spell(caster, PSIONIC_CORROSIVE_AURA))
+      casters[i++] = GET_ID(caster);
+  for (i = 0; i < count; i++)
+  {
     caster = find_char(casters[i]);
-    if (caster) corrosive_aura_tick(caster);
+    if (caster)
+      corrosive_aura_tick(caster);
   }
   free(casters);
 }
@@ -14077,7 +14472,8 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
 
   if (has_summoner_multiple_summons_i(ch) &&
       (spellnum == SPELL_SUMMON_CREATURE_1 || spellnum == SPELL_SUMMON_CREATURE_2 ||
-       spellnum == SPELL_SUMMON_CREATURE_3) && rand_number(1, 100) <= 20)
+       spellnum == SPELL_SUMMON_CREATURE_3) &&
+      rand_number(1, 100) <= 20)
   {
     multiple_summon_extra_index = num;
     num++;
@@ -14085,7 +14481,8 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
 
   if (has_summoner_multiple_summons_2(ch) &&
       (spellnum == SPELL_SUMMON_CREATURE_4 || spellnum == SPELL_SUMMON_CREATURE_5 ||
-       spellnum == SPELL_SUMMON_CREATURE_6) && rand_number(1, 100) <= 20)
+       spellnum == SPELL_SUMMON_CREATURE_6) &&
+      rand_number(1, 100) <= 20)
   {
     multiple_summons_2_extra_index = num;
     num++;
@@ -14132,8 +14529,9 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
       REMOVE_BIT_AR(MOB_FLAGS(mob), MOB_MUMMY_DUST);
       REMOVE_BIT_AR(MOB_FLAGS(mob), MOB_SUMMON_SOLAR);
       REMOVE_BIT_AR(MOB_FLAGS(mob), MOB_DRAGON_KNIGHT);
-      SET_BIT_AR(MOB_FLAGS(mob), spellnum == SPELL_MUMMY_DUST ? MOB_MUMMY_DUST :
-                               spellnum == SPELL_SUMMON_SOLAR ? MOB_SUMMON_SOLAR : MOB_DRAGON_KNIGHT);
+      SET_BIT_AR(MOB_FLAGS(mob), spellnum == SPELL_MUMMY_DUST     ? MOB_MUMMY_DUST
+                                 : spellnum == SPELL_SUMMON_SOLAR ? MOB_SUMMON_SOLAR
+                                                                  : MOB_DRAGON_KNIGHT);
       GET_REAL_HITROLL(mob) += MAX(1, level / 3);
       GET_HITROLL(mob) += MAX(1, level / 3);
       GET_REAL_DAMROLL(mob) += MAX(1, level / 3);
@@ -14418,9 +14816,8 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
       int overwhelming_to_hit = get_summoner_overwhelming_summons_to_hit_bonus(ch);
       int overwhelming_ac = get_summoner_overwhelming_summons_ac_bonus(ch);
       int elemental_damage_bonus = 0;
-      bool is_elemental =
-          (mob_num == MOB_FIRE_ELEMENTAL || mob_num == MOB_EARTH_ELEMENTAL ||
-           mob_num == MOB_AIR_ELEMENTAL || mob_num == MOB_WATER_ELEMENTAL);
+      bool is_elemental = (mob_num == MOB_FIRE_ELEMENTAL || mob_num == MOB_EARTH_ELEMENTAL ||
+                           mob_num == MOB_AIR_ELEMENTAL || mob_num == MOB_WATER_ELEMENTAL);
       bool is_dire_beast =
           (mob_num == MOB_DIRE_BADGER || mob_num == MOB_DIRE_BOAR || mob_num == MOB_DIRE_WOLF ||
            mob_num == MOB_DIRE_SPIDER || mob_num == MOB_DIRE_BEAR || mob_num == MOB_DIRE_TIGER);
@@ -14458,7 +14855,8 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
         bool matches_preference = false;
         if (GET_SUMMONER_PREFERRED_ELEMENT(ch) > 0)
         {
-          matches_preference = mob_matches_preferred_element(mob_num, GET_SUMMONER_PREFERRED_ELEMENT(ch));
+          matches_preference =
+              mob_matches_preferred_element(mob_num, GET_SUMMONER_PREFERRED_ELEMENT(ch));
         }
 
         /* Apply bonus if it matches preferred element or no preference set */
@@ -14479,7 +14877,8 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
         bool matches_preference = false;
         if (GET_SUMMONER_PREFERRED_ELEMENT(ch) > 0)
         {
-          matches_preference = mob_matches_preferred_element(mob_num, GET_SUMMONER_PREFERRED_ELEMENT(ch));
+          matches_preference =
+              mob_matches_preferred_element(mob_num, GET_SUMMONER_PREFERRED_ELEMENT(ch));
         }
 
         /* Apply bonuses if it matches preferred element or no preference set */
@@ -14566,7 +14965,7 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
         this_summon_duration = MAX(1, summon_duration / 3);
 
       attach_mud_event(new_mud_event(ePURGEMOB, mob, NULL), this_summon_duration);
-      epic_summon_created(ch,mob,spellnum,MAX(1,this_summon_duration/PASSES_PER_SEC));
+      epic_summon_created(ch, mob, spellnum, MAX(1, this_summon_duration / PASSES_PER_SEC));
     }
 
     /* Hardened Constructs I: temp HP = manifester level and +1 AC for shambler */
@@ -14694,17 +15093,26 @@ void mag_summons(int level, struct char_data *ch, struct obj_data *obj, int spel
    in - ch is causing the heal, victim is receiving the heal, healing is the amount of HP restored, move is the amount of movement points restored
    out - TRUE if successful, FALSE if failed
    */
-static bool process_healing_internal(struct char_data *,struct char_data *,int,int,int,int,bool,bool);
-bool process_construct_repair(struct char_data *ch,struct char_data *victim,int amount)
-{ return process_healing_internal(ch,victim,0,amount,0,0,TRUE,FALSE); }
+static bool process_healing_internal(struct char_data *, struct char_data *, int, int, int, int,
+                                     bool, bool);
+bool process_construct_repair(struct char_data *ch, struct char_data *victim, int amount)
+{
+  return process_healing_internal(ch, victim, 0, amount, 0, 0, TRUE, FALSE);
+}
 bool process_healing(struct char_data *ch, struct char_data *victim, int spellnum, int healing,
                      int move, int psp)
-{ return process_healing_internal(ch,victim,spellnum,healing,move,psp,FALSE,FALSE); }
-bool process_destiny_healing(struct char_data *ch,struct char_data *victim,int healing,int move,int psp)
-{ return process_healing_internal(ch,victim,0,healing,move,psp,FALSE,TRUE); }
-static bool process_healing_internal(struct char_data *ch,struct char_data *victim,int spellnum,int healing,int move,int psp,bool repair,bool fixed)
 {
-  healing=epic_destiny_cast_amount(ch,spellnum,healing,true);
+  return process_healing_internal(ch, victim, spellnum, healing, move, psp, FALSE, FALSE);
+}
+bool process_destiny_healing(struct char_data *ch, struct char_data *victim, int healing, int move,
+                             int psp)
+{
+  return process_healing_internal(ch, victim, 0, healing, move, psp, FALSE, TRUE);
+}
+static bool process_healing_internal(struct char_data *ch, struct char_data *victim, int spellnum,
+                                     int healing, int move, int psp, bool repair, bool fixed)
+{
+  healing = epic_destiny_cast_amount(ch, spellnum, healing, true);
   int start_hp = GET_HIT(victim);
   int start_mv = GET_MOVE(victim);
   int start_psp = GET_PSP(victim);
@@ -14722,7 +15130,8 @@ static bool process_healing_internal(struct char_data *ch,struct char_data *vict
     healing = (float)healing * 1.50;
 
   // vampire bonuses / penalties for feeding
-  if(!fixed) {
+  if (!fixed)
+  {
     healing = healing * (10 + vampire_last_feeding_adjustment(ch)) / 10;
     move = move * (10 + vampire_last_feeding_adjustment(ch)) / 10;
   }
@@ -14733,10 +15142,11 @@ static bool process_healing_internal(struct char_data *ch,struct char_data *vict
     int excess = MAX(0, healing - MAX(0, GET_MAX_HIT(victim) - GET_HIT(victim)));
     int grant = MIN(CLASS_LEVEL(ch, CLASS_ORACLE), excess);
     if (grant > 0 && (victim->char_specials.oracle_spirit_until <= time(NULL) ||
-                       grant >= victim->char_specials.oracle_spirit_hp))
+                      grant >= victim->char_specials.oracle_spirit_hp))
     {
       victim->char_specials.oracle_spirit_hp = grant;
-      victim->char_specials.oracle_spirit_until = time(NULL) + 3 * (PULSE_VIOLENCE / PASSES_PER_SEC);
+      victim->char_specials.oracle_spirit_until =
+          time(NULL) + 3 * (PULSE_VIOLENCE / PASSES_PER_SEC);
     }
   }
 
@@ -14790,10 +15200,10 @@ static bool process_healing_internal(struct char_data *ch,struct char_data *vict
   if (!fixed || (psp > 0 && GET_PSP(victim) < GET_MAX_PSP(victim)))
     GET_PSP(victim) = MIN(GET_MAX_PSP(victim), GET_PSP(victim) + psp);
 
-  clan_source_support(ch,victim,CLAN_COMBAT_HEAL,
-      MAX(0, MIN(GET_MAX_HIT(victim), GET_HIT(victim)) - start_hp));
+  clan_source_support(ch, victim, CLAN_COMBAT_HEAL,
+                      MAX(0, MIN(GET_MAX_HIT(victim), GET_HIT(victim)) - start_hp));
   legendary_record_support(ch, victim, LEG_ACTION_HEAL,
-      MAX(0, MIN(GET_MAX_HIT(victim), GET_HIT(victim)) - start_hp));
+                           MAX(0, MIN(GET_MAX_HIT(victim), GET_HIT(victim)) - start_hp));
 
   /* standard practice! */
   update_pos(victim);
@@ -14832,7 +15242,7 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
   if (casttype == CAST_SPELL && !IS_NPC(ch) && GET_CASTING_CLASS(ch) == CLASS_ORACLE)
     level = CLASS_LEVEL(ch, CLASS_ORACLE);
   else if (casttype == CAST_WEAPON_POISON || casttype == CAST_WEAPON_SPELL ||
-      spellnum == PSIONIC_RECONSTRUCTION)
+           spellnum == PSIONIC_RECONSTRUCTION)
     ;
   else
     /* bards, alchemists and summoners also get some healing spells */
@@ -15004,7 +15414,8 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
     to_vict = "$n \tWheals\tn you.";
     break;
   case SPELL_HEAL_MOUNT:
-    if (!is_paladin_mount(ch, victim) && !is_blackguard_mount(ch, victim) && !is_mob_dragonrider_mount(ch, victim))
+    if (!is_paladin_mount(ch, victim) && !is_blackguard_mount(ch, victim) &&
+        !is_mob_dragonrider_mount(ch, victim))
     {
       send_to_char(ch, "You can only cast this upon your paladin mount.\r\n");
       return;
@@ -15044,8 +15455,9 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
 
   case ABILITY_CHANNEL_POSITIVE_ENERGY:
     /* Oracle channel has a separate caster level and never inherits Cleric dice. */
-    healing = dice(ch->char_specials.oracle_life_channel ?
-                   (CLASS_LEVEL(ch, CLASS_ORACLE) + 1) / 2 : get_channel_energy_dice(ch), 6);
+    healing = dice(ch->char_specials.oracle_life_channel ? (CLASS_LEVEL(ch, CLASS_ORACLE) + 1) / 2
+                                                         : get_channel_energy_dice(ch),
+                   6);
 
     /* Cleric channel feats do not alter the Oracle pool. */
     if (!ch->char_specials.oracle_life_channel && HAS_FEAT(ch, FEAT_HOLY_CHAMPION))
@@ -15096,7 +15508,8 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
     break;
 
   case PSIONIC_NATURAL_HEALING:
-    if (victim != ch || !IS_LIVING(ch)) {
+    if (victim != ch || !IS_LIVING(ch))
+    {
       send_to_char(ch, "Natural Healing can only restore your own living body.\r\n");
       return;
     }
@@ -15107,10 +15520,11 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
 
   case PSIONIC_RECONSTRUCTION:
     if (!IS_CONSTRUCT(victim) || GET_HIT(victim) < 1 ||
-        HAS_FEAT(victim, FEAT_IRON_GOLEM_IMMUNITY) ||
-        HAS_FEAT(victim, FEAT_WOOD_GOLEM_IMMUNITY) ||
-        HAS_FEAT(victim, FEAT_STONE_GOLEM_IMMUNITY)) {
-      send_to_char(ch, "Reconstruction requires a surviving construct that is not immune to magic.\r\n");
+        HAS_FEAT(victim, FEAT_IRON_GOLEM_IMMUNITY) || HAS_FEAT(victim, FEAT_WOOD_GOLEM_IMMUNITY) ||
+        HAS_FEAT(victim, FEAT_STONE_GOLEM_IMMUNITY))
+    {
+      send_to_char(
+          ch, "Reconstruction requires a surviving construct that is not immune to magic.\r\n");
       return;
     }
     healing = dice(3 + GET_AUGMENT_PSP(ch) / 2, 8) + MAX(1, level);
@@ -15162,9 +15576,13 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
       !IS_UNDEAD(victim) && healing > 0 &&
       ORACLE_HAS_LIFE_REVELATION(ch, ORACLE_LIFE_ENHANCED_CURES))
   {
-    int cap = spellnum == SPELL_CURE_LIGHT ? 10 : spellnum == SPELL_CURE_MODERATE ? 15 :
-              spellnum == SPELL_CURE_SERIOUS ? 20 : spellnum == SPELL_CURE_CRITIC ? 25 : 0;
-    if (cap) healing += MIN(CLASS_LEVEL(ch, CLASS_ORACLE), cap);
+    int cap = spellnum == SPELL_CURE_LIGHT      ? 10
+              : spellnum == SPELL_CURE_MODERATE ? 15
+              : spellnum == SPELL_CURE_SERIOUS  ? 20
+              : spellnum == SPELL_CURE_CRITIC   ? 25
+                                                : 0;
+    if (cap)
+      healing += MIN(CLASS_LEVEL(ch, CLASS_ORACLE), cap);
   }
 
   if (healing > 0 && affected_by_spell(victim, AFFECT_MONSTER_BLEED))
@@ -15198,9 +15616,8 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
     act(to_char, TRUE, ch, 0, victim, TO_CHAR);
 
   {
-    int spell_school = (spellnum > 0 && spellnum < NUM_SPELLS)
-                           ? spell_info[spellnum].schoolOfMagic
-                           : NOSCHOOL;
+    int spell_school =
+        (spellnum > 0 && spellnum < NUM_SPELLS) ? spell_info[spellnum].schoolOfMagic : NOSCHOOL;
     int potency = get_spell_potency_bonus(ch) + get_spell_focus_potency_bonus(ch, spell_school);
     healing = healing * potency / 100;
     move = move * potency / 100;
@@ -15275,7 +15692,8 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
           affect_from_char(victim, SPELL_EYEBITE);
         if (affected_by_spell(victim, SPELL_CONTAGION))
           affect_from_char(victim, SPELL_CONTAGION);
-        if (AFF_FLAGGED(victim, AFF_DISEASE) && !affected_by_spell(victim,AFFECT_DISEASE_INFECTION))
+        if (AFF_FLAGGED(victim, AFF_DISEASE) &&
+            !affected_by_spell(victim, AFFECT_DISEASE_INFECTION))
           REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_DISEASE);
         send_to_char(victim, "\tGThe disease is cured!\tn\r\n");
         if (ch != victim)
@@ -15329,8 +15747,9 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
   else
   {
     bool cure = casttype == CAST_SPELL && !IS_NPC(ch) && GET_CASTING_CLASS(ch) == CLASS_ORACLE &&
-                !IS_UNDEAD(victim) && (spellnum == SPELL_CURE_LIGHT || spellnum == SPELL_CURE_MODERATE ||
-                spellnum == SPELL_CURE_SERIOUS || spellnum == SPELL_CURE_CRITIC);
+                !IS_UNDEAD(victim) &&
+                (spellnum == SPELL_CURE_LIGHT || spellnum == SPELL_CURE_MODERATE ||
+                 spellnum == SPELL_CURE_SERIOUS || spellnum == SPELL_CURE_CRITIC);
     ch->char_specials.oracle_life_cure = cure;
     process_healing(ch, victim, spellnum, healing, move, psp);
     ch->char_specials.oracle_life_cure = FALSE;
@@ -15362,10 +15781,13 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
   }
 
   if (spellnum == SPELL_REMOVE_CURSE)
-    for (af=victim->affected; af; af=af->next)
-      if (af->spell==AFFECT_DISEASE_INFECTION && af->specific==DISEASE_MUMMY_ROT &&
-          d20(ch)+level >= af->epic_save_dc)
-      { af->epic_baseline=(int64_t)time(NULL)+60; found=TRUE; }
+    for (af = victim->affected; af; af = af->next)
+      if (af->spell == AFFECT_DISEASE_INFECTION && af->specific == DISEASE_MUMMY_ROT &&
+          d20(ch) + level >= af->epic_save_dc)
+      {
+        af->epic_baseline = (int64_t)time(NULL) + 60;
+        found = TRUE;
+      }
 
   /* Remove individual records safely: one spell can carry several symptoms. */
   if (spellnum == SPELL_PANACEA)
@@ -15380,7 +15802,7 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
         affect_remove(victim, af);
     }
     REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_POISON);
-    if (!affected_by_spell(victim,AFFECT_DISEASE_INFECTION))
+    if (!affected_by_spell(victim, AFFECT_DISEASE_INFECTION))
       REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_DISEASE);
     return;
   }
@@ -15390,12 +15812,14 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
   case SPELL_HEAL:
     if (affected_by_spell(victim, AFFECT_MONSTER_PARALYSIS))
       affect_from_char(victim, AFFECT_MONSTER_PARALYSIS);
-    if (affected_by_spell(victim,AFFECT_DEMENTIA_SYMPTOMS))
-      affect_from_char(victim,AFFECT_DEMENTIA_SYMPTOMS);
+    if (affected_by_spell(victim, AFFECT_DEMENTIA_SYMPTOMS))
+      affect_from_char(victim, AFFECT_DEMENTIA_SYMPTOMS);
     /* Heal cures infections but leaves the ability damage to recover normally. */
     disease_cure_available(victim);
-    if (affected_by_spell(victim, SPELL_CONTAGION)) affect_from_char(victim, SPELL_CONTAGION);
-    if (affected_by_spell(victim, SPELL_EYEBITE)) affect_from_char(victim, SPELL_EYEBITE);
+    if (affected_by_spell(victim, SPELL_CONTAGION))
+      affect_from_char(victim, SPELL_CONTAGION);
+    if (affected_by_spell(victim, SPELL_EYEBITE))
+      affect_from_char(victim, SPELL_EYEBITE);
     /* Heal also restores health, so don't give the "no effect" message if the
      * target isn't afflicted by the 'blindness' spell. */
     msg_not_affected = FALSE;
@@ -15603,13 +16027,14 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
 
   /* The builder-configured effects are distinct so drain never expires naturally.
    * Lesser restoration removes one affected score; restoration removes all. */
-  if (spellnum == SPELL_RESTORATION && affected_by_spell(victim,AFFECT_DEMENTIA_SYMPTOMS))
-    affect_from_char(victim,AFFECT_DEMENTIA_SYMPTOMS);
-  if (spellnum == SPELL_RESTORATION && affected_by_spell(victim,AFFECT_MONSTER_ENERGY_DRAIN))
+  if (spellnum == SPELL_RESTORATION && affected_by_spell(victim, AFFECT_DEMENTIA_SYMPTOMS))
+    affect_from_char(victim, AFFECT_DEMENTIA_SYMPTOMS);
+  if (spellnum == SPELL_RESTORATION && affected_by_spell(victim, AFFECT_MONSTER_ENERGY_DRAIN))
   {
-    affect_from_char(victim,AFFECT_MONSTER_ENERGY_DRAIN);
-    if (!IS_NPC(victim)) calculate_max_hp(victim,FALSE);
-    send_to_char(victim,"Restorative magic removes your negative levels.\r\n");
+    affect_from_char(victim, AFFECT_MONSTER_ENERGY_DRAIN);
+    if (!IS_NPC(victim))
+      calculate_max_hp(victim, FALSE);
+    send_to_char(victim, "Restorative magic removes your negative levels.\r\n");
   }
   if (spellnum == SPELL_LESSER_RESTORATION || spellnum == SPELL_RESTORATION)
   {
@@ -15623,7 +16048,8 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
         continue;
       affect_remove(victim, af);
       restored = TRUE;
-      if (spellnum == SPELL_LESSER_RESTORATION) break;
+      if (spellnum == SPELL_LESSER_RESTORATION)
+        break;
     }
     if (restored)
     {
@@ -15710,17 +16136,20 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
       next = af->next;
       if (af->spell == AFFECT_DISEASE_INFECTION && mummy_curse_lifted(af) &&
           d20(ch) + level >= af->epic_save_dc)
-      { affect_remove(victim, af); found = TRUE; }
+      {
+        affect_remove(victim, af);
+        found = TRUE;
+      }
     }
   }
 
   /* this is to try and clean up bits related to the spell */
-  for (af = victim->affected; af; )
+  for (af = victim->affected; af;)
   {
     if (af->spell && af->spell != AFFECT_DEMENTIA_SYMPTOMS &&
         !(spellnum == SPELL_REMOVE_DISEASE && af->spell == AFFECT_DISEASE_INFECTION) &&
         ((affect && IS_SET_AR(af->bitvector, affect)) ||
-                      (affect2 && IS_SET_AR(af->bitvector, affect2))))
+         (affect2 && IS_SET_AR(af->bitvector, affect2))))
     {
       /* Removing one spell may free several affects, including af and its
        * successor. Restart from the list head instead of following freed memory. */
@@ -15734,7 +16163,10 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
 
   if (spellnum == SPELL_REMOVE_DISEASE && !found &&
       affected_by_spell(victim, AFFECT_DISEASE_INFECTION))
-  { send_to_char(ch, "The disease resists your magic.\r\n"); return; }
+  {
+    send_to_char(ch, "The disease resists your magic.\r\n");
+    return;
+  }
 
   if (!found && !affected_by_spell(victim, spell) && !AFF_FLAGGED(victim, affect))
   {
@@ -15756,8 +16188,7 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
   }
 
   /* then remove affect flag if it somehow is still around */
-  if (AFF_FLAGGED(victim, affect) &&
-      !(dementia_dust_stage(victim) && affect == AFF_SHAKEN) &&
+  if (AFF_FLAGGED(victim, affect) && !(dementia_dust_stage(victim) && affect == AFF_SHAKEN) &&
       !(dementia_dust_comatose(victim) && affect == AFF_SLEEP) &&
       !(spellnum == SPELL_REMOVE_DISEASE && affected_by_spell(victim, AFFECT_DISEASE_INFECTION)))
     REMOVE_BIT_AR(AFF_FLAGS(victim), affect);
@@ -16330,9 +16761,11 @@ void mag_room(int level, struct char_data *ch, struct obj_data *obj, int spellnu
   {
     struct raff_node *old, *next;
     /* Refresh one patch per room; never stack duplicate periodic damage. */
-    for (old = raff_list; old; old = next) {
+    for (old = raff_list; old; old = next)
+    {
       next = old->next;
-      if (old->room == rnum && old->spell == SPELL_FROST_FALL) rem_room_aff(old);
+      if (old->room == rnum && old->spell == SPELL_FROST_FALL)
+        rem_room_aff(old);
     }
     aff = RAFF_FROST_FALL;
     rounds = MAX(1, level / 2);
@@ -16496,7 +16929,7 @@ void mag_room(int level, struct char_data *ch, struct obj_data *obj, int spellnu
     break;
 
   case SPELL_SOLID_FOG: // conjuration (creation)
-  case SPELL_ACID_FOG: // conjuration (creation)
+  case SPELL_ACID_FOG:  // conjuration (creation)
     /* Solid fog functions like fog cloud but with additional effects:
      * - Obscures sight like fog cloud
      * - Creatures move at half speed
@@ -16541,12 +16974,10 @@ void mag_room(int level, struct char_data *ch, struct obj_data *obj, int spellnu
     for (raff = raff_list; raff; raff = next_raff)
     {
       next_raff = raff->next;
-      
-      if (raff->room == IN_ROOM(ch) && 
-          (raff->affection == RAFF_FOG ||
-           raff->affection == RAFF_FOG_CLOUD ||
-           raff->affection == RAFF_SOLID_FOG ||
-           raff->affection == RAFF_BILLOWING ||
+
+      if (raff->room == IN_ROOM(ch) &&
+          (raff->affection == RAFF_FOG || raff->affection == RAFF_FOG_CLOUD ||
+           raff->affection == RAFF_SOLID_FOG || raff->affection == RAFF_BILLOWING ||
            raff->affection == RAFF_OBSCURING_MIST))
       {
         rem_room_aff(raff);
@@ -16558,7 +16989,7 @@ void mag_room(int level, struct char_data *ch, struct obj_data *obj, int spellnu
     for (tch = world[IN_ROOM(ch)].people; tch; tch = next_tch)
     {
       next_tch = tch->next_in_room;
-      
+
       if (affected_by_spell(tch, SPELL_STINKING_CLOUD))
       {
         affect_from_char(tch, SPELL_STINKING_CLOUD);
@@ -16615,7 +17046,7 @@ void mag_room(int level, struct char_data *ch, struct obj_data *obj, int spellnu
       if (AFF_FLAGGED(tch, AFF_FLYING))
       {
         int fall_dam = dice(2, 6);
-        
+
         /* Slow fall reduces damage */
         if (!IS_NPC(tch) && HAS_FEAT(tch, FEAT_SLOW_FALL))
         {
@@ -16624,11 +17055,11 @@ void mag_room(int level, struct char_data *ch, struct obj_data *obj, int spellnu
           if (fall_dam < 0)
             fall_dam = 0;
         }
-        
+
         REMOVE_BIT_AR(AFF_FLAGS(tch), AFF_FLYING);
         send_to_char(tch, "\tWThe powerful wind knocks you right out of the air!\tn\r\n");
         act("\tW$n is knocked out of the air by the gust of wind!\tn", FALSE, tch, 0, 0, TO_ROOM);
-        
+
         if (fall_dam > 0)
         {
           damage(ch, tch, fall_dam, SPELL_GUST_OF_WIND, DAM_BLUDGEON, FALSE);
@@ -16639,10 +17070,10 @@ void mag_room(int level, struct char_data *ch, struct obj_data *obj, int spellnu
       if (GET_SIZE(tch) <= SIZE_SMALL && tch != ch)
       {
         /* Check for spring attack immunity */
-        bool has_spring_attack = (!IS_NPC(tch) && 
-                                  (HAS_FEAT(tch, FEAT_SPRING_ATTACK) ||
-                                   get_perk_rank(tch, PERK_FIGHTER_SPRING_ATTACK, CLASS_WARRIOR)));
-        
+        bool has_spring_attack =
+            (!IS_NPC(tch) && (HAS_FEAT(tch, FEAT_SPRING_ATTACK) ||
+                              get_perk_rank(tch, PERK_FIGHTER_SPRING_ATTACK, CLASS_WARRIOR)));
+
         if (!has_spring_attack && !savingthrow(ch, tch, SAVING_REFL, 0, casttype, level, EVOCATION))
         {
           GET_POS(tch) = POS_SITTING;
@@ -16668,7 +17099,7 @@ void mag_room(int level, struct char_data *ch, struct obj_data *obj, int spellnu
       send_to_char(ch, "A gust of wind blows through the area.\r\n");
       act("$n creates a gust of wind that blows through the area.", FALSE, ch, 0, 0, TO_ROOM);
     }
-    
+
     /* Don't create a room affection, this spell just clears things */
     return;
   }
@@ -16710,7 +17141,8 @@ void mag_room(int level, struct char_data *ch, struct obj_data *obj, int spellnu
     raff->affection = aff;
     raff->ch = ch;
     raff->spell = spellnum;
-    if (spellnum == SPELL_FROST_FALL) {
+    if (spellnum == SPELL_FROST_FALL)
+    {
       raff->caster_uid = GET_ID(ch);
       raff->caster_level = level;
       raff->caster_class = GET_CASTING_CLASS(ch);

@@ -2991,6 +2991,12 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
     { mob_proto[i].monster_displace[which].chance=chance; mob_proto[i].monster_displace[which].feet=feet; }
     else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
   }
+  CASE("MonsterAmorphous") { RANGE(0,1); mob_proto[i].monster_amorphous=num_arg; }
+  CASE("MonsterResurrectionRoom") { RANGE(0,2147483647); mob_proto[i].monster_resurrection_room=num_arg; }
+  CASE("MonsterChannelResistance") { RANGE(0,100); mob_proto[i].monster_channel_resistance=num_arg; }
+  CASE("MonsterDamageReduction") { RANGE(0,100); mob_proto[i].monster_dr_amount=num_arg; }
+  CASE("MonsterDRBypass") { RANGE(0,11); mob_proto[i].monster_dr_bypass=num_arg; }
+  CASE("MonsterFastHealing") { RANGE(0,100); mob_proto[i].monster_fast_healing=num_arg; }
   CASE("MonsterRake") { RANGE(0,4); mob_proto[i].monster_rake_count=num_arg; }
   CASE("MonsterRakeDie") { RANGE(0,100); mob_proto[i].monster_rake_die=num_arg; }
   CASE("MonsterRend") { RANGE(0,100); mob_proto[i].monster_rend_die=num_arg; }
@@ -4972,6 +4978,8 @@ struct char_data *read_mobile(mob_vnum nr, int type) /* and mob_rnum */
   clear_char(mob);
 
   *mob = mob_proto[i];
+  if (mob->monster_resurrection_room)
+    mob->char_specials.monster_resurrection_avoid_until=monster_resurrection_cooldown(mob_index[i].vnum);
   mob->legendary_equipment = NULL;
   mob->legendary_foundations = NULL;
   mob->legendary_knockdown = false;

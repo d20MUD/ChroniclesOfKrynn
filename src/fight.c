@@ -15,6 +15,7 @@
 #include "epic_destiny_effects.h"
 #include "account.h"
 #include "sysdep.h"
+#include <sys/file.h>
 #include "legendary_effects.h"
 #include "legendary_techniques.h"
 #include "legendary_foundations.h"
@@ -3987,12 +3988,54 @@ void kill_quest_completion_check(struct char_data *killer, struct char_data *ch)
  * restoring corpse creation upon creation of a good corpse
  * saving solution so we do not have to worry about copyover
  * or crashes deleting all of the PC's gear */
+time_t monster_resurrection_cooldown(int vnum)
+{
+  char path[128]; FILE *fp; long long until;
+  if (vnum<0) return 0;
+  snprintf(path,sizeof(path),"etc/monster_resurrection_%d",vnum);
+  fp=fopen(path,"r");
+  if (!fp) return errno==ENOENT ? 0 : time(NULL)+SECS_PER_MUD_YEAR;
+  if (flock(fileno(fp),LOCK_SH)!=0) { fclose(fp); return time(NULL)+SECS_PER_MUD_YEAR; }
+  if (fscanf(fp,"%lld",&until)!=1) { fclose(fp); return time(NULL)+SECS_PER_MUD_YEAR; }
+  fclose(fp); return (time_t)until;
+}
+
+/* Unique prototype cooldown is durable across resets and server restarts.
+ * Fail closed if the record cannot be read or committed. */
+static bool monster_resurrection_reserve(struct char_data *ch)
+{
+  char path[128]; FILE *fp; long long until=0, now=(long long)time(NULL);
+  int fd; bool created=FALSE;
+  room_rnum room;
+  if (!ch || !IS_NPC(ch) || ch->master || !IS_MOB(ch) ||
+      ch->monster_resurrection_room<=0 ||
+      (room=real_room(ch->monster_resurrection_room))==NOWHERE ||
+      ROOM_FLAGGED(room,ROOM_DEATH)) return FALSE;
+  snprintf(path,sizeof(path),"etc/monster_resurrection_%d",GET_MOB_VNUM(ch));
+  fd=open(path,O_RDWR|O_CREAT|O_EXCL,0600);
+  if (fd>=0) created=TRUE;
+  else if (errno==EEXIST) fd=open(path,O_RDWR);
+  if (fd<0) { log("SYSERR: Cannot open monster resurrection cooldown %s",path); return FALSE; }
+  if (flock(fd,LOCK_EX)!=0) { close(fd); return FALSE; }
+  fp=fdopen(fd,"r+");
+  if (!fp) { close(fd); return FALSE; }
+  if (!created && fscanf(fp,"%lld",&until)!=1) { fclose(fp); return FALSE; }
+  if (until>now) { fclose(fp); return FALSE; }
+  rewind(fp);
+  if (fprintf(fp,"%lld\n",now+(long long)SECS_PER_MUD_YEAR)<0 || fflush(fp)!=0 ||
+      ftruncate(fileno(fp),ftell(fp))!=0 || fsync(fileno(fp))!=0)
+  { log("SYSERR: Cannot save monster resurrection cooldown %s",path); fclose(fp); return FALSE; }
+  if (fclose(fp)!=0) return FALSE;
+  return TRUE;
+}
+
 void raw_kill(struct char_data *ch, struct char_data *killer)
 {
   struct char_data *k, *temp;
   struct affected_type af = {0}; /* Zero-initialize to prevent stack garbage */
   struct char_data *pet_owner = is_persistent_pet(ch) ? ch->master : NULL;
   bool revivable_pet = is_revivable_pet(ch);
+  bool resurrect = monster_resurrection_reserve(ch);
 
   /* Class companions are recreated with call. Save their owner-side progress
    * before death detaches the pet; only purchased pets enter fallen storage. */
@@ -4153,6 +4196,23 @@ void raw_kill(struct char_data *ch, struct char_data *killer)
   if (GET_STUDIED_TARGET(killer))
   {
     GET_STUDIED_TARGET(killer) = NULL;
+  }
+
+  if (resurrect)
+  {
+    struct obj_data *obj; int slot;
+    room_rnum destination=real_room(ch->monster_resurrection_room);
+    act("$n's body dissolves into corruption, leaving $s possessions behind!",FALSE,ch,NULL,NULL,TO_ROOM);
+    for (slot=0;slot<NUM_WEARS;slot++)
+      if (GET_EQ(ch,slot)) obj_to_room(unequip_char(ch,slot),IN_ROOM(ch));
+    while ((obj=ch->carrying)!=NULL) { obj_from_char(obj); obj_to_room(obj,IN_ROOM(ch)); }
+    if (GET_GOLD(ch)>0) { obj_to_room(create_money(GET_GOLD(ch)),IN_ROOM(ch)); GET_GOLD(ch)=0; }
+    ch->char_specials.monster_resurrection_avoid_until=time(NULL)+SECS_PER_MUD_YEAR;
+    char_from_room(ch); char_to_room(ch,destination);
+    affect_total(ch); GET_HIT(ch)=GET_MAX_HIT(ch);
+    GET_MOVE(ch)=GET_MAX_MOVE(ch); GET_POS(ch)=POS_STANDING;
+    act("$n reforms from a cloud of corruption!",FALSE,ch,NULL,NULL,TO_ROOM);
+    return;
   }
 
   /* final handling, primary difference between npc/pc death */
@@ -7142,7 +7202,7 @@ static int damage_handling_epic(struct char_data *ch, struct char_data *victim, 
       /* once Damage Reduction is ready to launch, this should be removed */
       dam = handle_warding(ch, victim, dam);
       /* Apply Damage Reduction */
-      dam = apply_damage_reduction_typed(ch, victim, dam, attack_type, dam_type);
+      dam = apply_damage_reduction_typed_context(ch, victim, dam, attack_type, dam_type, !is_spell);
     }
 
     if (dam <= 0 && (ch != victim))
@@ -10399,7 +10459,7 @@ int compute_damage_bonus(struct char_data *ch, struct char_data *vict, struct ob
   {
     int perk_bonus = attack_type == ATTACK_TYPE_RANGED
                          ? get_warrior_weapon_bonus(ch, PERK_EFFECT_WEAPON_DAMAGE)
-                         : get_perk_weapon_damage_bonus(ch, wielded);
+                         : get_perk_weapon_damage_bonus(ch, wielded, vict);
     if (perk_bonus != 0)
     {
       dambonus += perk_bonus;
@@ -12063,7 +12123,7 @@ int compute_hit_damage(struct char_data *ch, struct char_data *victim, int w_typ
   }
 
   /* Inquisitor Instant Death: 3% proc chance on hit vs studied target */
-  if (mode == MODE_NORMAL_HIT && !IS_NPC(ch) && victim && has_inquisitor_instant_death(ch) &&
+  if (mode == MODE_NORMAL_HIT && !IS_NPC(ch) && victim && !(IS_NPC(victim) && victim->monster_amorphous) && has_inquisitor_instant_death(ch) &&
       is_inquisitor_studied_target(ch, victim))
   {
     if (rand_number(1, 100) <= 3) /* 3% chance */
@@ -12341,6 +12401,10 @@ bool weapon_bypasses_dr(struct obj_data *weapon, struct damage_reduction_type *d
         }
         break;
       case DR_BYPASS_CAT_DAMTYPE:
+          if (!weapon && ((attack_type == ATTACK_TYPE_UNARMED && dr->bypass_val[i] == DR_DAMTYPE_BLUDGEONING) ||
+              (attack_type == ATTACK_TYPE_PRIMARY_EVO_CLAWS && dr->bypass_val[i] == DR_DAMTYPE_SLASHING) ||
+              (attack_type == ATTACK_TYPE_PRIMARY_EVO_BITE && dr->bypass_val[i] == DR_DAMTYPE_PIERCING)))
+            passed=TRUE;
           if (weapon && (dr->bypass_val[i] == DR_DAMTYPE_BLUDGEONING) &&
                   (HAS_DAMAGE_TYPE(weapon, DAMAGE_TYPE_BLUDGEONING))
                   passed = TRUE;
@@ -12366,23 +12430,28 @@ bool weapon_bypasses_dr(struct obj_data *weapon, struct damage_reduction_type *d
   return value for non display is the modified damage reduction */
 static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *victim,
                                       struct obj_data *wielded, int dam, bool display,
-                                      int attack_type, int *epic_credit, bool stone_allowed);
+                                      int attack_type, int *epic_credit, bool stone_allowed, bool monster_allowed);
 int apply_damage_reduction(struct char_data *ch, struct char_data *victim, struct obj_data *wielded,
                            int dam, bool display, int attack_type)
 {
-  return apply_damage_reduction_epic(ch, victim, wielded, dam, display, attack_type, NULL, true);
+  return apply_damage_reduction_epic(ch, victim, wielded, dam, display, attack_type, NULL, true, true);
 }
 int apply_damage_reduction_typed(struct char_data *ch, struct char_data *victim, int dam,
                                  int attack_type, int dam_type)
 {
+  return apply_damage_reduction_typed_context(ch,victim,dam,attack_type,dam_type,TRUE);
+}
+int apply_damage_reduction_typed_context(struct char_data *ch, struct char_data *victim, int dam,
+                                         int attack_type, int dam_type, bool monster_allowed)
+{
   bool physical = dam_type == DAM_BLUDGEON || dam_type == DAM_PUNCTURE || dam_type == DAM_SLICE;
-  return apply_damage_reduction_epic(ch, victim, NULL, dam, FALSE, attack_type, NULL, physical);
+  return apply_damage_reduction_epic(ch, victim, NULL, dam, FALSE, attack_type, NULL, physical, monster_allowed && physical);
 }
 static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *victim,
                                       struct obj_data *wielded, int dam, bool display,
-                                      int attack_type, int *epic_credit, bool stone_allowed)
+                                      int attack_type, int *epic_credit, bool stone_allowed, bool monster_allowed)
 {
-  struct damage_reduction_type *dr = NULL, *cur = NULL, church = {0}, destiny = {0}, stone = {0};
+  struct damage_reduction_type *dr = NULL, *cur = NULL, church = {0}, destiny = {0}, stone = {0}, monster = {0};
   int reduction = 0, church_amount = religion_blessing_value(victim, CHURCH_DR);
 
   if (church_amount) {
@@ -12414,6 +12483,26 @@ static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *v
     stone.bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
     stone.bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
     if (!weapon_bypasses_dr(wielded, &stone, ch, attack_type) && (!dr || dr->amount < stone.amount)) dr = &stone;
+  }
+  if (monster_allowed && IS_NPC(victim) && victim->monster_dr_amount>0)
+  {
+    int bypass=victim->monster_dr_bypass;
+    int critical=HIT_BY_CRITICAL(victim), sneak=HIT_BY_SNEAK_ATTACK(victim);
+    monster.amount=MAX(0,victim->monster_dr_amount-compute_damage_reduction(victim,0));
+    HIT_BY_CRITICAL(victim)=critical; HIT_BY_SNEAK_ATTACK(victim)=sneak;
+    monster.max_damage=-1;
+    if (bypass==1) monster.bypass_cat[0]=DR_BYPASS_CAT_MAGIC;
+    else if (bypass>=2 && bypass<=4) {
+      monster.bypass_cat[0]=DR_BYPASS_CAT_MATERIAL;
+      monster.bypass_val[0]=bypass==2 ? MATERIAL_SILVER : bypass==3 ? MATERIAL_COLD_IRON : MATERIAL_ADAMANTINE;
+    } else if (bypass>=5 && bypass<=8) {
+      monster.bypass_cat[0]=DR_BYPASS_CAT_ALIGNMENT;
+      monster.bypass_val[0]=bypass==5 ? DR_ALIGNTYPE_GOOD : bypass==6 ? DR_ALIGNTYPE_EVIL : bypass==7 ? DR_ALIGNTYPE_LAW : DR_ALIGNTYPE_CHAOS;
+    } else if (bypass>=9 && bypass<=11) {
+      monster.bypass_cat[0]=DR_BYPASS_CAT_DAMTYPE;
+      monster.bypass_val[0]=bypass==9 ? DR_DAMTYPE_BLUDGEONING : bypass==10 ? DR_DAMTYPE_SLASHING : DR_DAMTYPE_PIERCING;
+    }
+    if (monster.amount && !weapon_bypasses_dr(wielded,&monster,ch,attack_type) && (!dr || dr->amount<monster.amount)) dr=&monster;
   }
   for (cur = GET_DR(victim); cur; cur = cur->next)
     if ((cur->spell != SPELL_DEFENDING_BONE || !final_batch_other_dr(victim)) &&
@@ -15349,6 +15438,8 @@ static int can_sneak_attack_anatomy(struct char_data *ch,struct char_data *victi
   if (!HAS_FEAT(ch, FEAT_SNEAK_ATTACK) && get_monk_deadly_precision_dice(ch) <= 0)
     return FALSE;
 
+  if (IS_NPC(victim) && victim->monster_amorphous) return FALSE;
+
   if (!bypass && HAS_REAL_FEAT(victim, FEAT_ESSENCE_OF_UNDEATH))
     return FALSE;
 
@@ -16189,6 +16280,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     can_sneak_attack_anatomy(ch,victim,TRUE) && epic_third_anatomy(ch,victim,wielded);
   /* impromptu sneak attack */
   if ((attack_type == ATTACK_TYPE_PRIMARY_SNEAK || attack_type == ATTACK_TYPE_OFFHAND_SNEAK) &&
+      !(IS_NPC(victim) && victim->monster_amorphous) &&
       (!HAS_REAL_FEAT(victim,FEAT_ESSENCE_OF_UNDEATH) || anatomy_bypass))
   {
     /* Display why we are sneak attacking */
@@ -16212,7 +16304,8 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
     /* Calculate regular sneak attack damage. */
   }
 
-  else if ((!HAS_REAL_FEAT(victim,FEAT_ESSENCE_OF_UNDEATH) || anatomy_bypass) &&
+  else if (!(IS_NPC(victim) && victim->monster_amorphous) &&
+           (!HAS_REAL_FEAT(victim,FEAT_ESSENCE_OF_UNDEATH) || anatomy_bypass) &&
            (anatomy_bypass || can_sneak_attack(ch, victim) || (type == TYPE_ATTACK_OF_OPPORTUNITY && !IS_NPC(ch) &&
                                             has_perk(ch, PERK_ROGUE_OPPORTUNIST_2))))
   {
@@ -16627,7 +16720,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
 
     if (dr_bypass >= 5) epic_rage_credit = -1;
     if ((dam = apply_damage_reduction_epic(ch, victim, wielded, dam - dr_bypass, FALSE, attack_type,
-                                           epic_rage_credit >= 0 ? &epic_rage_credit : NULL, true)) ==
+                                           epic_rage_credit >= 0 ? &epic_rage_credit : NULL, true, true)) ==
         -1)
       return (HIT_MISS); /* This should be changed to something more reasonable */
 

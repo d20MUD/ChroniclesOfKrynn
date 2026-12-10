@@ -21103,7 +21103,7 @@ int get_warrior_weapon_bonus(struct char_data *ch, int effect_type)
  * @param wielded The wielded weapon (can be NULL for unarmed)
  * @return Total weapon damage bonus
  */
-int get_perk_weapon_damage_bonus(struct char_data *ch, struct obj_data *wielded)
+int get_perk_weapon_damage_bonus(struct char_data *ch, struct obj_data *wielded, struct char_data *victim)
 {
   int bonus = 0;
 
@@ -21139,7 +21139,9 @@ int get_perk_weapon_damage_bonus(struct char_data *ch, struct obj_data *wielded)
   /* Warchanter's Dominance: +1 damage while performing */
   bonus += get_bard_warchanters_dominance_damage_bonus(ch);
 
-  /* Add Bard Swashbuckler perks */
+  /* Add Bard Swashbuckler perks; their extra damage is precision. */
+  if (!victim || !IS_NPC(victim) || !victim->monster_amorphous)
+  {
   /* Precise Strike I: +1 precision damage per rank with appropriate weapons */
   bonus += get_bard_precise_strike_i_bonus(ch);
 
@@ -21151,6 +21153,7 @@ int get_perk_weapon_damage_bonus(struct char_data *ch, struct obj_data *wielded)
 
   /* Feint and Finish: +2d6 precision damage on next attack after feint */
   bonus += get_bard_feint_and_finish_damage_bonus(ch);
+  }
 
   return bonus;
 }

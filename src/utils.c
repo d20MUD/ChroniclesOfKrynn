@@ -1511,6 +1511,8 @@ int is_immune_to_crits(struct char_data *attacker, struct char_data *target)
 {
   int powerful_being = 0;
 
+  if (target && IS_NPC(target) && target->monster_amorphous) return TRUE;
+
   /* new code to help really powerful beings overcome checks here */
   if (IS_POWERFUL_BEING(attacker))
   {

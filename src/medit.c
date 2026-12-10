@@ -753,10 +753,15 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_CHARGE_EDIT 8841
 #define MEDIT_MONSTER_MOVES_EDIT 8844
 #define MEDIT_MONSTER_ROCK_TRAMPLE_EDIT 8848
+#define MEDIT_MONSTER_DEFENSE_EDIT 8855
 
 /* These offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
 {
+  if (category==1) { struct char_data *mob=OLC_MOB(d);
+    switch (index) { case 0: return mob->monster_amorphous; case 1: return mob->monster_resurrection_room;
+      case 2: return mob->monster_channel_resistance; case 3: return mob->monster_dr_amount;
+      case 4: return mob->monster_fast_healing; default: return FALSE; } }
   return category == 0 && ((index == 0 && OLC_MOB(d)->monster_ability_damage.ability != 0) ||
                            (index == 1 && OLC_MOB(d)->monster_attach_chance != 0) ||
                            (index == 2 && OLC_MOB(d)->monster_bleed.chance != 0) ||
@@ -824,7 +829,7 @@ static void medit_monster_reference_menu(struct descriptor_data *d, int category
     }
     write_to_output(d, "\r\nType help <number or ability name> for a description; Q to go back.\r\n"
                     "Use delete <number> to clear a set ability. Existing mechanics may be configured elsewhere in medit.\r\n"
-                    "In Offense, select a configured ability to edit it: ");
+                    "Select an ability to edit it: ");
     OLC_MODE(d) = MEDIT_MONSTER_CATEGORY_FIRST + category;
   }
 }
@@ -1223,11 +1228,49 @@ static void medit_monster_rock_trample_menu(struct descriptor_data *d, int which
   OLC_MODE(d)=MEDIT_MONSTER_ROCK_TRAMPLE_EDIT+which;
 }
 
+static void medit_monster_defense_menu(struct descriptor_data *d, int which)
+{
+  struct char_data *mob=OLC_MOB(d);
+  const char *names[]={"enabled","room","bonus","amount","amount"};
+  int values[]={mob->monster_amorphous,mob->monster_resurrection_room,mob->monster_channel_resistance,mob->monster_dr_amount,mob->monster_fast_healing};
+  get_char_colors(d->character); medit_monster_ability_help(d,1,which);
+  write_to_output(d,"%s%s%s: %s%d%s\r\n",grn,names[which],nrm,yel,values[which],nrm);
+  if (which==3) write_to_output(d,"%sbypass%s: %s%d%s\r\n"
+      "  0 none     1 magic      2 silver     3 cold iron\r\n"
+      "  4 adamantine  5 good   6 evil       7 lawful\r\n"
+      "  8 chaotic  9 bludgeon  10 slashing  11 piercing\r\n",grn,nrm,yel,mob->monster_dr_bypass,nrm);
+  if (which==0) write_to_output(d,"Set enabled <0-1>; ");
+  else if (which==1) write_to_output(d,"Set room <vnum> (0 disables); ");
+  else if (which==2) write_to_output(d,"Set bonus <0-100>; ");
+  else if (which==3) write_to_output(d,"Set amount <0-100>, bypass <0-11>; ");
+  else write_to_output(d,"Set amount <0-100> hp/round; ");
+  write_to_output(d,"%sQ%s to return: ",grn,nrm);
+  OLC_MODE(d)=MEDIT_MONSTER_DEFENSE_EDIT+which;
+}
+
 static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
 {
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d)>=MEDIT_MONSTER_DEFENSE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_DEFENSE_EDIT+4)
+  {
+    int which=OLC_MODE(d)-MEDIT_MONSTER_DEFENSE_EDIT, number;
+    struct char_data *mob=OLC_MOB(d); char field[32],value[32],extra[2]; long parsed;
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,1); return; }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 || !*value ||
+        strspn(value,"0123456789")!=strlen(value) || strlen(value)>9)
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    parsed=strtol(value,NULL,10); number=(int)parsed;
+    if (which==0 && !strcasecmp(field,"enabled") && number<=1) mob->monster_amorphous=number;
+    else if (which==1 && !strcasecmp(field,"room") && (number==0 || real_room(number)!=NOWHERE)) mob->monster_resurrection_room=number;
+    else if (which==2 && !strcasecmp(field,"bonus") && number<=100) mob->monster_channel_resistance=number;
+    else if (which==3 && !strcasecmp(field,"amount") && number<=100) mob->monster_dr_amount=number;
+    else if (which==3 && !strcasecmp(field,"bypass") && number<=11) mob->monster_dr_bypass=number;
+    else if (which==4 && !strcasecmp(field,"amount") && number<=100) mob->monster_fast_healing=number;
+    else { write_to_output(d,"Invalid field or value (room must exist): "); return; }
+    OLC_VAL(d)=1; medit_monster_defense_menu(d,which); return;
+  }
   if (OLC_MODE(d)>=MEDIT_MONSTER_ROCK_TRAMPLE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_ROCK_TRAMPLE_EDIT+6)
   {
     int which=OLC_MODE(d)-MEDIT_MONSTER_ROCK_TRAMPLE_EDIT,number;
@@ -1545,6 +1588,10 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category==1) {
+    for (n=0;n<5;n++) if ((strlen(arg)==1 && arg[0]=='1'+n) || !strcasecmp(arg,monster_reference_1[n].name))
+    { medit_monster_defense_menu(d,(int)n); return; }
+  }
   if (category==0 && (!strcmp(arg,"32") || !strcasecmp(arg,"rock throwing"))) { medit_monster_rock_trample_menu(d,0); return; }
   if (category==0 && (!strcmp(arg,"36") || !strcasecmp(arg,"trample"))) { medit_monster_rock_trample_menu(d,1); return; }
   if (category==0 && (!strcmp(arg,"33") || !strcasecmp(arg,"smother"))) { medit_monster_rock_trample_menu(d,2); return; }
@@ -1628,6 +1675,17 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
+    }
+    if (category==1 && choice<=5)
+    {
+      struct char_data *mob=OLC_MOB(d);
+      if (choice==1) mob->monster_amorphous=0;
+      else if (choice==2) mob->monster_resurrection_room=0;
+      else if (choice==3) mob->monster_channel_resistance=0;
+      else if (choice==4) mob->monster_dr_amount=mob->monster_dr_bypass=0;
+      else mob->monster_fast_healing=0;
+      OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
+      write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
     if (category==0 && (choice==32 || choice==36 || choice==33 || choice==34 || choice==37 || choice==39 || choice==40))
     {
@@ -2037,7 +2095,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_ROCK_TRAMPLE_EDIT+6)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DEFENSE_EDIT+4)
   {
     medit_monster_reference_parse(d, arg);
     return;

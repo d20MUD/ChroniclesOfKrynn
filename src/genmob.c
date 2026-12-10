@@ -440,6 +440,11 @@ int write_mobile_espec(mob_vnum mvnum, struct char_data *mob, FILE *fd)
   if (mob->monster_rake_count) fprintf(fd,"MonsterRake: %d\n",mob->monster_rake_count);
   if (mob->monster_rake_die) fprintf(fd,"MonsterRakeDie: %d\n",mob->monster_rake_die);
   if (mob->monster_rend_die) fprintf(fd,"MonsterRend: %d\n",mob->monster_rend_die);
+  if (mob->monster_amorphous) fprintf(fd,"MonsterAmorphous: 1\n");
+  if (mob->monster_resurrection_room) fprintf(fd,"MonsterResurrectionRoom: %d\n",mob->monster_resurrection_room);
+  if (mob->monster_channel_resistance) fprintf(fd,"MonsterChannelResistance: %d\n",mob->monster_channel_resistance);
+  if (mob->monster_dr_amount) fprintf(fd,"MonsterDamageReduction: %d\nMonsterDRBypass: %d\n",mob->monster_dr_amount,mob->monster_dr_bypass);
+  if (mob->monster_fast_healing) fprintf(fd,"MonsterFastHealing: %d\n",mob->monster_fast_healing);
   for (i=0;i<7;i++) if (mob->monster_special[i].chance)
   {
     const char *names[] = {"Rock", "Trample", "Smother", "Strangle", "Trip", "Web", "Whirlwind"};

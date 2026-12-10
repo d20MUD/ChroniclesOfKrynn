@@ -14,6 +14,7 @@
 #define _FIGHT_H_
 struct char_data;
 struct legendary_attack;
+time_t monster_resurrection_cooldown(int vnum);
 void monster_blood_drain_tick(struct char_data *ch);
 void monster_attach_hit(struct char_data *ch, struct char_data *victim);
 void monster_blood_rage_round(struct char_data *ch);
@@ -70,6 +71,7 @@ struct attack_hit_type
 /* Functions available in fight.c */
 void init_condensed_combat_data(struct char_data *ch);
 int valid_fight_cond(struct char_data *ch, bool strict);
+int apply_damage_reduction_typed_context(struct char_data *ch, struct char_data *victim, int dam, int attack_type, int dam_type, bool monster_allowed);
 int apply_damage_reduction_typed(struct char_data *ch, struct char_data *victim, int dam,
                                  int attack_type, int dam_type);
 int apply_damage_reduction(struct char_data *ch, struct char_data *victim, struct obj_data *wielded,

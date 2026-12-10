@@ -7150,6 +7150,7 @@ struct char_special_data
   time_t monster_rake_ready, monster_rend_until;
   time_t monster_special_ready[7];
   time_t monster_whirlwind_cooldown;
+  time_t monster_resurrection_avoid_until;
   long monster_rend_target;
   int monster_rend_hits;
   bool monster_rend_used;
@@ -8407,6 +8408,8 @@ struct char_data
   int monster_pounce, monster_powerful_blows, monster_powerful_charge_die;
   struct { int chance, feet; } monster_displace[2]; /* pull, push */
   int monster_rake_count, monster_rake_die, monster_rend_die;
+  int monster_amorphous, monster_resurrection_room, monster_channel_resistance;
+  int monster_dr_amount, monster_dr_bypass, monster_fast_healing;
   struct { int chance, die, dc, recharge; } monster_special[7]; /* rock, trample, smother, strangle, trip, web, whirlwind */
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;

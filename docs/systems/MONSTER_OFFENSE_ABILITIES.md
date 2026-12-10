@@ -223,3 +223,23 @@ NULL in that case. Each context applies to its specified spell only.
   standard action each round to batter its enemy and that enemy's party in
   the room for 1dN bludgeoning damage (Reflex halves). It uses normal movement;
   the vortex does not pick up or carry creatures.
+
+### Defenses, DR and Healing
+
+The monster ability editor's second category configures the following defenses:
+
+* **Amorphous**: Immune to critical hits and precision damage, including sneak
+  attacks, duelist precise strikes, and bard precision bonuses.
+* **Apocalyptic Resurrection**: Set a valid domain room vnum. On death the
+  monster leaves its equipment, carried items and gold, then reforms in that
+  room at full health. The same mob vnum can resurrect once per in-game year.
+  A cooldown file under `lib/etc` survives server restarts; if it cannot be
+  safely recorded, the creature dies normally. Player-owned mobs cannot use it.
+  The revived creature avoids initiating aggressive attacks during cooldown.
+* **Channel Resistance**: A bonus on saving throws against damaging positive
+  and negative channel energy. It does not alter ordinary spells or healing.
+* **Damage Reduction**: Set an amount and one bypass from the displayed menu.
+  It competes with the existing typed DR sources and is applied to physical
+  weapon and natural attacks. Existing legacy flat DR remains in effect.
+* **Fast Healing**: The configured number of hit points is recovered each
+  combat round while alive, up to maximum HP, including during combat.

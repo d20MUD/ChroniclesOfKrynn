@@ -8,6 +8,8 @@
 #include "mob_act.h"
 #include "actions.h"
 #include "monster_area.h"
+#include <sys/stat.h>
+int can_sneak_attack(struct char_data *, struct char_data *);
 void update_damage_and_effects_over_time(void);
 
 int __wrap_main(int argc, char **argv)
@@ -922,6 +924,41 @@ int __wrap_main(int argc, char **argv)
              !beast->monster_entrap_hp && !beast->monster_entrap_hardness);
       free(d->olc); d->olc=NULL;
     }
+  }
+  {
+    struct char_data *beast=fixture(800061,true), *attacker=fixture(800062,false);
+    struct descriptor_data *d=attacker->desc; struct obj_data *item;
+    char open[]="t", defense[]="2", quit[]="q", *contents=NULL;
+    char choices[][4]={"1","2","3","4","5"};
+    char *commands[]={"enabled 1","room 900001","bonus 12","amount 7","amount 4"};
+    char bypass[]="bypass 2"; size_t length=0; FILE *out; int j, hp;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,defense);
+    for (j=0;j<5;j++) { char command[32]; snprintf(command,sizeof(command),"%s",commands[j]);
+      medit_parse(d,choices[j]); medit_parse(d,command); if (j==3) medit_parse(d,bypass); medit_parse(d,quit); }
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterAmorphous: 1\n") && strstr(contents,"MonsterResurrectionRoom: 900001\n") &&
+           strstr(contents,"MonsterChannelResistance: 12\n") && strstr(contents,"MonsterDamageReduction: 7\nMonsterDRBypass: 2\n") &&
+           strstr(contents,"MonsterFastHealing: 4\n")); free(contents);
+    assert(is_immune_to_crits(attacker,beast)); assert(!can_sneak_attack(attacker,beast));
+    assert(apply_damage_reduction(attacker,beast,NULL,20,FALSE,ATTACK_TYPE_UNARMED)==13);
+    assert(apply_damage_reduction_typed(attacker,beast,20,ATTACK_TYPE_UNARMED,DAM_FIRE)==20);
+    assert(apply_damage_reduction_typed_context(attacker,beast,20,ATTACK_TYPE_UNARMED,DAM_BLUDGEON,FALSE)==20);
+    GET_HIT(beast)-=20; hp=GET_HIT(beast); affect_update(); assert(GET_HIT(beast)==hp+4);
+    beast->monster_fast_healing=0;
+    for (j=0;j<5;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
+    assert(!beast->monster_amorphous && !beast->monster_resurrection_room && !beast->monster_channel_resistance &&
+           !beast->monster_dr_amount && !beast->monster_fast_healing);
+    free(d->olc); d->olc=NULL;
+    /* The destination and cooldown file survive the normal death pipeline. */
+    mkdir("etc",0700); beast->nr=0; beast->monster_resurrection_room=900001;
+    item=create_obj(); item->name=strdup("resurrection-token"); item->short_description=strdup("a token");
+    item->description=strdup("A token lies here."); obj_to_char(item,beast);
+    raw_kill(beast,attacker);
+    assert(find_char(GET_ID(beast))==beast && IN_ROOM(beast)==1 && GET_HIT(beast)==GET_MAX_HIT(beast));
+    assert(IN_ROOM(item)==0 && !beast->carrying);
+    out=fopen("etc/monster_resurrection_1","r"); assert(out); fclose(out);
+    assert(monster_resurrection_cooldown(1)==fixture_time+SECS_PER_MUD_YEAR);
   }
   puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;

@@ -45,11 +45,11 @@ static const struct monster_reference_entry monster_reference_0[] = {
   {"Whirlwind", "The creature becomes a flying vortex for three effect ticks and batters opponents in the room; Reflex halves damage. It retains normal movement and cannot lift creatures.", 1},
 };
 static const struct monster_reference_entry monster_reference_1[] = {
-  {"Amorphous", "A shapeless body is immune to critical hits and precision damage.", 0},
-  {"Apocalyptic Resurrection", "After death, the creature returns to life in its domain, subject to limits.", 0},
-  {"Channel Resistance", "The creature gains a bonus on saves against channeled energy.", 0},
-  {"Damage Reduction", "Certain weapon damage is reduced unless the attack bypasses the listed reduction.", 1},
-  {"Fast Healing", "The creature regains a set number of hit points each round.", 1},
+  {"Amorphous", "A shapeless body is immune to critical hits and sneak attack precision damage.", 1},
+  {"Apocalyptic Resurrection", "On death the creature leaves its possessions and reforms at the configured domain room with full health. Shared by this mob vnum, it recharges after one in-game year and survives server restarts.", 1},
+  {"Channel Resistance", "The creature gains a configured bonus on saving throws against damaging positive and negative channel energy.", 1},
+  {"Damage Reduction", "Weapon damage is reduced by the configured amount unless the listed material, alignment, magic or damage type bypasses it. Existing DR rules apply.", 1},
+  {"Fast Healing", "The creature regains the configured number of hit points each round while alive, including during combat.", 1},
   {"Ferocity", "The creature remains fighting below zero hit points, subject to its limits.", 0},
   {"Fortification", "The creature has a chance to negate critical hits and precision damage.", 1},
   {"Immunity", "The creature ignores a specified type of damage or effect.", 1},
