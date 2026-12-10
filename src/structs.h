@@ -8432,6 +8432,7 @@ struct char_data
   int monster_rock_catching, monster_spell_resistance, monster_split_types, monster_split_min_hp;
   int monster_sunlight_powerless, monster_water_dependency;
   bool monster_split_spawn;
+  int monster_senses[8]; /* all-around, blindsense, blindsight, unused, darkvision, dragon, aura DC, echo range */
   struct { int chance, die, dc, recharge; } monster_special[7]; /* rock, trample, smother, strangle, trip, web, whirlwind */
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;

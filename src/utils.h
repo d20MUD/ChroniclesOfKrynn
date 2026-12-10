@@ -144,6 +144,7 @@ bool is_caster_class(int class);
 bool has_aura_of_terror(struct char_data *ch);
 int get_random_chest_dc(int level);
 bool has_blindsight(struct char_data *ch);
+bool can_blindsight_creature(struct char_data *ch, struct char_data *target);
 bool has_blindsense(struct char_data *ch);
 bool can_blindsense_creature(struct char_data *ch, struct char_data *target);
 int number_of_chests_per_zone(int num_zone_rooms);
@@ -2166,12 +2167,17 @@ char *object_short_description(const struct obj_data *obj);
  */
 #define INVIS_OK(sub, obj)                                                                         \
   ((!(AFF_FLAGGED((obj), AFF_INVISIBLE) || (IS_NPC(obj) && (obj)->monster_natural_invisibility)) ||                                                          \
-    (AFF_FLAGGED(sub, AFF_DETECT_INVIS) || has_true_sight(sub) || has_blindsight(sub))) &&         \
+    (AFF_FLAGGED(sub, AFF_DETECT_INVIS) || has_true_sight(sub) || can_blindsight_creature(sub, obj))) &&         \
    (can_see_hidden(sub, obj)))
 
 /** Defines if sub character can see obj character, assuming mortal only
  * settings. */
-#define MORT_CAN_SEE(sub, obj) (LIGHT_OK(sub) && INVIS_OK(sub, obj))
+#define MORT_CAN_SEE(sub, obj)                                                                    \
+  (LIGHT_OK(sub) && INVIS_OK(sub, obj) &&                                                          \
+   (!(IS_NPC(sub) && (sub)->monster_senses[2]) ||                                                  \
+    (!AFF_FLAGGED(sub, AFF_BLIND) &&                                                               \
+     (IS_LIGHT(IN_ROOM(sub)) || CAN_SEE_VISUALLY_IN_DARK(sub) || GET_LEVEL(sub) >= LVL_IMMORT)) || \
+    can_blindsight_creature(sub, obj)))
 #define MORT_CAN_INFRA(sub, obj) (INFRA_OK(sub) && INVIS_OK(sub, obj))
 
 /** Defines if sub character can see obj character, assuming immortal

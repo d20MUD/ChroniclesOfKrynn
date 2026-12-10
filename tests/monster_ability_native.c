@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 int can_sneak_attack(struct char_data *, struct char_data *);
 int damage_handling(struct char_data *,struct char_data *,int,int,int,int);
+bool concentration_check(struct char_data *,int);
 void update_damage_and_effects_over_time(void);
 
 int __wrap_main(int argc, char **argv)
@@ -1108,6 +1109,30 @@ int __wrap_main(int argc, char **argv)
     for (j=0;j<7;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
     assert(!beast->monster_rock_catching && !beast->monster_spell_resistance && !beast->monster_split_types &&
            !beast->monster_sunlight_powerless && !beast->monster_water_dependency && !GET_RESISTANCES(beast,DAM_FIRE) && !GET_RESISTANCES(beast,DAM_COLD));
+    free(d->olc); d->olc=NULL;
+  }
+  {
+    struct char_data *beast=fixture(8000211,true), *victim=fixture(8000212,false);
+    struct descriptor_data *d=victim->desc; char open[]="t", category[]="3",quit[]="q";
+    char choices[][3]={"1","2","3","4","5","6","7"};
+    char enabled[]="enabled 1",range[]="range 60",dc[]="dc 25";
+    char *contents=NULL; size_t length=0; FILE *out; int j;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,category);
+    for (j=0;j<7;j++) { medit_parse(d,choices[j]);
+      medit_parse(d,j==1 || j==2 || j==6 ? range : j==5 ? dc : enabled); medit_parse(d,quit); }
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterSenses: 0 1\n") && strstr(contents,"MonsterSenses: 1 60\n") &&
+      strstr(contents,"MonsterSenses: 2 60\n") && strstr(contents,"MonsterSenses: 4 1\n") &&
+      strstr(contents,"MonsterSenses: 5 1\n") && strstr(contents,"MonsterSenses: 6 25\n") &&
+      strstr(contents,"MonsterSenses: 7 60\n")); free(contents);
+    assert(!is_flanked(victim,beast) && has_blindsense(beast) && has_blindsight(beast) &&
+      can_blindsense_creature(beast,victim) && can_blindsight_creature(beast,victim) && char_has_ultra(beast));
+    beast->monster_senses[6]=100;
+    assert(!concentration_check(victim,PSIONIC_MIND_THRUST));
+    for (j=0;j<7;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
+    assert(!beast->monster_senses[0] && !beast->monster_senses[1] && !beast->monster_senses[2] &&
+      !beast->monster_senses[4] && !beast->monster_senses[5] && !beast->monster_senses[6] && !beast->monster_senses[7]);
     free(d->olc); d->olc=NULL;
   }
   puts("PASS: monster offenses, persistence, configuration and deletion");

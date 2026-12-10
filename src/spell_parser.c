@@ -155,6 +155,21 @@ static int mag_pspcost(struct char_data *ch, int spellnum)
    FALSE = failure and spell should be aborted */
 bool concentration_check(struct char_data *ch, int spellnum)
 {
+  if (ch && IN_ROOM(ch)!=NOWHERE && IS_LIVING(ch) &&
+      !(IS_NPC(ch) && ch->monster_senses[6]) &&
+      (is_spellnum_psionic(spellnum) || is_fear_spell(spellnum))) {
+    struct char_data *aura;
+    for (aura=world[IN_ROOM(ch)].people;aura;aura=aura->next_in_room) {
+      int distance;
+      if (!IS_NPC(aura) || !aura->monster_senses[6] || !AWAKE(aura)) continue;
+      distance=combat_distance(ch,aura);
+      if (distance>=0 && distance>30) continue;
+      if (!skill_check(ch,ABILITY_CONCENTRATION,aura->monster_senses[6])) {
+        send_to_char(ch,"Chaotic emotions shatter your concentration!\r\n");
+        resetCastingData(ch); return FALSE;
+      }
+    }
+  }
   if (affected_by_spell(ch, PSIONIC_CRYSTALLINE_BONDS) &&
       !skill_check(ch, ABILITY_CONCENTRATION, final_batch_bonds_dc(ch))) {
     send_to_char(ch, "The tightening crystal disrupts your mental focus!\r\n");

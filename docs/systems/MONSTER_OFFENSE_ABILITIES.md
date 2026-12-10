@@ -299,3 +299,20 @@ The monster ability editor's second category configures the following defenses:
 * **Water Dependency**: The monster can remain out of water for one minute per
   Constitution point, then begins suffocating. Returning to a water sector
   resets the timer and the suffocation progression.
+
+### Senses, Auras and Magic
+
+* **All-Around Vision** prevents flanking and adds 4 to Perception checks.
+* **Blindsense** and **Blindsight** use configurable combat-distance ranges in
+  the same room. Blindsense locates targets while they retain concealment;
+  blindsight also ignores visual concealment within range.
+* **Darkvision** enables the existing room-wide darkvision behavior. **Dragon
+  Senses** combines that behavior with 60-foot blindsense; the game does not
+  model the tabletop's separate normal-light and dim-light sight distances.
+* **Emotion Aura** requires living casters within 30 feet to pass the
+  configured concentration DC when casting psionic powers or fear spells.
+  The game does not currently model emotion components or target-side checks
+  for area spells.
+* **Expanding Blindsense** configures an echosense range using blindsense rules;
+  deafness disables that additional sense. The other optional sensory variants
+  are not modeled.

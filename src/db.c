@@ -2991,6 +2991,12 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
     { mob_proto[i].monster_displace[which].chance=chance; mob_proto[i].monster_displace[which].feet=feet; }
     else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
   }
+  if (value && !matched && !str_cmp(keyword,"MonsterSenses")) {
+    int index,amount,used=0; matched=TRUE;
+    if (sscanf(value,"%d %d %n",&index,&amount,&used)==2 && !value[used] && index>=0 && index<8 && amount>=0 && amount<=500)
+      mob_proto[i].monster_senses[index]=amount;
+    else log("SYSERR: Invalid MonsterSenses on mob #%d",nr);
+  }
   CASE("MonsterRockCatching") { RANGE(0,1); mob_proto[i].monster_rock_catching=num_arg; }
   CASE("MonsterSpellResistance") { RANGE(0,100); mob_proto[i].monster_spell_resistance=num_arg; }
   CASE("MonsterSplitTypes") { RANGE(0,7); mob_proto[i].monster_split_types=num_arg; }

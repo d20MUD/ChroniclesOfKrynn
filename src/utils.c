@@ -2558,12 +2558,13 @@ bool can_hear_sneaking(struct char_data *ch, struct char_data *sneaker)
 bool can_see_hidden(struct char_data *ch, struct char_data *hider)
 {
   /* free passes */
-  if (!AFF_FLAGGED(hider, AFF_HIDE) || has_true_sight(ch) || has_blindsight(ch))
+  if (!AFF_FLAGGED(hider, AFF_HIDE) || has_true_sight(ch) || can_blindsight_creature(ch,hider))
     return TRUE;
 
   /* do spot check here */
   bool can_see = FALSE;
   int challenge = d20(ch), dc = (d20(hider) + 10);
+  if (IS_NPC(ch) && ch->monster_senses[0]) challenge+=4;
 
   // challenger bonuses/penalty (ch)
   if (!IS_NPC(ch))
@@ -2608,6 +2609,7 @@ int skill_roll(struct char_data *ch, int skillnum)
   int roll = bloodline_conviction_roll(ch, d20(ch), BLOODLINE_ROLL_SKILL);
   int guidance = 0;
 
+  if (IS_NPC(ch) && ch->monster_senses[0] && skillnum==ABILITY_PERCEPTION) roll+=4;
   if (IS_NPC(ch) && ch->monster_light_blindness && IN_ROOM(ch)!=NOWHERE && IS_DAYLIT(IN_ROOM(ch))) roll--;
   if (affected_by_spell(ch, SPELL_GUIDANCE))
   {
@@ -4631,7 +4633,7 @@ bool char_has_ultra(struct char_data *ch)
   if (AFF_FLAGGED(ch, AFF_ULTRAVISION))
     return TRUE;
 
-  if (AFF_FLAGGED(ch, AFF_DARKVISION))
+  if (AFF_FLAGGED(ch, AFF_DARKVISION) || (IS_NPC(ch) && (ch->monster_senses[4] || ch->monster_senses[5])))
     return TRUE;
 
   if (HAS_FEAT(ch, FEAT_ULTRAVISION))
@@ -8752,7 +8754,7 @@ bool has_blindsight(struct char_data *ch)
   if (!ch)
     return false;
 
-  if (HAS_EVOLUTION(ch, EVOLUTION_BLINDSIGHT))
+  if (HAS_EVOLUTION(ch, EVOLUTION_BLINDSIGHT) || (IS_NPC(ch) && ch->monster_senses[2]))
     return true;
 
   return false;
@@ -8767,7 +8769,7 @@ bool has_blindsense(struct char_data *ch)
 
   if (has_blindsight(ch))
     return true;
-  if (HAS_FEAT(ch, FEAT_BLINDSENSE))
+  if (HAS_FEAT(ch, FEAT_BLINDSENSE) || (IS_NPC(ch) && (ch->monster_senses[1] || ch->monster_senses[5] || (ch->monster_senses[7] && !AFF_FLAGGED(ch,AFF_DEAF)))))
     return true;
 
   return false;
@@ -8781,10 +8783,24 @@ bool can_blindsense_creature(struct char_data *ch, struct char_data *target)
     return false;
   if (IN_ROOM(ch) == NOWHERE || IN_ROOM(target) == NOWHERE)
     return false;
-  if (IN_ROOM(ch) != IN_ROOM(target))
-    return false;
-
+  if (IN_ROOM(ch) != IN_ROOM(target)) return false;
+  if (IS_NPC(ch) && (ch->monster_senses[1] || ch->monster_senses[2] || ch->monster_senses[5] || ch->monster_senses[7])) {
+    int range=MAX(ch->monster_senses[1],ch->monster_senses[2]);
+    int distance=combat_distance(ch,target);
+    if (ch->monster_senses[5]) range=MAX(range,60);
+    if (!AFF_FLAGGED(ch,AFF_DEAF)) range=MAX(range,ch->monster_senses[7]);
+    if (distance>=0 && distance>range && !HAS_FEAT(ch,FEAT_BLINDSENSE) && !HAS_EVOLUTION(ch,EVOLUTION_BLINDSIGHT)) return false;
+  }
   return true;
+}
+
+bool can_blindsight_creature(struct char_data *ch, struct char_data *target)
+{
+  int distance;
+  if (!ch || !target || !has_blindsight(ch) || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(target)) return false;
+  if (!IS_NPC(ch) || HAS_EVOLUTION(ch,EVOLUTION_BLINDSIGHT)) return true;
+  distance=combat_distance(ch,target);
+  return distance<0 || distance<=ch->monster_senses[2];
 }
 
 // returns true if the target doesn't have immunity to poison

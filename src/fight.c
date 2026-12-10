@@ -2097,6 +2097,7 @@ bool is_flanked(struct char_data *attacker, struct char_data *ch)
     return FALSE;
   if (!ch)
     return FALSE;
+  if (IS_NPC(ch) && ch->monster_senses[0]) return FALSE;
 
   if (!IS_NPC(ch) && HAS_FEAT(ch, FEAT_ONE_THOUGHT) && is_grouped_in_room(ch))
     return FALSE;
@@ -6830,7 +6831,7 @@ int compute_concealment(struct char_data *ch, struct char_data *attacker)
   int concealment = 0;
   int concealment_cap = 0; /* vanish can push you over */
 
-  if (attacker && has_blindsight(attacker))
+  if (attacker && can_blindsight_creature(attacker,ch))
   {
     if (AFF_FLAGGED(ch, AFF_BLINKING))
     {

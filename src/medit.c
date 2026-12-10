@@ -754,10 +754,12 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_MOVES_EDIT 8844
 #define MEDIT_MONSTER_ROCK_TRAMPLE_EDIT 8848
 #define MEDIT_MONSTER_DEFENSE_EDIT 8855
+#define MEDIT_MONSTER_SENSE_EDIT 8878
 
 /* These offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
 {
+  if (category==2 && index<7) return OLC_MOB(d)->monster_senses[index>=3 ? index+1 : index]!=0;
   if (category==1) { struct char_data *mob=OLC_MOB(d);
     switch (index) { case 0: return mob->monster_amorphous; case 1: return mob->monster_resurrection_room;
       case 2: return mob->monster_channel_resistance; case 3: return mob->monster_dr_amount;
@@ -1304,11 +1306,32 @@ static void medit_monster_defense_menu(struct descriptor_data *d, int which)
   OLC_MODE(d)=MEDIT_MONSTER_DEFENSE_EDIT+which;
 }
 
+static void medit_monster_sense_menu(struct descriptor_data *d, int which)
+{
+  struct char_data *mob=OLC_MOB(d);
+  bool range=which==1 || which==2 || which==7;
+  get_char_colors(d->character); medit_monster_ability_help(d,2,which>=4 ? which-1 : which);
+  write_to_output(d,"%s%s%s: %s%d%s%s\r\n",grn,range ? "range" : which==6 ? "dc" : "enabled",nrm,yel,mob->monster_senses[which],nrm,range ? " feet" : "");
+  write_to_output(d,"Set %s <%s>; %sQ%s to return: ",range ? "range" : which==6 ? "dc" : "enabled",range ? "0-500" : which==6 ? "0-100" : "0-1",grn,nrm);
+  OLC_MODE(d)=MEDIT_MONSTER_SENSE_EDIT+which;
+}
+
 static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
 {
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d)>=MEDIT_MONSTER_SENSE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_SENSE_EDIT+7) {
+    int which=OLC_MODE(d)-MEDIT_MONSTER_SENSE_EDIT, number,limit;
+    char field[32],value[32],extra[2]; bool range=which==1 || which==2 || which==7;
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,2); return; }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 || !*value || strlen(value)>3 || strspn(value,"0123456789")!=strlen(value))
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    number=atoi(value); limit=range ? 500 : which==6 ? 100 : 1;
+    if (strcasecmp(field,range ? "range" : which==6 ? "dc" : "enabled") || number>limit)
+    { write_to_output(d,"Invalid field or value: "); return; }
+    OLC_MOB(d)->monster_senses[which]=number; OLC_VAL(d)=1; medit_monster_sense_menu(d,which); return;
+  }
   if (OLC_MODE(d)>=MEDIT_MONSTER_DEFENSE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_DEFENSE_EDIT+22)
   {
     int which=OLC_MODE(d)-MEDIT_MONSTER_DEFENSE_EDIT, number;
@@ -1678,6 +1701,10 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category==2) {
+    for (n=0;n<7;n++) if ((strlen(arg)==1 && arg[0]=='1'+n) || !strcasecmp(arg,monster_reference_2[n].name))
+    { medit_monster_sense_menu(d,(int)(n>=3 ? n+1 : n)); return; }
+  }
   if (category==1) {
     for (n=0;n<23;n++) if ((*arg && strspn(arg,"0123456789")==strlen(arg) && atoi(arg)==(int)n+1) || !strcasecmp(arg,monster_reference_1[n].name))
     { medit_monster_defense_menu(d,(int)n); return; }
@@ -1765,6 +1792,10 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
+    }
+    if (category==2 && choice<=7) {
+      OLC_MOB(d)->monster_senses[choice>=4 ? choice : choice-1]=0; OLC_VAL(d)=1;
+      medit_monster_reference_menu(d,category); write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
     if (category==1 && choice<=23)
     {
@@ -2203,7 +2234,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DEFENSE_EDIT+22)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_SENSE_EDIT+7)
   {
     medit_monster_reference_parse(d, arg);
     return;
