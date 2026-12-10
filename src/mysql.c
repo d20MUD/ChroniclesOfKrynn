@@ -248,6 +248,14 @@ MYSQL_POOL_CONN *mysql_pool_acquire(void)
         /* Check if connection needs refresh */
         if (now - pc->last_used > MYSQL_POOL_TIMEOUT)
         {
+          /* Legacy callers retain these handles, so never replace them. */
+          if (pc->conn == conn || pc->conn == conn2 || pc->conn == conn3)
+          {
+            if (!ensure_mysql_connection(pc->conn, __func__))
+              continue;
+          }
+          else
+          {
           /* Ping to check if still alive */
           if (mysql_ping(pc->conn) != 0)
           {
@@ -279,6 +287,7 @@ MYSQL_POOL_CONN *mysql_pool_acquire(void)
               }
               pc->thread_id = mysql_thread_id(pc->conn);
             }
+          }
           }
         }
 
@@ -387,6 +396,12 @@ void mysql_pool_health_check(void)
   {
     if (pc->state == CONN_STATE_FREE)
     {
+      if (pc->conn == conn || pc->conn == conn2 || pc->conn == conn3)
+      {
+        if (!ensure_mysql_connection(pc->conn, __func__))
+          errors++;
+        continue;
+      }
       /* Ping the connection */
       if (mysql_ping(pc->conn) != 0)
       {
@@ -549,7 +564,8 @@ void mysql_pool_shrink(void)
   while (pc && mysql_pool->current_size > MYSQL_POOL_MIN_SIZE)
   {
     /* Check if connection is idle and old */
-    if (pc->state == CONN_STATE_FREE && (now - pc->last_used) > (MYSQL_POOL_TIMEOUT * 2))
+    if (pc->state == CONN_STATE_FREE && pc->conn != conn && pc->conn != conn2 &&
+        pc->conn != conn3 && (now - pc->last_used) > (MYSQL_POOL_TIMEOUT * 2))
     {
       /* Remove this connection */
       to_remove = pc;
@@ -746,6 +762,7 @@ bool ensure_mysql_connection(MYSQL *mysql_conn, const char *caller_func)
 
 void connect_to_mysql()
 {
+  static bool library_initialized = FALSE;
   char host[128], database[128], username[128], password[128];
   char line[128], key[128], val[128];
   FILE *file;
@@ -839,11 +856,12 @@ void connect_to_mysql()
     return;
   }
 
-  if (mysql_library_init(0, NULL, NULL))
+  if (!library_initialized && mysql_library_init(0, NULL, NULL))
   {
     log("WARNING: Unable to initialize MySQL library.");
     return;
   }
+  library_initialized = TRUE;
 
   /* Initialize the connection pool with configuration already loaded */
   mysql_pool_init();

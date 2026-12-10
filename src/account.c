@@ -841,6 +841,10 @@ int load_account(char *name, struct account_data *account)
   MYSQL_ROW row;
   char buf[2048];
 
+  /* A failed startup connection must not leave login permanently disabled. */
+  if (!mysql_available || !conn)
+    connect_to_mysql();
+
   /* Check if MySQL is available */
   if (!mysql_available || !conn)
   {
@@ -890,8 +894,12 @@ int load_account(char *name, struct account_data *account)
 
   if (mysql_query(conn, buf))
   {
-    log("SYSERR: Unable to SELECT from account_data: %s", mysql_error(conn));
-    return -2;
+    log("WARNING: Unable to SELECT from account_data, checking connection: %s", mysql_error(conn));
+    if (!MYSQL_PING_CONN(conn) || mysql_query(conn, buf))
+    {
+      log("SYSERR: Unable to SELECT from account_data: %s", mysql_error(conn));
+      return -2;
+    }
   }
 
   if (!(result = mysql_store_result(conn)))
