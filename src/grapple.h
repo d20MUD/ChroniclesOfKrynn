@@ -82,6 +82,7 @@ extern "C"
 /* functions */
 void grapple_cleanup(struct char_data *ch);
 void clear_grapple(struct char_data *ch, struct char_data *vict);
+void set_grapple(struct char_data *ch, struct char_data *vict);
 bool monster_attach(struct char_data *ch, struct char_data *vict);
 bool grapple_attachment_holds(struct char_data *ch);
 
@@ -90,6 +91,8 @@ bool grapple_attachment_holds(struct char_data *ch);
 /* Functions without subcommands */
 ACMD_DECL(do_grapple);
 ACMD_DECL(do_struggle);
+ACMD_DECL(do_engulfchoice);
+ACMD_DECL(do_attackbinding);
 ACMD_DECL(do_free_grapple);
 ACMD_DECL(do_bind);
 ACMD_DECL(do_pin);

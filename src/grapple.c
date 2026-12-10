@@ -28,6 +28,7 @@
 #include "assign_wpn_armor.h"
 #include "feats.h"
 #include "grapple.h"
+#include "dg_scripts.h"
 #include "evolutions.h"
 
 /* As a standard action, you can attempt to grapple a foe, hindering his combat
@@ -106,6 +107,11 @@ bool valid_grapple_cond(struct char_data *ch)
 
   if (!ch)
     return FALSE;
+
+  /* A swallowed creature remains grappled without occupying its captor's
+   * ordinary one-target grapple slot. */
+  if (affected_by_spell(ch,AFFECT_MONSTER_CONTAINED))
+    return TRUE;
 
   /* vict of grapple, must have grapple affection flag */
   if (GRAPPLE_ATTACKER(ch) && !AFF_FLAGGED(ch, AFF_GRAPPLED) &&
@@ -243,7 +249,7 @@ ACMD(do_grapple)
   struct char_data *vict = NULL;
   int grapple_mod = 0;
 
-  if (!(IS_NPC(ch) && ch->monster_constrict_die) && !can_npc_command(ch))
+  if (!(IS_NPC(ch) && (ch->monster_constrict_die || ch->monster_restriction[3].chance)) && !can_npc_command(ch))
     return;
 
   if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL))
@@ -421,9 +427,83 @@ ACMD(do_grapple)
 /* as a switf action, attempt to free oneself from grapple, can attempt once per
  * round, note: as soon as swift action is fixed, this should use a swift action
  * as opposed to the current setup */
+ACMD(do_engulfchoice)
+{
+  char arg[MAX_INPUT_LENGTH];
+  one_argument(argument,arg,sizeof(arg));
+  if (!strcasecmp(arg,"attack")) ch->char_specials.monster_engulf_counterattack=TRUE;
+  else if (!strcasecmp(arg,"dodge")) ch->char_specials.monster_engulf_counterattack=FALSE;
+  else { send_to_char(ch,"Use engulfchoice attack or engulfchoice dodge. Current choice: %s.\r\n",
+                      ch->char_specials.monster_engulf_counterattack ? "attack" : "dodge"); return; }
+  send_to_char(ch,"When engulfed, you will %s.\r\n",
+               ch->char_specials.monster_engulf_counterattack ? "attempt an attack of opportunity" : "attempt a Reflex save");
+}
+
+ACMD(do_attackbinding)
+{
+  char arg[MAX_INPUT_LENGTH];
+  struct char_data *victim;
+  struct affected_type *binding;
+  struct obj_data *weapon;
+  int count, sides, amount;
+  one_argument(argument,arg,sizeof(arg));
+  if (!*arg) { send_to_char(ch,"Attack whose binding? Use attackbinding <name>.\r\n"); return; }
+  victim=!strcasecmp(arg,"self") ? ch : get_char_vis(ch,arg,NULL,FIND_CHAR_ROOM);
+  if (!victim) { send_to_char(ch,"You cannot see that person here.\r\n"); return; }
+  for (binding=victim->affected; binding && binding->spell!=AFFECT_MONSTER_ENTRAP; binding=binding->next) {}
+  if (!binding) { send_to_char(ch,"They are not caught in an entrap binding.\r\n"); return; }
+  if (victim==ch && binding->modifier>=2) { send_to_char(ch,"You are too tightly bound to attack it.\r\n"); return; }
+  if (!is_action_available(ch,atSTANDARD,TRUE)) return;
+  USE_STANDARD_ACTION(ch);
+  if (d20(ch)+GET_LEVEL(ch)/2+GET_STR_BONUS(ch)<10)
+  { send_to_char(ch,"Your attack misses the binding.\r\n"); return; }
+  weapon=get_wielded(ch,ATTACK_TYPE_PRIMARY);
+  if (weapon && GET_OBJ_TYPE(weapon)==ITEM_WEAPON)
+  { count=MAX(1,GET_OBJ_VAL(weapon,1)); sides=MAX(1,GET_OBJ_VAL(weapon,2)); }
+  else { count=1; sides=2; }
+  amount=MAX(0,dice(MIN(count,20),MIN(sides,100))+GET_STR_BONUS(ch)-binding->epic_save_type);
+  binding->epic_cl=MAX(0,binding->epic_cl-amount);
+  send_to_char(ch,"You deal %d damage to the binding.\r\n",amount);
+  if (!binding->epic_cl)
+  { affect_remove(victim,binding); send_to_char(victim,"The binding breaks apart and releases you!\r\n"); }
+}
+
 ACMD(do_struggle)
 {
   if (final_batch_struggle(ch)) return;
+  {
+    struct affected_type *binding;
+    for (binding=ch->affected; binding && binding->spell!=AFFECT_MONSTER_CONTAINED; binding=binding->next) {}
+    if (binding)
+    {
+      struct char_data *owner=find_char(binding->epic_source);
+      if (!owner || IN_ROOM(owner)!=IN_ROOM(ch))
+      { affect_remove(ch,binding); send_to_char(ch,"You are released.\r\n"); return; }
+      if (!is_action_available(ch,atSTANDARD,TRUE)) return;
+      USE_STANDARD_ACTION(ch);
+      if (combat_maneuver_check(ch,owner,COMBAT_MANEUVER_TYPE_REVERSAL,0)>0)
+      {
+        int kind=binding->specific;
+        affect_remove(ch,binding);
+        if (kind==2 && !GRAPPLE_TARGET(owner) && !GRAPPLE_ATTACKER(owner) &&
+            !GRAPPLE_TARGET(ch) && !GRAPPLE_ATTACKER(ch))
+        { set_grapple(owner,ch); send_to_char(ch,"You escape the creature's stomach, but remain in its grasp!\r\n"); }
+        else send_to_char(ch,"You escape from the creature!\r\n");
+      }
+      else send_to_char(ch,"You fail to escape from the creature.\r\n");
+      return;
+    }
+    for (binding=ch->affected; binding && binding->spell!=AFFECT_MONSTER_ENTRAP; binding=binding->next) {}
+    if (binding)
+    {
+      if (!is_action_available(ch,atSTANDARD,TRUE) || !is_action_available(ch,atMOVE,TRUE)) return;
+      USE_FULL_ROUND_ACTION(ch);
+      if (d20(ch)+GET_STR_BONUS(ch)>=binding->epic_save_dc+(binding->modifier>=2 ? 5 : 0))
+      { affect_remove(ch,binding); send_to_char(ch,"You break free of the binding!\r\n"); }
+      else send_to_char(ch,"You strain against the binding but cannot break free.\r\n");
+      return;
+    }
+  }
   UNUSED(argument);
   if (!GRAPPLE_ATTACKER(ch) || (!AFF_FLAGGED(ch, AFF_GRAPPLED) &&
                                 !GRAPPLE_ATTACKER(ch)->char_specials.grapple_attached))

@@ -1653,6 +1653,26 @@ void char_from_room(struct char_data *ch)
   if (GRAPPLE_ATTACKER(ch) && GRAPPLE_ATTACKER(ch)->char_specials.grapple_attached)
     clear_grapple(ch, GRAPPLE_ATTACKER(ch));
 
+  /* A swallowed passenger keeps the affect during the captor's transfer. */
+  if (!ch->char_specials.monster_carry_transfer && affected_by_spell(ch,AFFECT_MONSTER_CONTAINED))
+    affect_from_char(ch,AFFECT_MONSTER_CONTAINED);
+  if (IN_ROOM(ch)!=NOWHERE)
+  {
+    struct char_data *person;
+    for (person=world[IN_ROOM(ch)].people; person; person=person->next_in_room)
+    {
+      struct affected_type *af;
+      for (af=person->affected; af; af=af->next)
+        if (af->spell==AFFECT_MONSTER_CONTAINED && af->epic_source==GET_ID(ch))
+        {
+          if (af->specific==2 && !DEAD(ch) && !(IS_NPC(ch) && MOB_FLAGGED(ch,MOB_NOTDEADYET)))
+            ch->char_specials.monster_has_passengers=TRUE;
+          else { affect_remove(person,af); send_to_char(person,"You are released from the creature.\r\n"); }
+          break;
+        }
+    }
+  }
+
   epic_second_departure(ch);
 
   if (IN_ROOM(ch) == NOWHERE)
@@ -1683,6 +1703,7 @@ void char_from_room(struct char_data *ch)
   /* Master Tracker: update alert on leaving to avoid stale state. */
   if (!IS_NPC(ch))
     update_master_tracker_alert(ch);
+
 
   if (!IS_NPC(ch))
   {
@@ -1909,6 +1930,27 @@ void char_to_room(struct char_data *ch, room_rnum room)
 
     /* Master Tracker: refresh proximity alert when entering a room */
     update_master_tracker_alert(ch);
+
+    if (ch->char_specials.monster_has_passengers)
+    {
+      struct char_data *passenger, *next;
+      ch->char_specials.monster_has_passengers=FALSE;
+      for (passenger=character_list; passenger; passenger=next)
+      {
+        struct affected_type *af;
+        next=passenger->next;
+        if (passenger==ch || IN_ROOM(passenger)==NOWHERE || IN_ROOM(passenger)==IN_ROOM(ch)) continue;
+        for (af=passenger->affected; af; af=af->next)
+          if (af->spell==AFFECT_MONSTER_CONTAINED && af->specific==2 && af->epic_source==GET_ID(ch)) break;
+        if (!af) continue;
+        passenger->char_specials.monster_carry_transfer=TRUE;
+        char_from_room(passenger);
+        X_LOC(passenger)=X_LOC(ch); Y_LOC(passenger)=Y_LOC(ch);
+        char_to_room(passenger,IN_ROOM(ch));
+        passenger->char_specials.monster_carry_transfer=FALSE;
+        send_to_char(passenger,"You are carried along inside the creature.\r\n");
+      }
+    }
   }
 }
 
@@ -4114,6 +4156,16 @@ void mount_char(struct char_data *ch, struct char_data *mount)
 int get_char_affect_modifier(struct char_data *ch, int spellnum, int location)
 {
   struct affected_type *af = NULL;
+  int level_drain = 0;
+
+  if (spellnum == AFFECT_LEVEL_DRAIN && location == APPLY_SPECIAL)
+  {
+    for (af = ch->affected; af; af = af->next)
+      if (af->spell == AFFECT_MONSTER_ENERGY_DRAIN) level_drain++;
+      else if (af->spell == AFFECT_LEVEL_DRAIN && af->location == location)
+        level_drain += af->modifier;
+    return level_drain;
+  }
 
   for (af = ch->affected; af; af = af->next)
   {

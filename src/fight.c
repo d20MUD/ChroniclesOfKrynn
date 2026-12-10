@@ -741,6 +741,186 @@ static bool has_feral_combat_training_for_attack(struct char_data *ch, int attac
 
 static bool epic_natural_avoidance(struct char_data *,struct char_data *,int,int,int);
 
+void monster_distraction_damage(struct char_data *ch, struct char_data *victim)
+{
+  struct affected_type af;
+  if (!ch || !victim || ch == victim || !IS_NPC(ch) || ch->monster_distraction_dc < 1 ||
+      !IS_LIVING(victim) || affected_by_spell(victim, AFFECT_MONSTER_DISTRACTION) ||
+      savingthrow_destiny(ch, victim, SAVING_FORT, ch->monster_distraction_dc, 0)) return;
+  new_affect(&af); af.spell = AFFECT_MONSTER_DISTRACTION; af.duration = -1;
+  af.legendary_expiry = legendary_effects_now() + 6;
+  SET_BIT_AR(af.bitvector, AFF_NAUSEATED);
+  affect_to_char(victim, &af);
+  send_to_char(victim, "You are overwhelmed by nausea!\r\n");
+}
+
+void monster_entrap_hit(struct char_data *ch, struct char_data *victim)
+{
+  struct affected_type af, *old;
+  if (!ch || !victim || !IS_NPC(ch) || !ch->monster_restriction[1].chance ||
+      AFF_FLAGGED(victim,AFF_FREE_MOVEMENT) ||
+      rand_number(1,100)>ch->monster_restriction[1].chance ||
+      savingthrow_destiny(ch,victim,SAVING_FORT,ch->monster_restriction[1].dc,0)) return;
+  for (old=victim->affected; old && old->spell!=AFFECT_MONSTER_ENTRAP; old=old->next) {}
+  if (old && old->modifier>=2) return;
+  new_affect(&af); af.spell=AFFECT_MONSTER_ENTRAP; af.modifier=old ? 2 : 1;
+  af.duration=ch->monster_restriction[1].duration*10;
+  af.epic_save_dc=ch->monster_restriction[1].dc;
+  af.epic_cl=old ? old->epic_cl : MAX(1,ch->monster_entrap_hp ? ch->monster_entrap_hp : 10);
+  af.epic_save_type=old ? old->epic_save_type : ch->monster_entrap_hardness;
+  SET_BIT_AR(af.bitvector,AFF_ENTANGLED);
+  if (old) affect_remove(victim,old);
+  affect_to_char(victim,&af);
+  send_to_char(victim,af.modifier==2 ? "The binding hardens, leaving you helpless!\r\n" :
+                                      "You are trapped in a binding! Use struggle to break free.\r\n");
+}
+
+static void monster_contain(struct char_data *ch, struct char_data *victim, int kind)
+{
+  struct affected_type af;
+  if (affected_by_spell(victim,AFFECT_MONSTER_CONTAINED)) return;
+  new_affect(&af); af.spell=AFFECT_MONSTER_CONTAINED; af.duration=-1;
+  af.specific=kind; af.epic_source=GET_ID(ch);
+  SET_BIT_AR(af.bitvector,AFF_ENTANGLED);
+  if (kind==1) SET_BIT_AR(af.bitvector,AFF_PINNED);
+  else SET_BIT_AR(af.bitvector,AFF_GRAPPLED);
+  affect_to_char(victim,&af);
+  act(kind==1 ? "$n engulfs you! Use struggle to escape." : "$n swallows you whole! Use struggle to escape.",
+      FALSE,ch,NULL,victim,TO_VICT);
+}
+
+bool monster_swallow_attempt(struct char_data *ch, bool fast)
+{
+  struct char_data *victim;
+  if (!ch || !IS_NPC(ch) || !ch->monster_restriction[3].chance ||
+      (fast && !ch->monster_restriction[2].chance) || !(victim=GRAPPLE_TARGET(ch)) ||
+      GRAPPLE_ATTACKER(victim)!=ch || IN_ROOM(ch)!=IN_ROOM(victim) ||
+      GET_SIZE(victim)>=GET_SIZE(ch) || affected_by_spell(victim,AFFECT_MONSTER_CONTAINED) ||
+      rand_number(1,100)>ch->monster_restriction[3].chance ||
+      (fast && rand_number(1,100)>ch->monster_restriction[2].chance)) return FALSE;
+  if (ch->char_specials.monster_swallow_wound_heal_target>0)
+  {
+    if (GET_HIT(ch)<ch->char_specials.monster_swallow_wound_heal_target) return FALSE;
+    ch->char_specials.monster_swallow_wound_heal_target=0;
+  }
+  if (!fast && !is_action_available(ch,atSTANDARD,FALSE)) return FALSE;
+  if (!fast) USE_STANDARD_ACTION(ch);
+  if (combat_maneuver_check(ch,victim,COMBAT_MANEUVER_TYPE_PIN,0)<=0) return TRUE;
+  {
+    long victim_id=GET_ID(victim), source_id=GET_ID(ch);
+    int bite_count=1, bite_sides=1;
+    compute_barehand_dam_dice(ch,&bite_count,&bite_sides);
+    if (damage(ch,victim,dice(MAX(1,bite_count),MAX(1,bite_sides)),TYPE_UNDEFINED,DAM_PUNCTURE,FALSE)<0 ||
+        find_char(source_id)!=ch || find_char(victim_id)!=victim || IN_ROOM(ch)!=IN_ROOM(victim)) return TRUE;
+  }
+  clear_grapple(victim,ch);
+  monster_contain(ch,victim,2);
+  return TRUE;
+}
+
+bool monster_engulf_round(struct char_data *ch)
+{
+  struct char_data *target,*victim;
+  struct monster_area_context area;
+  size_t i;
+  long source_id;
+  if (!ch || !IS_NPC(ch) || !ch->monster_restriction[0].chance || !(target=FIGHTING(ch)) ||
+      IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(target) ||
+      !is_action_available(ch,atSTANDARD,FALSE) || !is_action_available(ch,atMOVE,FALSE) ||
+      rand_number(1,100)>ch->monster_restriction[0].chance ||
+      !monster_area_begin(ch,target,AFFECT_MONSTER_CONTAINED,&area)) return FALSE;
+  USE_FULL_ROUND_ACTION(ch);
+  source_id=GET_ID(ch);
+  for (i=0;i<area.count;i++)
+  {
+    bool attacked=FALSE;
+    victim=find_char(area.target_ids[i]);
+    if (!victim || victim==ch || IN_ROOM(victim)!=IN_ROOM(ch) ||
+        !aoeOK(ch,victim,AFFECT_MONSTER_CONTAINED) ||
+        affected_by_spell(victim,AFFECT_MONSTER_CONTAINED) || AFF_FLAGGED(victim,AFF_FREE_MOVEMENT)) continue;
+    if (victim->char_specials.monster_engulf_counterattack && AWAKE(victim) &&
+        !AFF_FLAGGED(victim,AFF_STUN) && !AFF_FLAGGED(victim,AFF_PARALYZED) && !AFF_FLAGGED(victim,AFF_DAZED))
+    {
+      int before=GET_TOTAL_AOO(victim);
+      long victim_id=GET_ID(victim);
+      attack_of_opportunity(victim,ch,0);
+      if (find_char(source_id)!=ch || DEAD(ch) || MOB_FLAGGED(ch,MOB_NOTDEADYET)) break;
+      if (find_char(victim_id)!=victim || DEAD(victim) || IN_ROOM(victim)!=IN_ROOM(ch)) continue;
+      attacked=GET_TOTAL_AOO(victim)>before;
+    }
+    if (!attacked && savingthrow_destiny(ch,victim,SAVING_REFL,ch->monster_restriction[0].dc,0)) continue;
+    monster_contain(ch,victim,1);
+  }
+  monster_area_end(find_char(source_id)==ch ? ch : NULL,&area);
+  return TRUE;
+}
+
+bool monster_energy_drain_hit(struct char_data *ch, struct char_data *victim, bool critical)
+{
+  struct affected_type af;
+  int n, levels;
+  if (!ch || !victim || !IS_NPC(ch) || !IS_LIVING(victim) ||
+      AFF_FLAGGED(victim,AFF_DEATH_WARD) || ch->monster_energy_drain.levels < 1 ||
+      ch->monster_energy_drain.dc < 1) return FALSE;
+  levels=MIN(40,ch->monster_energy_drain.levels*(critical ? 2 : 1));
+  for (n=0; n<levels; n++)
+  {
+    new_affect(&af); af.spell=AFFECT_MONSTER_ENERGY_DRAIN; af.location=APPLY_HIT;
+    af.modifier=-5; af.bonus_type=BONUS_TYPE_UNDEFINED; af.duration=-1;
+    af.epic_save_dc=ch->monster_energy_drain.dc;
+    af.epic_cast_serial=(int64_t)time(NULL)+SECS_PER_REAL_DAY;
+    affect_to_char(victim,&af);
+  }
+  if (!IS_NPC(victim)) calculate_max_hp(victim,FALSE);
+  GET_HIT(victim)=MIN(GET_HIT(victim)-5*levels,GET_MAX_HIT(victim));
+  if (ch->char_specials.monster_drain_temp_expiry <= time(NULL))
+    ch->char_specials.monster_drain_temp_hp=0;
+  ch->char_specials.monster_drain_temp_hp+=5*levels;
+  ch->char_specials.monster_drain_temp_expiry=time(NULL)+SECS_PER_REAL_HOUR;
+  send_to_char(victim,"Your life force is drained by %d negative level%s!\r\n",levels,levels==1?"":"s");
+  if (get_char_affect_modifier(victim,AFFECT_LEVEL_DRAIN,APPLY_SPECIAL)>=GET_LEVEL(victim))
+  { die(victim,ch); return TRUE; }
+  update_pos(victim);
+  if (GET_POS(victim)==POS_DEAD) { die(victim,ch); return TRUE; }
+  return FALSE;
+}
+
+bool monster_fear_round(struct char_data *ch, int which)
+{
+  struct char_data *victim, *target;
+  struct affected_type af;
+  struct monster_area_context area;
+  size_t i;
+  long source_id;
+  int count;
+  if (!ch || !IS_NPC(ch) || which < 0 || which > 1 ||
+      !ch->monster_fear[which].type || !ch->monster_fear[which].chance ||
+      !ch->monster_fear[which].dc || !ch->monster_fear[which].duration ||
+      !ch->monster_fear[which].recharge || !(target=FIGHTING(ch)) ||
+      IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(target) ||
+      ch->char_specials.monster_fear_ready[which]>time(NULL) ||
+      (which == 1 && !is_action_available(ch, atSTANDARD, FALSE)) ||
+      rand_number(1,100)>ch->monster_fear[which].chance) return FALSE;
+  if (!monster_area_begin(ch,target,SPELL_FEAR,&area)) return FALSE;
+  source_id=GET_ID(ch);
+  ch->char_specials.monster_fear_ready[which]=time(NULL)+6*ch->monster_fear[which].recharge;
+  if (which == 1) USE_STANDARD_ACTION(ch);
+  count=(which == 1 && ch->monster_fear[which].type == 2) ? 1 : (int)area.count;
+  for (i=0; i<(size_t)count; i++)
+  {
+    victim = which == 1 && ch->monster_fear[which].type == 2 ? target : find_char(area.target_ids[i]);
+    if (!victim || IN_ROOM(victim)!=IN_ROOM(ch) || victim==ch || !aoeOK(ch,victim,SPELL_FEAR) ||
+        is_immune_fear(ch,victim,FALSE) || is_immune_mind_affecting(ch,victim,FALSE) ||
+        savingthrow_destiny(ch,victim,SAVING_WILL,ch->monster_fear[which].dc,SPELL_FEAR)) continue;
+    if (affected_by_spell(victim,SPELL_FEAR)) continue;
+    new_affect(&af); af.spell=SPELL_FEAR; af.duration=ch->monster_fear[which].duration;
+    SET_BIT_AR(af.bitvector,AFF_FEAR); affect_to_char(victim,&af);
+    send_to_char(victim,"A wave of supernatural fear overwhelms you!\r\n");
+  }
+  monster_area_end(find_char(source_id)==ch ? ch : NULL,&area);
+  return TRUE;
+}
+
 /* Builder-configured on-hit ability damage; one saved affect per score and type. */
 void monster_ability_damage_hit(struct char_data *ch, struct char_data *victim)
 {
@@ -933,15 +1113,17 @@ void monster_bleed_hit(struct char_data *ch, struct char_data *victim)
 /* Resolve the configured riders exactly once per successful physical hit.
  * Return -1 if retaliation kills the attacker, 1 if the victim dies. */
 static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *victim,
-                                      int attack_type, bool unarmed)
+                                      int attack_type, bool unarmed, bool critical)
 {
   long attacker_id, victim_id;
   if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
-                       !ch->monster_attach_chance && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type)) &&
+                       !ch->monster_attach_chance && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
       (!IS_NPC(victim) || !victim->monster_burn.die)) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
+  if (monster_energy_drain_hit(ch,victim,critical)) return 1;
+  monster_entrap_hit(ch,victim);
   monster_ability_damage_hit(ch, victim);
   if (find_char(attacker_id) != ch) return -1;
   if (find_char(victim_id) != victim) return 1;
@@ -955,6 +1137,8 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (attack_type != ATTACK_TYPE_RANGED)
   {
     monster_attach_hit(ch, victim);
+    if (IS_NPC(ch) && GRAPPLE_TARGET(ch)==victim && ch->monster_restriction[2].chance)
+      monster_swallow_attempt(ch,TRUE);
     if (monster_burn_hit(ch, victim) < 0 || find_char(victim_id) != victim) return 1;
     if (find_char(attacker_id) != ch) return -1;
     if (unarmed && (monster_burn_hit(victim, ch) < 0 || find_char(attacker_id) != ch)) return -1;
@@ -1001,7 +1185,7 @@ int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack
       int damage_result=damage(ch, vict, dam, w_type, dam_type, attack_type);
       ch->epic_prechecked_victim=0;
       if(damage_result<0) return -1;
-      if (monster_weapon_hit_riders(ch, vict, attack_type, TRUE) != 0) return -1;
+      if (monster_weapon_hit_riders(ch, vict, attack_type, TRUE, FALSE) != 0) return -1;
       damage_shield_check(ch, vict, attack_type, TRUE, dam_type);
       return dam;
     }
@@ -1082,7 +1266,7 @@ static int perform_feral_mutagen_attack(struct char_data *ch, int mode, int phas
       int damage_result=damage(ch, vict, dam, w_type, dam_type, attack_type);
       ch->epic_prechecked_victim=0;
       if(damage_result<0) return -1;
-      if (monster_weapon_hit_riders(ch, vict, attack_type, TRUE) != 0) return -1;
+      if (monster_weapon_hit_riders(ch, vict, attack_type, TRUE, FALSE) != 0) return -1;
       damage_shield_check(ch, vict, attack_type, TRUE, dam_type);
       return dam;
     }
@@ -7287,7 +7471,7 @@ int damage(struct char_data *ch, struct char_data *victim, int dam, int w_type, 
   {
     bool unarmed = w_type == SKILL_HEADBUTT || w_type == SKILL_SPRINGLEAP ||
                    w_type == SKILL_BITE || w_type == SKILL_SLAM;
-    if (monster_weapon_hit_riders(ch, victim, ATTACK_TYPE_PRIMARY, unarmed) != 0) return -1;
+    if (monster_weapon_hit_riders(ch, victim, ATTACK_TYPE_PRIMARY, unarmed, FALSE) != 0) return -1;
   }
   return result;
 }
@@ -7404,7 +7588,18 @@ int legendary_combat_packet(struct char_data *ch, struct char_data *victim, int 
   dam += legendary_bonus;
   if (!origin)
     legendary_record_action(ch, victim, LEG_ACTION_DAMAGE, NULL, MIN(dam, MAX(0, GET_HIT(victim))));
-  if (victim->char_specials.oracle_spirit_until > time(NULL) &&
+  if (victim->char_specials.monster_drain_temp_expiry <= time(NULL))
+    victim->char_specials.monster_drain_temp_hp=0;
+  if (victim->char_specials.monster_drain_temp_hp > 0 &&
+      victim->char_specials.monster_drain_temp_hp >= MAX(oracle_resiliency_remaining(victim),
+        MAX(epic_temporary_remaining(victim), MAX(legendary_temporary_remaining(victim),
+          victim->char_specials.oracle_spirit_until > time(NULL) ? victim->char_specials.oracle_spirit_hp : 0))))
+  {
+    int absorbed=MIN(dam,victim->char_specials.monster_drain_temp_hp);
+    victim->char_specials.monster_drain_temp_hp-=absorbed;
+    dam-=absorbed;
+  }
+  else if (victim->char_specials.oracle_spirit_until > time(NULL) &&
       victim->char_specials.oracle_spirit_hp > MAX(oracle_resiliency_remaining(victim),
       MAX(epic_temporary_remaining(victim), legendary_temporary_remaining(victim))))
   {
@@ -8580,6 +8775,8 @@ static int resolve_damage_measured(struct char_data *ch, struct char_data *victi
     return (dam_killed_vict(ch, victim));
   }
 
+  if (dam > 0 && ch && victim && !original_self_damage)
+    monster_distraction_damage(ch, victim);
   return (dam);
 }
 
@@ -16171,7 +16368,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
       victim_is_dead = TRUE;
     if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged)
     {
-      int rider = monster_weapon_hit_riders(ch, victim, attack_type, wielded == NULL);
+      int rider = monster_weapon_hit_riders(ch, victim, attack_type, wielded == NULL, is_critical);
       if (rider < 0) return dam;
       if (rider > 0) victim_is_dead = TRUE;
     }
@@ -16189,7 +16386,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
       }
       if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged)
       {
-        int rider = monster_weapon_hit_riders(ch, victim, attack_type, TRUE);
+        int rider = monster_weapon_hit_riders(ch, victim, attack_type, TRUE, is_critical);
         if (rider < 0) return dam;
         if (rider > 0) victim_is_dead = TRUE;
       }
@@ -16215,7 +16412,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
       if(ch->epic_attack_dodged) return HIT_MISS;
       if (!victim_is_dead && !native_survival && !DEAD(ch))
       {
-        int rider = monster_weapon_hit_riders(ch, victim, attack_type, wielded == NULL);
+        int rider = monster_weapon_hit_riders(ch, victim, attack_type, wielded == NULL, is_critical);
         if (rider < 0) return dam;
         if (rider > 0) victim_is_dead = TRUE;
       }
@@ -16788,6 +16985,15 @@ int hit(struct char_data *ch, struct char_data *victim, int type, int dam_type, 
   if (!class_reaction_allow_hit()) return HIT_MISS;
   if (!ch || !victim || IN_ROOM(ch) == NOWHERE || IN_ROOM(ch) != IN_ROOM(victim))
     return HIT_MISS;
+  {
+    struct affected_type *af;
+    for (af=ch->affected; af && af->spell!=AFFECT_MONSTER_CONTAINED; af=af->next) {}
+    if (af && af->epic_source!=GET_ID(victim))
+    { send_to_char(ch,"You can only attack the creature containing you.\r\n"); return HIT_MISS; }
+    for (af=victim->affected; af && af->spell!=AFFECT_MONSTER_CONTAINED; af=af->next) {}
+    if (af && af->epic_source!=GET_ID(ch))
+    { send_to_char(ch,"You cannot reach that creature inside its captor.\r\n"); return HIT_MISS; }
+  }
   if (attack_type == ATTACK_TYPE_RANGED && THROWING(ch))
   {
     struct obj_data *weapon;
@@ -16809,6 +17015,24 @@ int hit(struct char_data *ch, struct char_data *victim, int type, int dam_type, 
   result = resolve_weapon_hit(ch, victim, type, dam_type, penalty, attack_type);
   if (find_char(attacker_id) == ch)
   {
+    struct affected_type *inside;
+    for (inside=ch->affected; inside && inside->spell!=AFFECT_MONSTER_CONTAINED; inside=inside->next) {}
+    if (inside && inside->specific==2 && result>0 &&
+        find_char(inside->epic_source)==victim && attack_type!=ATTACK_TYPE_RANGED &&
+        (dam_type==DAM_SLICE || dam_type==DAM_PUNCTURE))
+    {
+      struct obj_data *weapon=get_wielded(ch,attack_type);
+      if (weapon && is_using_light_weapon(ch,weapon))
+      {
+        inside->epic_cl+=result;
+        if (inside->epic_cl>=MAX(1,GET_MAX_HIT(victim)/10))
+        {
+          victim->char_specials.monster_swallow_wound_heal_target=MIN(GET_MAX_HIT(victim),GET_HIT(victim)+inside->epic_cl);
+          affect_remove(ch,inside);
+          send_to_char(ch,"You cut your way out!\r\n");
+        }
+      }
+    }
     ch->epic_attack_depth--;
     CI_STATE(ch).opening_attack_target = saved_opening;
     ch->epic_prechecked_victim = 0;
@@ -19766,7 +19990,11 @@ void perform_violence(struct char_data *ch, int phase)
     }
   }
 
-  if (AFF_FLAGGED(ch, AFF_NAUSEATED) && dice(1, 4) == 1)
+  if (get_char_affect_modifier(ch,AFFECT_MONSTER_ENTRAP,APPLY_NONE)>=2)
+  { send_to_char(ch,"The binding leaves you helpless.\r\n"); return; }
+
+  if (affected_by_spell(ch, AFFECT_MONSTER_DISTRACTION) ||
+      (AFF_FLAGGED(ch, AFF_NAUSEATED) && dice(1, 4) == 1))
   {
     send_to_char(ch, "You are too nauseated to fight!\r\n");
     act("$n seems to be too nauseated to fight!", TRUE, ch, 0, 0, TO_ROOM);

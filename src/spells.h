@@ -825,6 +825,10 @@
 #define AFFECT_DISEASE_DAMAGE 1359
 #define AFFECT_DISEASE_FATIGUE 1360
 #define AFFECT_DEMENTIA_SYMPTOMS 1361
+#define AFFECT_MONSTER_DISTRACTION 1362
+#define AFFECT_MONSTER_ENERGY_DRAIN 1363
+#define AFFECT_MONSTER_ENTRAP 1364
+#define AFFECT_MONSTER_CONTAINED 1365
 #define NUM_MONSTER_DISEASES 13
 #define DISEASE_BUBONIC_PLAGUE 8
 #define DISEASE_DEMON_FEVER 9
@@ -2095,5 +2099,8 @@ extern const char *unused_spellname;
 extern const int skills_alphabetic[NUM_SKILLS_IN_GAME];
 
 #endif /* __SPELL_PARSER_C__ */
+
+/* Spells known to require only speech, for monster Entrap. */
+bool monster_entrap_verbal_spell(int spellnum);
 
 #endif /* _SPELLS_H_ */

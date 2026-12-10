@@ -2792,6 +2792,22 @@ static int cast_spell_with_type(struct char_data *ch, struct char_data *tch, str
                                        CLASS_UNDEFINED, spellnum, metamagic);
 }
 
+/* The wider spell table does not yet store components consistently.  Keep the
+ * known verbal-only spells together until component data is populated. */
+bool monster_entrap_verbal_spell(int spellnum)
+{
+  switch (spellnum)
+  {
+  case SPELL_BLINDNESS: case SPELL_BLUR: case SPELL_FLARE:
+  case SPELL_IRRESISTIBLE_DANCE: case SPELL_TELEPORT: case SPELL_WAIL_OF_THE_BANSHEE:
+  case SPELL_POWER_WORD_BLIND: case SPELL_POWER_WORD_STUN: case SPELL_POWER_WORD_KILL:
+  case SPELL_POWER_WORD_SILENCE: case SPELL_WORD_OF_RECALL: case SPELL_COMMAND:
+    return TRUE;
+  default:
+    return spellnum > 0 && spellnum < NUM_SPELLS && spell_info[spellnum].component == COMPONENT_VERBAL;
+  }
+}
+
 static int cast_spell_with_type_and_slot(struct char_data *ch, struct char_data *tch,
                                          struct obj_data *tobj, int spellnum, int metamagic,
                                          int casttype, int slot_class, int slot_spellnum,
@@ -2859,6 +2875,14 @@ static int cast_spell_with_type_and_slot(struct char_data *ch, struct char_data 
   if (treat_as_at_will && (isAurakMagic(ch, spellnum) || isShifterMagic(ch, spellnum)) &&
       casttype == CAST_SPELL)
     casttype = CAST_INNATE; /* Preserve racial/class ability source through delayed casting. */
+  if (get_char_affect_modifier(ch,AFFECT_MONSTER_ENTRAP,APPLY_NONE)>=2)
+  {
+    if (casttype!=CAST_INNATE && !isWarlockMagic(ch,spellnum) &&
+        !monster_entrap_verbal_spell(spellnum))
+    { send_to_char(ch,"The binding prevents the movements or materials required by that spell.\r\n"); return 0; }
+    if (!skill_check(ch,ABILITY_CONCENTRATION,20))
+    { send_to_char(ch,"You cannot concentrate through the binding.\r\n"); return 0; }
+  }
   /* Reject an exhausted racial pool before consuming casting actions. Recheck
    * at dispatch as another queued cast may spend points in the meantime. */
   if (casttype == CAST_INNATE && !aurak_magic_has_points(ch, spellnum))
@@ -4510,6 +4534,10 @@ return;
   }
 
   /* Check verbal requirements after resolving the prepared casting class. */
+  if (get_char_affect_modifier(ch,AFFECT_MONSTER_ENTRAP,APPLY_NONE)>=2 &&
+      !monster_entrap_verbal_spell(spellnum) && !isAurakMagic(ch,spellnum) &&
+      !isShifterMagic(ch,spellnum) && !isWarlockMagic(ch,spellnum))
+  { send_to_char(ch,"The binding prevents the movements or materials required by that spell.\r\n"); return; }
   if (affected_by_spell(ch, PSIONIC_CRYSTALLINE_BONDS) && !is_spellnum_psionic(spellnum)) {
     send_to_char(ch, "The crystalline bonds prevent the gestures of ordinary casting. Try struggle.\r\n"); return;
   }
@@ -6790,6 +6818,14 @@ void mag_assign_spells(void)
   spello(AFFECT_DISEASE_INFECTION, "disease infection", 0, 0, 0, POS_FIGHTING,
          TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_DEMENTIA_SYMPTOMS, "dementia dust symptoms", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_MONSTER_DISTRACTION, "monster distraction", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, "Your nausea subsides.", 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_MONSTER_ENERGY_DRAIN, "monster energy drain", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_MONSTER_ENTRAP, "monster entrap", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, "The binding falls away.", 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_MONSTER_CONTAINED, "inside a monster", 0, 0, 0, POS_FIGHTING,
          TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_DISEASE_FATIGUE, "plague fatigue", 0, 0, 0, POS_FIGHTING,
          TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);

@@ -436,6 +436,22 @@ int write_mobile_espec(mob_vnum mvnum, struct char_data *mob, FILE *fd)
   if (mob->mob_deity) fprintf(fd, "MobDeity: %d\n", mob->mob_deity);
   if (mob->mob_temple_rank) fprintf(fd, "TempleRank: %d\n", mob->mob_temple_rank);
   if (mob->monster_blood_rage) fprintf(fd, "MonsterBloodRage: 1\n");
+  if (mob->monster_distraction_dc) fprintf(fd, "MonsterDistraction: %d\n", mob->monster_distraction_dc);
+  if (mob->monster_energy_drain.levels)
+    fprintf(fd, "MonsterEnergyDrain: %d %d\n", mob->monster_energy_drain.levels, mob->monster_energy_drain.dc);
+  if (mob->monster_restriction[1].chance)
+    fprintf(fd,"MonsterEntrapMaterial: %d %d\n",mob->monster_entrap_hp ? mob->monster_entrap_hp : 10,
+            mob->monster_entrap_hardness);
+  for (i=0; i<4; i++)
+    if (mob->monster_restriction[i].chance)
+      fprintf(fd,"MonsterRestriction%d: %d %d %d %d\n",i,mob->monster_restriction[i].chance,
+              mob->monster_restriction[i].dc,mob->monster_restriction[i].die,
+              mob->monster_restriction[i].duration);
+  for (i=0; i<2; i++)
+    if (mob->monster_fear[i].type)
+      fprintf(fd, "MonsterFear%d: %d %d %d %d %d\n", i, mob->monster_fear[i].type,
+              mob->monster_fear[i].chance, mob->monster_fear[i].dc,
+              mob->monster_fear[i].duration, mob->monster_fear[i].recharge);
   if (mob->monster_breath.type)
     fprintf(fd, "MonsterBreath: %d %d %d\n", mob->monster_breath.type,
             mob->monster_breath.chance, mob->monster_breath.recharge);

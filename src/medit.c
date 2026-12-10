@@ -738,6 +738,14 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_CONSTRICT_EDIT 8823
 #define MEDIT_MONSTER_CURSE_EDIT 8824
 #define MEDIT_MONSTER_DISEASE_EDIT 8825
+#define MEDIT_MONSTER_DISTRACTION_EDIT 8826
+#define MEDIT_MONSTER_FEAR_EDIT 8827
+#define MEDIT_MONSTER_FEAR_RAY_EDIT 8828
+#define MEDIT_MONSTER_ENERGY_EDIT 8829
+#define MEDIT_MONSTER_ENTRAP_EDIT 8830
+#define MEDIT_MONSTER_ENGULF_EDIT 8831
+#define MEDIT_MONSTER_FAST_SWALLOW_EDIT 8832
+#define MEDIT_MONSTER_SWALLOW_EDIT 8833
 
 /* These offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
@@ -751,7 +759,15 @@ static bool medit_monster_ability_is_set(struct descriptor_data *d, int category
                            (index == 6 && OLC_MOB(d)->monster_burn.die != 0) ||
                            (index == 7 && OLC_MOB(d)->monster_constrict_die != 0) ||
                            (index == 8 && OLC_MOB(d)->monster_curse.chance != 0) ||
-                           (index == 9 && OLC_MOB(d)->monster_disease.type != 0));
+                           (index == 9 && OLC_MOB(d)->monster_disease.type != 0) ||
+                           (index == 10 && OLC_MOB(d)->monster_distraction_dc != 0) ||
+                           (index == 11 && OLC_MOB(d)->monster_energy_drain.levels != 0) ||
+                           (index == 13 && OLC_MOB(d)->monster_restriction[1].chance != 0) ||
+                           (index == 12 && OLC_MOB(d)->monster_restriction[0].chance != 0) ||
+                           (index == 14 && OLC_MOB(d)->monster_restriction[2].chance != 0) ||
+                           (index == 34 && OLC_MOB(d)->monster_restriction[3].chance != 0) ||
+                           (index == 15 && OLC_MOB(d)->monster_fear[0].type != 0) ||
+                           (index == 16 && OLC_MOB(d)->monster_fear[1].type != 0));
 }
 
 static void medit_monster_reference_menu(struct descriptor_data *d, int category)
@@ -780,9 +796,88 @@ static void medit_monster_reference_menu(struct descriptor_data *d, int category
     }
     write_to_output(d, "\r\nType help <number or ability name> for a description; Q to go back.\r\n"
                     "Use delete <number> to clear a set ability. Existing mechanics may be configured elsewhere in medit.\r\n"
-                    "In Offense, select 1-10 to configure an ability: ");
+                    "In Offense, select a configured ability to edit it: ");
     OLC_MODE(d) = MEDIT_MONSTER_CATEGORY_FIRST + category;
   }
+}
+
+static void medit_monster_ability_help(struct descriptor_data *d, int category, size_t index);
+static void medit_monster_contain_menu(struct descriptor_data *d, int which)
+{
+  struct char_data *mob=OLC_MOB(d);
+  int index=which==0 ? 12 : which==2 ? 14 : 34;
+  get_char_colors(d->character);
+  medit_monster_ability_help(d,0,index);
+  if (which==2)
+  {
+    write_to_output(d,"%schance%s: %s%d%%%s\r\n"
+                    "Requires Swallow Whole. Set using: chance <0-100>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_restriction[which].chance,nrm,grn,nrm);
+    OLC_MODE(d)=MEDIT_MONSTER_FAST_SWALLOW_EDIT;
+    return;
+  }
+  if (which==3)
+  {
+    write_to_output(d,"%schance%s: %s%d%%%s  %sdie%s: %s1d%d%s\r\n"
+                    "Set using: chance <0-100>, die <1-100>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_restriction[which].chance,nrm,
+                    grn,nrm,yel,mob->monster_restriction[which].die,nrm,grn,nrm);
+    OLC_MODE(d)=MEDIT_MONSTER_SWALLOW_EDIT;
+    return;
+  }
+  write_to_output(d,"%schance%s: %s%d%%%s  %sdc%s: %s%d%s  %sdie%s: %s1d%d%s\r\n"
+                  "Set using: chance <0-100>, dc <1-100>, die <1-100>; %sQ%s to return: ",
+                  grn,nrm,yel,mob->monster_restriction[which].chance,nrm,grn,nrm,yel,mob->monster_restriction[which].dc,nrm,
+                  grn,nrm,yel,mob->monster_restriction[which].die,nrm,grn,nrm);
+  OLC_MODE(d)=which==0 ? MEDIT_MONSTER_ENGULF_EDIT : which==2 ? MEDIT_MONSTER_FAST_SWALLOW_EDIT : MEDIT_MONSTER_SWALLOW_EDIT;
+}
+static void medit_monster_entrap_menu(struct descriptor_data *d)
+{
+  struct char_data *mob=OLC_MOB(d);
+  get_char_colors(d->character);
+  medit_monster_ability_help(d,0,13);
+  write_to_output(d,"%schance%s: %s%d%%%s  %sdc%s: %s%d%s  %sduration%s: %s%d minutes%s\r\n"
+                  "%shp%s: %s%d%s  %shardness%s: %s%d%s\r\n"
+                  "Set using: chance <0-100>, dc <1-100>, duration <1-100>, hp <1-1000>, hardness <0-100>; %sQ%s to return: ",
+                  grn,nrm,yel,mob->monster_restriction[1].chance,nrm,grn,nrm,yel,mob->monster_restriction[1].dc,nrm,
+                  grn,nrm,yel,mob->monster_restriction[1].duration,nrm,
+                  grn,nrm,yel,mob->monster_entrap_hp ? mob->monster_entrap_hp : 10,nrm,
+                  grn,nrm,yel,mob->monster_entrap_hardness,nrm,grn,nrm);
+  OLC_MODE(d)=MEDIT_MONSTER_ENTRAP_EDIT;
+}
+static void medit_monster_energy_menu(struct descriptor_data *d)
+{
+  struct char_data *mob=OLC_MOB(d);
+  get_char_colors(d->character);
+  medit_monster_ability_help(d,0,11);
+  write_to_output(d,"%slevels%s: %s%d%s  %sdc%s: %s%d%s\r\n"
+                  "Set using: levels <0-20> (0 disables), dc <1-100>; %sQ%s to return: ",
+                  grn,nrm,yel,mob->monster_energy_drain.levels,nrm,
+                  grn,nrm,yel,mob->monster_energy_drain.dc,nrm,grn,nrm);
+  OLC_MODE(d)=MEDIT_MONSTER_ENERGY_EDIT;
+}
+static void medit_monster_fear_menu(struct descriptor_data *d, int index)
+{
+  struct char_data *mob=OLC_MOB(d);
+  int which=index==16;
+  get_char_colors(d->character);
+  medit_monster_ability_help(d,0,index);
+  if (index==10)
+  {
+    write_to_output(d,"%sdc%s: %s%d%s (Fortitude; 0 disables)\r\nSet using: dc <0-100>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_distraction_dc,nrm,grn,nrm);
+    OLC_MODE(d)=MEDIT_MONSTER_DISTRACTION_EDIT;
+    return;
+  }
+  write_to_output(d,"%stype%s: %s%d%s  %schance%s: %s%d%%%s  %sdc%s: %s%d%s\r\n"
+                  "%sduration%s: %s%d rounds%s  %srecharge%s: %s%d rounds%s\r\n"
+                  "Type: 0=off, 1=%s%s. Save: Will.\r\n"
+                  "Set using: type, chance, dc, duration, recharge followed by a number; %sQ%s to return: ",
+                  grn,nrm,yel,mob->monster_fear[which].type,nrm,grn,nrm,yel,mob->monster_fear[which].chance,nrm,
+                  grn,nrm,yel,mob->monster_fear[which].dc,nrm,grn,nrm,yel,mob->monster_fear[which].duration,nrm,
+                  grn,nrm,yel,mob->monster_fear[which].recharge,nrm,which ? "cone" : "aura",
+                  which ? ", 2=ray" : "",grn,nrm);
+  OLC_MODE(d)=which ? MEDIT_MONSTER_FEAR_RAY_EDIT : MEDIT_MONSTER_FEAR_EDIT;
 }
 
 /* Shared descriptions explain the ability only; keep menu navigation instructions
@@ -891,6 +986,86 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d)>=MEDIT_MONSTER_ENGULF_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_SWALLOW_EDIT)
+  {
+    char field[32],value[32],extra[2]; int number;
+    int which=OLC_MODE(d)==MEDIT_MONSTER_ENGULF_EDIT ? 0 : OLC_MODE(d)==MEDIT_MONSTER_FAST_SWALLOW_EDIT ? 2 : 3;
+    struct char_data *mob=OLC_MOB(d);
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,0); return; }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 ||
+        strspn(value,"0123456789")!=strlen(value) || strlen(value)>4)
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    number=atoi(value);
+    if (!strcasecmp(field,"chance") && number<=100) mob->monster_restriction[which].chance=number;
+    else if (which==0 && !strcasecmp(field,"dc") && number>=1 && number<=100) mob->monster_restriction[which].dc=number;
+    else if (which!=2 && !strcasecmp(field,"die") && number>=1 && number<=100) mob->monster_restriction[which].die=number;
+    else { write_to_output(d,"Invalid field or value: "); return; }
+    if (!mob->monster_restriction[which].dc) mob->monster_restriction[which].dc=10;
+    if (!mob->monster_restriction[which].die) mob->monster_restriction[which].die=1;
+    if (!mob->monster_restriction[which].duration) mob->monster_restriction[which].duration=1;
+    OLC_VAL(d)=1; medit_monster_contain_menu(d,which); return;
+  }
+  if (OLC_MODE(d)==MEDIT_MONSTER_ENTRAP_EDIT)
+  {
+    char field[32],value[32],extra[2]; int number;
+    struct char_data *mob=OLC_MOB(d);
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,0); return; }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 ||
+        strspn(value,"0123456789")!=strlen(value) || strlen(value)>4)
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    number=atoi(value);
+    if (!strcasecmp(field,"chance") && number<=100) mob->monster_restriction[1].chance=number;
+    else if (!strcasecmp(field,"dc") && number>=1 && number<=100) mob->monster_restriction[1].dc=number;
+    else if (!strcasecmp(field,"duration") && number>=1 && number<=100) mob->monster_restriction[1].duration=number;
+    else if (!strcasecmp(field,"hp") && number>=1 && number<=1000) mob->monster_entrap_hp=number;
+    else if (!strcasecmp(field,"hardness") && number<=100) mob->monster_entrap_hardness=number;
+    else { write_to_output(d,"Invalid field or value: "); return; }
+    if (!mob->monster_restriction[1].dc) mob->monster_restriction[1].dc=10;
+    if (!mob->monster_restriction[1].die) mob->monster_restriction[1].die=1;
+    if (!mob->monster_restriction[1].duration) mob->monster_restriction[1].duration=1;
+    OLC_VAL(d)=1; medit_monster_entrap_menu(d); return;
+  }
+  if (OLC_MODE(d)==MEDIT_MONSTER_ENERGY_EDIT)
+  {
+    char field[32], value[32], extra[2]; int number;
+    struct char_data *mob=OLC_MOB(d);
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,0); return; }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 ||
+        strspn(value,"0123456789")!=strlen(value) || strlen(value)>3)
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    number=atoi(value);
+    if (!strcasecmp(field,"levels") && number<=20) mob->monster_energy_drain.levels=number;
+    else if (!strcasecmp(field,"dc") && number>=1 && number<=100) mob->monster_energy_drain.dc=number;
+    else { write_to_output(d,"Invalid field or value: "); return; }
+    if (!mob->monster_energy_drain.dc) mob->monster_energy_drain.dc=10;
+    OLC_VAL(d)=1; medit_monster_energy_menu(d); return;
+  }
+  if (OLC_MODE(d)>=MEDIT_MONSTER_DISTRACTION_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_FEAR_RAY_EDIT)
+  {
+    int index=OLC_MODE(d)==MEDIT_MONSTER_DISTRACTION_EDIT ? 10 :
+              OLC_MODE(d)==MEDIT_MONSTER_FEAR_EDIT ? 15 : 16;
+    int which=index==16, number;
+    char field[32], value[32], extra[2];
+    struct char_data *mob=OLC_MOB(d);
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,0); return; }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 ||
+        strspn(value,"0123456789")!=strlen(value) || strlen(value)>3)
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    number=atoi(value);
+    if (index==10 && !strcasecmp(field,"dc") && number<=100) mob->monster_distraction_dc=number;
+    else if (index!=10 && !strcasecmp(field,"type") && number<=(which ? 2 : 1)) mob->monster_fear[which].type=number;
+    else if (index!=10 && !strcasecmp(field,"chance") && number<=100) mob->monster_fear[which].chance=number;
+    else if (index!=10 && !strcasecmp(field,"dc") && number>=1 && number<=100) mob->monster_fear[which].dc=number;
+    else if (index!=10 && !strcasecmp(field,"duration") && number>=1 && number<=100) mob->monster_fear[which].duration=number;
+    else if (index!=10 && !strcasecmp(field,"recharge") && number>=1 && number<=100) mob->monster_fear[which].recharge=number;
+    else { write_to_output(d,"Invalid field or value: "); return; }
+    if (index!=10) {
+      if (!mob->monster_fear[which].dc) mob->monster_fear[which].dc=10;
+      if (!mob->monster_fear[which].duration) mob->monster_fear[which].duration=1;
+      if (!mob->monster_fear[which].recharge) mob->monster_fear[which].recharge=1;
+    }
+    OLC_VAL(d)=1; medit_monster_fear_menu(d,index); return;
+  }
   if (OLC_MODE(d) >= MEDIT_MONSTER_RAGE_EDIT && OLC_MODE(d) <= MEDIT_MONSTER_DISEASE_EDIT)
   {
     int index = OLC_MODE(d) == MEDIT_MONSTER_DISEASE_EDIT ? 9 : OLC_MODE(d) == MEDIT_MONSTER_CONSTRICT_EDIT ? 7 : OLC_MODE(d) == MEDIT_MONSTER_CURSE_EDIT ? 8 : 4 + OLC_MODE(d) - MEDIT_MONSTER_RAGE_EDIT, number;
@@ -1002,6 +1177,22 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category==0 && (!strcmp(arg,"13") || !strcasecmp(arg,"engulf")))
+  { medit_monster_contain_menu(d,0); return; }
+  if (category==0 && (!strcmp(arg,"15") || !strcasecmp(arg,"fast swallow")))
+  { medit_monster_contain_menu(d,2); return; }
+  if (category==0 && (!strcmp(arg,"35") || !strcasecmp(arg,"swallow whole")))
+  { medit_monster_contain_menu(d,3); return; }
+  if (category==0 && (!strcmp(arg,"14") || !strcasecmp(arg,"entrap")))
+  { medit_monster_entrap_menu(d); return; }
+  if (category==0 && (!strcmp(arg,"12") || !strcasecmp(arg,"energy drain")))
+  { medit_monster_energy_menu(d); return; }
+  if (category==0 && (!strcmp(arg,"11") || !strcasecmp(arg,"distraction")))
+  { medit_monster_fear_menu(d,10); return; }
+  if (category==0 && (!strcmp(arg,"16") || !strcasecmp(arg,"fear")))
+  { medit_monster_fear_menu(d,15); return; }
+  if (category==0 && (!strcmp(arg,"17") || !strcasecmp(arg,"fear cone and ray")))
+  { medit_monster_fear_menu(d,16); return; }
   if (category == 0 && (!strcmp(arg, "10") || !strcasecmp(arg, "disease")))
   { medit_monster_new_offense_menu(d, 9); return; }
   if (category == 0 && (!strcmp(arg, "8") || !strcasecmp(arg, "constrict")))
@@ -1037,6 +1228,33 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
+    }
+    if (category==0 && (choice==13 || choice==15 || choice==35))
+    {
+      int which=choice==13 ? 0 : choice==15 ? 2 : 3;
+      memset(&OLC_MOB(d)->monster_restriction[which],0,sizeof(OLC_MOB(d)->monster_restriction[which]));
+      OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
+      write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
+    }
+    if (category==0 && choice==14)
+    {
+      memset(&OLC_MOB(d)->monster_restriction[1],0,sizeof(OLC_MOB(d)->monster_restriction[1]));
+      OLC_MOB(d)->monster_entrap_hp=OLC_MOB(d)->monster_entrap_hardness=0;
+      OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
+      write_to_output(d,"\r\nEntrap cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
+    }
+    if (category==0 && choice==12)
+    {
+      memset(&OLC_MOB(d)->monster_energy_drain,0,sizeof(OLC_MOB(d)->monster_energy_drain));
+      OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
+      write_to_output(d,"\r\nEnergy Drain cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
+    }
+    if (category==0 && (choice==11 || choice==16 || choice==17))
+    {
+      if (choice==11) OLC_MOB(d)->monster_distraction_dc=0;
+      else memset(&OLC_MOB(d)->monster_fear[choice==17],0,sizeof(OLC_MOB(d)->monster_fear[0]));
+      OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
+      write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
     if (category == 0 && choice == 10)
     {
@@ -1374,7 +1592,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DISEASE_EDIT)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_SWALLOW_EDIT)
   {
     medit_monster_reference_parse(d, arg);
     return;

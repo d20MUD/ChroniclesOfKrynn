@@ -81,3 +81,42 @@ NULL in that case. Each context applies to its specified spell only.
   infection is active; curing the disease does not remove that damage. The
   disease and countdown are saved on the player and advance while active.
   Existing ability damage rules limit scores to a minimum of one.
+
+* **Distraction** (11): Set a Fortitude `dc` from 1-100; 0 disables it.
+  Damage to a living target can nauseate it for one round on a failed save.
+  The target can move but cannot attack or use standard or swift actions.
+* **Energy Drain** (12): Set `levels 1-20` and a Fortitude `dc 1-100`.
+  Each successful physical hit inflicts that many negative levels without an
+  initial save; a critical hit doubles them. Each level applies -5 maximum
+  and current hit points and the native level-drain penalties. After 24 real
+  hours each level separately allows a Fortitude save, becoming permanent on
+  failure. Restoration removes the levels. Death ward and nonliving creatures
+  are immune. The monster receives 5 temporary hit points per level for one
+  real hour.
+* **Engulf** (13): Set `chance`, Reflex `dc`, and acid `die` size. A monster
+  can spend a full round engulfing its target and their party in the room.
+  Failed saves pin and trap victims, who take 1dN acid damage each round,
+  risk suffocation, and may use `struggle` to escape. Use `engulfchoice attack`
+  to take an attack of opportunity instead of the Reflex save, or
+  `engulfchoice dodge` to choose the save. The choice lasts for the session.
+  If no attack of opportunity is available, the victim receives the save.
+* **Entrap** (14): Set `chance`, Fortitude `dc`, and `duration` in real
+  minutes. Failed saves entangle; a second failure makes the target helpless.
+  `struggle` spends a full round on a Strength check to escape. Free movement
+  releases the binding. Set binding `hp 1-1000` and `hardness 0-100`; an
+  unconfigured binding has 10 hit points and no hardness. Use `attackbinding
+  <target>` or `attackbinding self` to attack it. A helpless victim can cast
+  supported verbal-only spells and innate abilities with a DC 20 concentration
+  check.
+* **Fast Swallow** (15): Set `chance`; requires Swallow Whole. The monster
+  can try to swallow an opponent immediately after it gains a hold on a hit.
+* **Swallow Whole** (35): Set `chance` and acid `die` size. The monster can
+  attempt to swallow a smaller held opponent. The victim takes 1dN acid damage
+  per round and may `struggle` back into the creature's grasp, or cut free
+  with a light slashing or piercing weapon. A cutting escape prevents another
+  swallow until the monster heals the wound. Swallowed victims travel with the
+  captor when it changes rooms.
+* **Fear** (16) and **Fear Cone and Ray** (17): Set type, chance, Will DC,
+  duration and recharge. Fear uses an aura as a free action; the second ability
+  uses a standard action for a cone or a single-target ray. Auras and cones affect only the combat target
+  and their party in the room. Fear and mind-affecting immunity apply.

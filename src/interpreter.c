@@ -4581,6 +4581,8 @@ cpp_extern const struct command_info cmd_info[] = {
      can_surpriseaccuracy},
     {"spellchoice", "spellchoice", POS_RECLINING, do_spellchoice, 1, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
     {"struggle", "struggle", POS_RECLINING, do_struggle, 1, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
+    {"engulfchoice", "engulfchoice", POS_RECLINING, do_engulfchoice, 1, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
+    {"attackbinding", "attackbinding", POS_FIGHTING, do_attackbinding, 1, 0, FALSE, ACTION_STANDARD, {0, 0}, NULL},
     {"seekerarrow",
      "seekerarrow",
      POS_FIGHTING,
@@ -6025,6 +6027,16 @@ void command_interpreter(struct char_data *ch, char *argument)
       //    } else if (HAS_WAIT(ch) && complete_cmd_info[cmd].ignore_wait == FALSE) {
       //      send_to_char(ch, "You need to wait longer before you are able to do that.\r\n");
     }
+  else if (get_char_affect_modifier(ch,AFFECT_MONSTER_ENTRAP,APPLY_NONE)>=2 &&
+           complete_cmd_info[cmd].command_pointer != do_struggle &&
+           complete_cmd_info[cmd].command_pointer != do_gen_cast &&
+           (complete_cmd_info[cmd].actions_required != ACTION_NONE ||
+            complete_cmd_info[cmd].command_pointer == do_process_attack))
+    send_to_char(ch,"The binding holds you helpless. Use struggle to break free.\r\n");
+  else if (affected_by_spell(ch, AFFECT_MONSTER_DISTRACTION) &&
+           ((complete_cmd_info[cmd].actions_required & (ACTION_STANDARD | ACTION_SWIFT)) ||
+            complete_cmd_info[cmd].command_pointer == do_process_attack))
+    send_to_char(ch, "You are too nauseated to do that.\r\n");
   else if ((complete_cmd_info[cmd].actions_required != ACTION_NONE ||
             complete_cmd_info[cmd].command_pointer == do_process_attack) && dementia_dust_action_lost(ch))
     send_to_char(ch, "Your thoughts drift and you lose your action.\r\n");

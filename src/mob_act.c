@@ -116,6 +116,20 @@ void mobile_activity(void)
     if (!AWAKE(ch) || IS_CASTING(ch))
       continue;
 
+    if (FIGHTING(ch))
+    {
+      if (ch->monster_restriction[2].chance && GRAPPLE_TARGET(ch))
+      {
+        long source_id=GET_ID(ch);
+        monster_swallow_attempt(ch,TRUE);
+        if (find_char(source_id)!=ch || DEAD(ch) || IN_ROOM(ch)==NOWHERE || !FIGHTING(ch)) continue;
+      }
+      monster_fear_round(ch, 0); /* Aura is a free action. */
+      if (monster_fear_round(ch, 1)) continue;
+      if (monster_swallow_attempt(ch,FALSE)) continue;
+      if (monster_engulf_round(ch)) continue;
+    }
+
     /* A configured breath is an AI action, independent of normal hit procs. */
     if (FIGHTING(ch) && ch->monster_breath.type)
     {
@@ -127,7 +141,7 @@ void mobile_activity(void)
     }
 
     /* Constrict creatures actively attempt a grapple (or a pin while holding). */
-    if (FIGHTING(ch) && ch->monster_constrict_die > 0 &&
+    if (FIGHTING(ch) && (ch->monster_constrict_die > 0 || ch->monster_restriction[3].chance > 0) &&
         IN_ROOM(ch) == IN_ROOM(FIGHTING(ch)) && !GRAPPLE_ATTACKER(ch) &&
         is_action_available(ch, atSTANDARD, FALSE) && rand_number(1, 4) == 1)
     {

@@ -6,6 +6,7 @@
 #include "grapple.h"
 #include "movement.h"
 #include "mob_act.h"
+#include "actions.h"
 #include "monster_area.h"
 void update_damage_and_effects_over_time(void);
 
@@ -212,6 +213,44 @@ int __wrap_main(int argc, char **argv)
     assert(beast->char_specials.monster_breath_ready==fixture_time+18);
     assert(GET_HIT(ally)<10000 && GET_HIT(pet)<10000);
     assert(GET_HIT(bystander)==10000 && GET_HIT(spectator)==10000);
+    {
+      char menu[]="11", dc[]="dc 100", quit[]="q", fear[]="17", type[]="type 1";
+      char chance[]="chance 100", duration[]="duration 3", recharge[]="recharge 2";
+      char clear11[]="delete 11", clear17[]="delete 17";
+      char *contents=NULL; size_t length=0; FILE *out;
+      medit_parse(d,menu); medit_parse(d,dc); medit_parse(d,quit);
+      assert(beast->monster_distraction_dc==100);
+      for (tries=0; tries<100 && !affected_by_spell(target,AFFECT_MONSTER_DISTRACTION); tries++)
+        damage(beast,target,1,TYPE_UNDEFINED,DAM_BLUDGEON,FALSE);
+      assert(affected_by_spell(target,AFFECT_MONSTER_DISTRACTION));
+      assert(!is_action_available(target,atSTANDARD,FALSE));
+      affect_from_char(target,AFFECT_MONSTER_DISTRACTION);
+      medit_parse(d,fear); medit_parse(d,type); medit_parse(d,chance);
+      medit_parse(d,dc); medit_parse(d,duration); medit_parse(d,recharge); medit_parse(d,quit);
+      out=open_memstream(&contents,&length); assert(out);
+      assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+      assert(strstr(contents,"MonsterDistraction: 100\n"));
+      assert(strstr(contents,"MonsterFear1: 1 100 100 3 2\n")); free(contents);
+      for (tries=0; tries<100 && !affected_by_spell(target,SPELL_FEAR); tries++) {
+        event_cancel_specific(beast,eSTANDARDACTION);
+        beast->char_specials.monster_fear_ready[1]=0;
+        assert(monster_fear_round(beast,1));
+      }
+      assert(affected_by_spell(target,SPELL_FEAR));
+      assert(!affected_by_spell(bystander,SPELL_FEAR) && !affected_by_spell(spectator,SPELL_FEAR));
+      affect_from_char(target,SPELL_FEAR); affect_from_char(ally,SPELL_FEAR); affect_from_char(pet,SPELL_FEAR);
+      beast->monster_fear[1].type=2;
+      for (tries=0; tries<100 && !affected_by_spell(target,SPELL_FEAR); tries++) {
+        event_cancel_specific(beast,eSTANDARDACTION);
+        beast->char_specials.monster_fear_ready[1]=0;
+        assert(monster_fear_round(beast,1));
+      }
+      assert(affected_by_spell(target,SPELL_FEAR));
+      assert(!affected_by_spell(ally,SPELL_FEAR) && !affected_by_spell(pet,SPELL_FEAR));
+      affect_from_char(target,SPELL_FEAR);
+      medit_parse(d,clear11); medit_parse(d,clear17);
+      assert(!beast->monster_distraction_dc && !beast->monster_fear[1].type);
+    }
     before=GET_HIT(target); event_cancel_specific(beast,eSTANDARDACTION);
     assert(!monster_breath_round(beast) && GET_HIT(target)==before);
     assert(beast->char_specials.monster_breath_ready==fixture_time+18);
@@ -437,6 +476,134 @@ int __wrap_main(int argc, char **argv)
       affect_from_char(victim,AFFECT_DISEASE_DAMAGE);
       affect_from_char(victim,AFFECT_DISEASE_FATIGUE);
       affect_from_char(victim,AFFECT_MONSTER_ABILITY_DRAIN);
+    }
+  }
+  {
+    struct char_data *attacker=fixture(800019,true), *victim=fixture(800020,false);
+    struct affected_type *level;
+    struct descriptor_data *d=victim->desc;
+    char open[]="t", category[]="1", energy[]="12", levels[]="levels 2", dc[]="dc 100", quit[]="q", clear[]="delete 12";
+    char *contents=NULL; size_t length=0; FILE *out;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=attacker; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,category); medit_parse(d,energy);
+    medit_parse(d,levels); medit_parse(d,dc); medit_parse(d,quit);
+    out=open_memstream(&contents,&length); assert(out);
+    assert(write_mobile_espec(1,attacker,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterEnergyDrain: 2 100\n")); free(contents);
+    attacker->monster_energy_drain.levels=2; attacker->monster_energy_drain.dc=100;
+    SET_BIT_AR(AFF_FLAGS(victim),AFF_DEATH_WARD);
+    assert(!monster_energy_drain_hit(attacker,victim,FALSE));
+    assert(!affected_by_spell(victim,AFFECT_MONSTER_ENERGY_DRAIN));
+    REMOVE_BIT_AR(AFF_FLAGS(victim),AFF_DEATH_WARD);
+    assert(!monster_energy_drain_hit(attacker,victim,TRUE));
+    assert(get_char_affect_modifier(victim,AFFECT_LEVEL_DRAIN,APPLY_SPECIAL)==4);
+    assert(attacker->char_specials.monster_drain_temp_hp==20);
+    for (level=victim->affected; level; level=level->next)
+      if (level->spell==AFFECT_MONSTER_ENERGY_DRAIN) level->epic_cast_serial=fixture_time-1;
+    affect_update();
+    assert(affected_by_spell(victim,AFFECT_MONSTER_ENERGY_DRAIN));
+    call_magic(attacker,victim,NULL,SPELL_RESTORATION,0,30,CAST_SPELL);
+    assert(!affected_by_spell(victim,AFFECT_MONSTER_ENERGY_DRAIN));
+    assert(!get_char_affect_modifier(victim,AFFECT_LEVEL_DRAIN,APPLY_SPECIAL));
+    medit_parse(d,clear); assert(!attacker->monster_energy_drain.levels);
+    free(d->olc); d->olc=NULL;
+  }
+  {
+    struct char_data *beast=fixture(800021,true), *target=fixture(800022,false);
+    struct affected_type *binding;
+    beast->monster_restriction[1].chance=100; beast->monster_restriction[1].dc=100;
+    beast->monster_restriction[1].duration=1; beast->monster_restriction[1].die=1;
+    for (tries=0; tries<100 && !affected_by_spell(target,AFFECT_MONSTER_ENTRAP); tries++)
+      monster_entrap_hit(beast,target);
+    assert(affected_by_spell(target,AFFECT_MONSTER_ENTRAP) && AFF_FLAGGED(target,AFF_ENTANGLED));
+    for (binding=target->affected; binding && binding->spell!=AFFECT_MONSTER_ENTRAP; binding=binding->next) {}
+    assert(binding && binding->epic_cl==10);
+    binding->epic_save_type=100; event_cancel_specific(target,eSTANDARDACTION);
+    do_attackbinding(target,"self",0,0); assert(binding->epic_cl==10);
+    binding->epic_save_type=0; binding->epic_cl=1;
+    for (tries=0; tries<100 && affected_by_spell(target,AFFECT_MONSTER_ENTRAP); tries++) {
+      event_cancel_specific(target,eSTANDARDACTION); do_attackbinding(target,"self",0,0);
+    }
+    assert(!affected_by_spell(target,AFFECT_MONSTER_ENTRAP));
+    for (tries=0; tries<100 && !affected_by_spell(target,AFFECT_MONSTER_ENTRAP); tries++)
+      monster_entrap_hit(beast,target);
+    for (tries=0; tries<100 && get_char_affect_modifier(target,AFFECT_MONSTER_ENTRAP,APPLY_NONE)<2; tries++)
+      monster_entrap_hit(beast,target);
+    assert(get_char_affect_modifier(target,AFFECT_MONSTER_ENTRAP,APPLY_NONE)==2);
+    affect_from_char(target,AFFECT_MONSTER_ENTRAP);
+    beast->monster_restriction[3].chance=100; beast->monster_restriction[3].die=1;
+    beast->monster_restriction[3].dc=10; beast->monster_restriction[3].duration=1;
+    beast->points.size=beast->real_points.size=SIZE_LARGE;
+    set_grapple(beast,target);
+    for (tries=0; tries<100 && !affected_by_spell(target,AFFECT_MONSTER_CONTAINED); tries++) {
+      event_cancel_specific(beast,eSTANDARDACTION);
+      monster_swallow_attempt(beast,FALSE);
+    }
+    assert(affected_by_spell(target,AFFECT_MONSTER_CONTAINED));
+    assert(!GRAPPLE_TARGET(beast) && !GRAPPLE_ATTACKER(target));
+    for (binding=target->affected; binding && binding->spell!=AFFECT_MONSTER_CONTAINED; binding=binding->next) {}
+    assert(binding && binding->epic_source==GET_ID(beast));
+    char_from_room(beast);
+    assert(affected_by_spell(target,AFFECT_MONSTER_CONTAINED));
+    char_to_room(beast,1);
+    assert(IN_ROOM(target)==1 && affected_by_spell(target,AFFECT_MONSTER_CONTAINED));
+    char_from_room(beast); char_to_room(beast,0);
+    assert(IN_ROOM(target)==0 && affected_by_spell(target,AFFECT_MONSTER_CONTAINED));
+    affect_from_char(target,AFFECT_MONSTER_CONTAINED);
+    beast->monster_restriction[2].chance=100;
+    set_grapple(beast,target);
+    for (tries=0; tries<100 && !affected_by_spell(target,AFFECT_MONSTER_CONTAINED); tries++)
+      monster_swallow_attempt(beast,TRUE);
+    assert(affected_by_spell(target,AFFECT_MONSTER_CONTAINED));
+    affect_from_char(target,AFFECT_MONSTER_CONTAINED);
+    beast->monster_restriction[0].chance=100; beast->monster_restriction[0].dc=100;
+    beast->monster_restriction[0].die=1; beast->monster_restriction[0].duration=1;
+    FIGHTING(beast)=target;
+    for (tries=0; tries<100 && !affected_by_spell(target,AFFECT_MONSTER_CONTAINED); tries++) {
+      event_cancel_specific(beast,eSTANDARDACTION); event_cancel_specific(beast,eMOVEACTION);
+      monster_engulf_round(beast);
+    }
+    assert(affected_by_spell(target,AFFECT_MONSTER_CONTAINED) && AFF_FLAGGED(target,AFF_PINNED));
+    char_from_room(beast);
+    assert(!affected_by_spell(target,AFFECT_MONSTER_CONTAINED));
+    char_to_room(beast,0); FIGHTING(beast)=NULL;
+    assert(monster_entrap_verbal_spell(SPELL_TELEPORT));
+    assert(monster_entrap_verbal_spell(SPELL_BLUR));
+    assert(!monster_entrap_verbal_spell(SPELL_FIREBALL));
+    do_engulfchoice(target,"attack",0,0);
+    beast->monster_restriction[0].dc=1; FIGHTING(beast)=target;
+    event_cancel_specific(beast,eSTANDARDACTION); event_cancel_specific(beast,eMOVEACTION);
+    GET_TOTAL_AOO(target)=0; REMOVE_BIT_AR(AFF_FLAGS(target),AFF_FLAT_FOOTED);
+    assert(monster_engulf_round(beast));
+    assert(GET_TOTAL_AOO(target)==1 && affected_by_spell(target,AFFECT_MONSTER_CONTAINED));
+    affect_from_char(target,AFFECT_MONSTER_CONTAINED);
+    do_engulfchoice(target,"dodge",0,0); FIGHTING(beast)=NULL;
+    {
+      struct descriptor_data *d=target->desc;
+      char open[]="t", category[]="1", engulf[]="13", entrap[]="14", fast[]="15", swallow[]="35";
+      char chance[]="chance 55", dc[]="dc 18", die[]="die 6", duration[]="duration 2", quit[]="q";
+      char hp[]="hp 125", hardness[]="hardness 7";
+      char delete13[]="delete 13", delete14[]="delete 14", delete15[]="delete 15", delete35[]="delete 35";
+      char *contents=NULL; size_t length=0; FILE *out;
+      d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+      medit_parse(d,open); medit_parse(d,category);
+      medit_parse(d,engulf); medit_parse(d,chance); medit_parse(d,dc); medit_parse(d,die); medit_parse(d,quit);
+      medit_parse(d,entrap); medit_parse(d,chance); medit_parse(d,dc); medit_parse(d,duration);
+      medit_parse(d,hp); medit_parse(d,hardness); medit_parse(d,quit);
+      medit_parse(d,fast); medit_parse(d,chance); medit_parse(d,quit);
+      medit_parse(d,swallow); medit_parse(d,chance); medit_parse(d,die); medit_parse(d,quit);
+      out=open_memstream(&contents,&length); assert(out);
+      assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+      assert(strstr(contents,"MonsterRestriction0: 55 18 6 1\n"));
+      assert(strstr(contents,"MonsterRestriction1: 55 18 1 2\n"));
+      assert(strstr(contents,"MonsterEntrapMaterial: 125 7\n"));
+      assert(strstr(contents,"MonsterRestriction2: 55 10 1 1\n"));
+      assert(strstr(contents,"MonsterRestriction3: 55 10 6 1\n")); free(contents);
+      medit_parse(d,delete13); medit_parse(d,delete14); medit_parse(d,delete15); medit_parse(d,delete35);
+      assert(!beast->monster_restriction[0].chance && !beast->monster_restriction[1].chance &&
+             !beast->monster_restriction[2].chance && !beast->monster_restriction[3].chance &&
+             !beast->monster_entrap_hp && !beast->monster_entrap_hardness);
+      free(d->olc); d->olc=NULL;
     }
   }
   puts("PASS: monster offenses, persistence, configuration and deletion");

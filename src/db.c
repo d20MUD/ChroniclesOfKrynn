@@ -2985,6 +2985,48 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
     num_arg = atoi(value);
 
   CASE("MonsterBloodRage") { RANGE(0, 1); mob_proto[i].monster_blood_rage = num_arg; }
+  CASE("MonsterDistraction") { RANGE(0, 100); mob_proto[i].monster_distraction_dc = num_arg; }
+  CASE("MonsterEntrapMaterial")
+  {
+    int hp, hardness, used=0;
+    if (sscanf(value,"%d %d %n",&hp,&hardness,&used)==2 && !value[used] &&
+        hp>=1 && hp<=1000 && hardness>=0 && hardness<=100)
+    { mob_proto[i].monster_entrap_hp=hp; mob_proto[i].monster_entrap_hardness=hardness; }
+    else log("SYSERR: Invalid MonsterEntrapMaterial on mob #%d",nr);
+  }
+  if (value && !matched && !strncasecmp(keyword,"MonsterRestriction",18) &&
+      keyword[18]>='0' && keyword[18]<='3' && !keyword[19])
+  {
+    int which=keyword[18]-'0',chance,dc,die,duration,used=0;
+    matched=TRUE;
+    if (sscanf(value,"%d %d %d %d %n",&chance,&dc,&die,&duration,&used)==4 && !value[used] &&
+        chance>=1 && chance<=100 && dc>=1 && dc<=100 && die>=1 && die<=100 && duration>=1 && duration<=100)
+    { mob_proto[i].monster_restriction[which].chance=chance; mob_proto[i].monster_restriction[which].dc=dc;
+      mob_proto[i].monster_restriction[which].die=die; mob_proto[i].monster_restriction[which].duration=duration; }
+    else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
+  }
+  CASE("MonsterEnergyDrain")
+  {
+    int levels, dc, used=0;
+    if (sscanf(value,"%d %d %n",&levels,&dc,&used)==2 && !value[used] &&
+        levels>=1 && levels<=20 && dc>=1 && dc<=100)
+    { mob_proto[i].monster_energy_drain.levels=levels; mob_proto[i].monster_energy_drain.dc=dc; }
+    else log("SYSERR: Invalid MonsterEnergyDrain on mob #%d",nr);
+  }
+  if (value && !matched && (!str_cmp(keyword,"MonsterFear0") || !str_cmp(keyword,"MonsterFear1")))
+  {
+    int which=keyword[strlen(keyword)-1]-'0', type, chance, dc, duration, recharge, used=0;
+    matched=TRUE;
+    if (sscanf(value,"%d %d %d %d %d %n",&type,&chance,&dc,&duration,&recharge,&used)==5 &&
+        !value[used] && type>=1 && type<=(which ? 2 : 1) && chance>=0 && chance<=100 &&
+        dc>=1 && dc<=100 && duration>=1 && duration<=100 && recharge>=1 && recharge<=100)
+    {
+      mob_proto[i].monster_fear[which].type=type; mob_proto[i].monster_fear[which].chance=chance;
+      mob_proto[i].monster_fear[which].dc=dc; mob_proto[i].monster_fear[which].duration=duration;
+      mob_proto[i].monster_fear[which].recharge=recharge;
+    }
+    else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
+  }
   CASE("MonsterBreath")
   {
     int type, chance, recharge, used = 0;

@@ -9200,11 +9200,14 @@ void calculate_max_hp(struct char_data *ch, bool display)
   }
 
   // con
-  max_hp += GET_LEVEL(ch) * GET_CON_BONUS(ch);
-  if (display && GET_CON_BONUS(ch) != 0)
+  /* Negative levels penalize checks; they do not reduce the Constitution
+   * modifier used for hit points. Their separate -5 HP applies per level. */
+  int hp_con_bonus = GET_CON_BONUS(ch) + get_char_affect_modifier(ch, AFFECT_LEVEL_DRAIN, APPLY_SPECIAL);
+  max_hp += GET_LEVEL(ch) * hp_con_bonus;
+  if (display && hp_con_bonus != 0)
   {
-    send_to_char(ch, "%-40s = %s%d\r\n", "Constitution bonus", GET_CON_BONUS(ch) > 0 ? "+" : "",
-                 GET_CON_BONUS(ch) * GET_LEVEL(ch));
+    send_to_char(ch, "%-40s = %s%d\r\n", "Constitution bonus", hp_con_bonus > 0 ? "+" : "",
+                 hp_con_bonus * GET_LEVEL(ch));
   }
 
   // We'll do spells then gear.  We want to make sure that bonus

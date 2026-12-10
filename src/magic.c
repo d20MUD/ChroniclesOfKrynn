@@ -1910,6 +1910,51 @@ void affect_update(void)
     { /* loop his/her aff list */
       processed_affects++;
       next = af->next;
+      if (af->spell == AFFECT_MONSTER_ENTRAP && AFF_FLAGGED(i,AFF_FREE_MOVEMENT))
+      { affect_remove(i,af); send_to_char(i,"Your freedom of movement releases you from the binding.\r\n"); continue; }
+      if (af->spell == AFFECT_MONSTER_CONTAINED)
+      {
+        struct char_data *owner=find_char(af->epic_source);
+        long victim_id=GET_ID(i);
+        int which=af->specific==1 ? 0 : 3;
+        if (!owner || !IS_NPC(owner) || DEAD(owner) || MOB_FLAGGED(owner,MOB_NOTDEADYET) || AFF_FLAGGED(i,AFF_FREE_MOVEMENT) || IN_ROOM(owner)==NOWHERE ||
+            IN_ROOM(owner)!=IN_ROOM(i) || !owner->monster_restriction[which].chance)
+        { affect_remove(i,af); send_to_char(i,"You are released from the creature.\r\n"); continue; }
+        if (af->specific==1 && IS_LIVING(i) && !IS_OOZE(i) && !IS_ELEMENTAL(i))
+        {
+          af->epic_cl++;
+          if (af->epic_save_type==2)
+          { send_to_char(i,"You suffocate inside the creature!\r\n"); die(i,owner); break; }
+          if (af->epic_save_type==1)
+          { GET_HIT(i)=MIN(GET_HIT(i),-1); af->epic_save_type=2; update_pos(i); }
+          else if (af->epic_cl>2*MAX(1,GET_CON(i)) &&
+                   d20(i)+GET_CON_BONUS(i)<10+af->epic_cl-2*MAX(1,GET_CON(i))-1)
+          { GET_HIT(i)=MIN(GET_HIT(i),0); af->epic_save_type=1; update_pos(i);
+            send_to_char(i,"You run out of air inside the creature!\r\n"); }
+        }
+        if (owner->monster_restriction[which].die>0)
+        {
+          if (damage(owner,i,dice(1,owner->monster_restriction[which].die),TYPE_UNDEFINED,DAM_ACID,FALSE)<0 ||
+              find_char(victim_id)!=i || !affected_by_spell(i,AFFECT_MONSTER_CONTAINED)) break;
+        }
+        continue;
+      }
+      if (af->spell == AFFECT_MONSTER_ENERGY_DRAIN && af->epic_cast_serial > 0 &&
+          af->epic_cast_serial <= (int64_t)time(NULL))
+      {
+        if (savingthrow_destiny(NULL,i,SAVING_FORT,af->epic_save_dc,SPELL_ENERGY_DRAIN))
+        {
+          affect_remove(i,af);
+          if (!IS_NPC(i)) calculate_max_hp(i,FALSE);
+          send_to_char(i,"A negative level fades.\r\n");
+        }
+        else
+        {
+          af->epic_cast_serial=0;
+          send_to_char(i,"A negative level becomes permanent.\r\n");
+        }
+        continue;
+      }
       if (af->spell == AFFECT_DEMENTIA_SYMPTOMS && af->modifier >= 5)
         dementia_sleep_update(i, af);
       if(af->legendary_expiry>0) {
@@ -15513,6 +15558,12 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
    * Lesser restoration removes one affected score; restoration removes all. */
   if (spellnum == SPELL_RESTORATION && affected_by_spell(victim,AFFECT_DEMENTIA_SYMPTOMS))
     affect_from_char(victim,AFFECT_DEMENTIA_SYMPTOMS);
+  if (spellnum == SPELL_RESTORATION && affected_by_spell(victim,AFFECT_MONSTER_ENERGY_DRAIN))
+  {
+    affect_from_char(victim,AFFECT_MONSTER_ENERGY_DRAIN);
+    if (!IS_NPC(victim)) calculate_max_hp(victim,FALSE);
+    send_to_char(victim,"Restorative magic removes your negative levels.\r\n");
+  }
   if (spellnum == SPELL_LESSER_RESTORATION || spellnum == SPELL_RESTORATION)
   {
     struct affected_type *next;

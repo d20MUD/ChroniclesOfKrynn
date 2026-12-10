@@ -141,6 +141,12 @@ bool is_action_available(struct char_data *ch, action_type act_type, bool msg_to
 {
   bool result = TRUE;
 
+  if (affected_by_spell(ch, AFFECT_MONSTER_DISTRACTION) && act_type != atMOVE)
+  {
+    if (msg_to_char) send_to_char(ch, "You are too nauseated to do that.\r\n");
+    return FALSE;
+  }
+
   if (act_type == atSTANDARD)
   {
     /* Is ch on standard action cooldown? */

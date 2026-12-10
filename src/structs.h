@@ -7145,6 +7145,12 @@ struct char_special_data
   struct monster_area_context *monster_area_context;
   int monster_rage_pending;
   time_t monster_breath_ready;
+  time_t monster_fear_ready[2];
+  int monster_drain_temp_hp;
+  time_t monster_drain_temp_expiry;
+  int monster_swallow_wound_heal_target;
+  bool monster_carry_transfer, monster_has_passengers;
+  bool monster_engulf_counterattack;
   bool grapple_attached; /**< Grappler is attached; its target is not grappled. */
 
   bool energy_retort_used; // used with energy retort ability, which only fires once per round.
@@ -8379,6 +8385,12 @@ struct char_data
   int monster_constrict_die;
   struct { int chance, dc; } monster_curse;
   struct { int type, chance, dc; } monster_disease;
+  int monster_distraction_dc;
+  struct { int levels, dc; } monster_energy_drain;
+  /* Engulf, entrap, fast swallow, swallow whole, respectively. */
+  struct { int chance, dc, die, duration; } monster_restriction[4];
+  int monster_entrap_hp, monster_entrap_hardness;
+  struct { int type, chance, dc, duration, recharge; } monster_fear[2];
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;
   int clan_artisan_bonus;
