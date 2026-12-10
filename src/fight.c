@@ -1126,6 +1126,23 @@ void monster_bleed_hit(struct char_data *ch, struct char_data *victim)
   send_to_char(victim, "Your wounds begin to bleed!\r\n");
 }
 
+/* Triggering the effect consumes its recharge even when the save succeeds. */
+void monster_paralysis_hit(struct char_data *ch, struct char_data *victim)
+{
+  struct affected_type af;
+  if (!ch || !victim || !IS_NPC(ch) || ch->monster_paralysis.chance<1 ||
+      ch->monster_paralysis.chance>100 || ch->monster_paralysis.dc<1 || ch->monster_paralysis.dc>100 ||
+      ch->monster_paralysis.duration<1 || ch->monster_paralysis.duration>100 ||
+      ch->monster_paralysis.recharge<1 || ch->monster_paralysis.recharge>100 ||
+      ch->char_specials.monster_paralysis_ready>time(NULL) || paralysis_immunity(victim) ||
+      AFF_FLAGGED(victim,AFF_PARALYZED) || rand_number(1,100)>ch->monster_paralysis.chance) return;
+  ch->char_specials.monster_paralysis_ready=time(NULL)+6*ch->monster_paralysis.recharge;
+  if (savingthrow_destiny(ch,victim,SAVING_FORT,ch->monster_paralysis.dc,0)) return;
+  new_affect(&af); af.spell=AFFECT_MONSTER_PARALYSIS; af.duration=ch->monster_paralysis.duration;
+  SET_BIT_AR(af.bitvector,AFF_PARALYZED); affect_to_char(victim,&af);
+  send_to_char(victim,"Your muscles lock up in paralysis!\r\n");
+}
+
 /* Resolve the configured riders exactly once per successful physical hit.
  * Return -1 if retaliation kills the attacker, 1 if the victim dies. */
 static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *victim,
@@ -1135,7 +1152,7 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
-                       !ch->monster_attach_chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
+                       !ch->monster_attach_chance && !ch->monster_paralysis.chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
       (!IS_NPC(victim) || (!victim->monster_burn.die && !victim->monster_heat_die))) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
   if (monster_energy_drain_hit(ch,victim,critical)) return 1;
@@ -1152,6 +1169,7 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (find_char(victim_id) != victim) return 1;
   if (attack_type != ATTACK_TYPE_RANGED)
   {
+    monster_paralysis_hit(ch,victim);
     if (IS_NPC(ch) && ch->monster_grab_chance &&
         rand_number(1,100)<=ch->monster_grab_chance &&
         !GRAPPLE_TARGET(ch) && !GRAPPLE_ATTACKER(ch) && !GRAPPLE_TARGET(victim) && !GRAPPLE_ATTACKER(victim) &&
@@ -18279,6 +18297,33 @@ int valid_fight_cond(struct char_data *ch, bool strict)
 #define PHASE_1 1
 #define PHASE_2 2
 #define PHASE_3 3
+static bool monster_uses_natural_routine(struct char_data *ch)
+{
+  return IS_NPC(ch) && (ch->monster_natural.bite || ch->monster_natural.claw || ch->monster_natural.gore) &&
+         !GET_EQ(ch,WEAR_WIELD_1) && !GET_EQ(ch,WEAR_WIELD_2H) && !GET_EQ(ch,WEAR_WIELD_OFFHAND);
+}
+
+static int monster_natural_routine(struct char_data *ch, int mode, int phase, bool single)
+{
+  int i, n=0, count=ch->monster_natural.bite+ch->monster_natural.claw+ch->monster_natural.gore;
+  int types[3]={ATTACK_TYPE_PRIMARY_EVO_BITE,ATTACK_TYPE_PRIMARY_EVO_CLAWS,ATTACK_TYPE_PRIMARY_EVO_GORE};
+  int counts[3]={ch->monster_natural.bite,ch->monster_natural.claw,ch->monster_natural.gore};
+  long id=GET_ID(ch);
+  int kind, k;
+  if (single) count=1;
+  if (mode==RETURN_NUM_ATTACKS) return count;
+  for (kind=0; kind<3; kind++)
+    for (k=0; k<counts[kind] && n<count; k++,n++)
+    {
+      if (mode==NORMAL_ATTACK_ROUTINE && phase!=PHASE_0 && phase!=1+(n%3)) continue;
+      if (mode==NORMAL_ATTACK_ROUTINE && valid_fight_cond(ch,FALSE))
+        GET_ATTACKS_THIS_ROUND(ch)++;
+      i=perform_natural_attack(ch,mode,PHASE_0,types[kind],count,FALSE);
+      if (mode==NORMAL_ATTACK_ROUTINE && (i<0 || find_char(id)!=ch)) return count;
+    }
+  return count;
+}
+
 static int perform_staggered_attack(struct char_data *ch, int mode, int phase)
 {
   int penalty = 0;
@@ -18372,7 +18417,11 @@ static int perform_staggered_attack(struct char_data *ch, int mode, int phase)
     return 0;
   }
 
-  hit(ch, FIGHTING(ch), TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, ATTACK_TYPE_PRIMARY);
+  if (monster_uses_natural_routine(ch))
+  {
+    monster_natural_routine(ch,mode,phase,TRUE);
+  }
+  else hit(ch, FIGHTING(ch), TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, ATTACK_TYPE_PRIMARY);
   return 0;
 }
 
@@ -18958,6 +19007,9 @@ int perform_attacks(struct char_data *ch, int mode, int phase)
 
     return 0;
   }
+
+  if (monster_uses_natural_routine(ch))
+    return monster_natural_routine(ch,mode,phase,FALSE);
 
   if (dual)
   {                  /*default of one offhand attack for everyone*/
@@ -20011,6 +20063,8 @@ void perform_violence(struct char_data *ch, int phase)
   {
     if (AFF_FLAGGED(ch, AFF_FREE_MOVEMENT))
     {
+      if (affected_by_spell(ch, AFFECT_MONSTER_PARALYSIS))
+        affect_from_char(ch, AFFECT_MONSTER_PARALYSIS);
       REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_PARALYZED);
       send_to_char(ch, "Your free movement breaks the paralysis!\r\n");
       act("$n's free movement breaks the paralysis!", TRUE, ch, 0, 0, TO_ROOM);

@@ -51,6 +51,89 @@ int __wrap_main(int argc, char **argv)
     mob->monster_grab_chance=mob->monster_multiweapon_mastery=0; memset(&mob->monster_gaze,0,sizeof(mob->monster_gaze));
     free(d->olc); d->olc=NULL;
   }
+  {
+    struct descriptor_data *d=vict->desc;
+    char open[]="t", offense[]="1", natural[]="22", paralysis[]="23", quit[]="q";
+    char bite[]="bite 1", claw[]="claw 2", gore[]="gore 1", invalid[]="claw 5";
+    char chance[]="chance 100", dc[]="dc 100", duration[]="duration 3", recharge[]="recharge 5";
+    char clear_natural[]="delete 22", clear_paralysis[]="delete 23";
+    char *contents=NULL; size_t length=0; FILE *out;
+    time_t first_ready;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=mob; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,natural);
+    medit_parse(d,bite); medit_parse(d,claw); medit_parse(d,gore); medit_parse(d,invalid); medit_parse(d,quit);
+    medit_parse(d,paralysis); medit_parse(d,chance); medit_parse(d,dc); medit_parse(d,duration); medit_parse(d,recharge); medit_parse(d,quit);
+    assert(mob->monster_natural.bite==1 && mob->monster_natural.claw==2 && mob->monster_natural.gore==1);
+    assert(mob->monster_paralysis.chance==100 && mob->monster_paralysis.recharge==5);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,mob,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterNatural: 1 2 1\n") && strstr(contents,"MonsterParalysis: 100 100 3 5\n")); free(contents);
+    assert(perform_attacks(mob,1,0)==4);
+    FIGHTING(mob)=vict; GET_ATTACKS_THIS_ROUND(mob)=0;
+    perform_attacks(mob,0,1); assert(GET_ATTACKS_THIS_ROUND(mob)==2);
+    perform_attacks(mob,0,2); assert(GET_ATTACKS_THIS_ROUND(mob)==3);
+    perform_attacks(mob,0,3); assert(GET_ATTACKS_THIS_ROUND(mob)==4);
+    FIGHTING(mob)=NULL; GET_ATTACKS_THIS_ROUND(mob)=0;
+    mob->char_specials.monster_paralysis_ready=0;
+    if (AFF_FLAGGED(vict,AFF_PARALYZED)) affect_from_char(vict,AFFECT_MONSTER_PARALYSIS);
+    SET_BIT_AR(AFF_FLAGS(vict),AFF_FREE_MOVEMENT); monster_paralysis_hit(mob,vict);
+    assert(!mob->char_specials.monster_paralysis_ready && !AFF_FLAGGED(vict,AFF_PARALYZED));
+    REMOVE_BIT_AR(AFF_FLAGS(vict),AFF_FREE_MOVEMENT);
+    monster_paralysis_hit(mob,vict); first_ready=mob->char_specials.monster_paralysis_ready;
+    assert(first_ready==fixture_time+30);
+    if (AFF_FLAGGED(vict,AFF_PARALYZED)) affect_from_char(vict,AFFECT_MONSTER_PARALYSIS);
+    monster_paralysis_hit(mob,vict); assert(!AFF_FLAGGED(vict,AFF_PARALYZED));
+    assert(mob->char_specials.monster_paralysis_ready==first_ready);
+    fixture_time+=30; monster_paralysis_hit(mob,vict);
+    assert(mob->char_specials.monster_paralysis_ready==fixture_time+30);
+    if (AFF_FLAGGED(vict,AFF_PARALYZED)) affect_from_char(vict,AFFECT_MONSTER_PARALYSIS);
+    fixture_time-=30; mob->char_specials.monster_paralysis_ready=0;
+    {
+      struct affected_type paralysis;
+      int cures[]={SPELL_REMOVE_PARALYSIS,SPELL_HEAL}; int j;
+      for (j=0;j<2;j++) {
+        new_affect(&paralysis); paralysis.spell=AFFECT_MONSTER_PARALYSIS; paralysis.duration=3;
+        SET_BIT_AR(paralysis.bitvector,AFF_PARALYZED); affect_to_char(vict,&paralysis);
+        mag_unaffects(30,mob,vict,NULL,cures[j],0,CAST_SPELL);
+        assert(!affected_by_spell(vict,AFFECT_MONSTER_PARALYSIS) && !AFF_FLAGGED(vict,AFF_PARALYZED));
+        affect_total(vict); assert(!AFF_FLAGGED(vict,AFF_PARALYZED));
+      }
+      new_affect(&paralysis); paralysis.spell=AFFECT_MONSTER_PARALYSIS; paralysis.duration=3;
+      SET_BIT_AR(paralysis.bitvector,AFF_PARALYZED); affect_to_char(vict,&paralysis);
+      remove_any_spell_with_aff_flag(mob,vict,AFF_PARALYZED,FALSE);
+      assert(!affected_by_spell(vict,AFFECT_MONSTER_PARALYSIS) && !AFF_FLAGGED(vict,AFF_PARALYZED));
+      for (j=0;j<2;j++) {
+        int freedom=j ? PSIONIC_SLIP_THE_BONDS : SPELL_FREE_MOVEMENT;
+        new_affect(&paralysis); paralysis.spell=AFFECT_MONSTER_PARALYSIS; paralysis.duration=3;
+        SET_BIT_AR(paralysis.bitvector,AFF_PARALYZED); affect_to_char(vict,&paralysis);
+        mag_affects(30,mob,vict,NULL,freedom,SAVING_FORT,CAST_SPELL,0);
+        assert(AFF_FLAGGED(vict,AFF_FREE_MOVEMENT));
+        assert(!affected_by_spell(vict,AFFECT_MONSTER_PARALYSIS) && !AFF_FLAGGED(vict,AFF_PARALYZED));
+        affect_from_char(vict,freedom); affect_total(vict); assert(!AFF_FLAGGED(vict,AFF_PARALYZED));
+      }
+      {
+        struct char_data *patient=fixture(800098,true);
+        struct char_perk_data perk={0};
+        perk.perk_id=PERK_CLERIC_RESTORATIVE_TOUCH;
+        vict->player_specials->saved.perks=&perk;
+        new_affect(&paralysis); paralysis.spell=AFFECT_MONSTER_PARALYSIS; paralysis.duration=3;
+        SET_BIT_AR(paralysis.bitvector,AFF_PARALYZED); affect_to_char(patient,&paralysis);
+        GET_HIT(patient)-=100;
+        mag_points(30,vict,patient,NULL,SPELL_CURE_LIGHT,SAVING_FORT,CAST_SPELL);
+        assert(!affected_by_spell(patient,AFFECT_MONSTER_PARALYSIS) && !AFF_FLAGGED(patient,AFF_PARALYZED));
+        affect_total(patient); assert(!AFF_FLAGGED(patient,AFF_PARALYZED));
+        vict->player_specials->saved.perks=NULL;
+      }
+      {
+        struct char_data *immune=fixture(800099,true);
+        SET_BIT_AR(MOB_FLAGS(immune),MOB_NOPARALYZE);
+        monster_paralysis_hit(mob,immune);
+        assert(!mob->char_specials.monster_paralysis_ready && !AFF_FLAGGED(immune,AFF_PARALYZED));
+      }
+    }
+    medit_parse(d,clear_natural); medit_parse(d,clear_paralysis);
+    assert(!mob->monster_natural.bite && !mob->monster_natural.claw && !mob->monster_natural.gore && !mob->monster_paralysis.chance);
+    free(d->olc); d->olc=NULL;
+  }
   mob->monster_ability_damage.ability=1; mob->monster_ability_damage.chance=0;
   mob->monster_ability_damage.die=1; mob->monster_ability_damage.dc=100;
   mob->monster_ability_damage.save=SAVING_FORT;

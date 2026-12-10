@@ -6419,6 +6419,8 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
     break;
 
   case PSIONIC_SLIP_THE_BONDS:
+    if (affected_by_spell(victim, AFFECT_MONSTER_PARALYSIS))
+      affect_from_char(victim, AFFECT_MONSTER_PARALYSIS);
     af[0].duration = level * 120;
     SET_BIT_AR(af[0].bitvector, AFF_FREE_MOVEMENT);
     accum_duration = FALSE;
@@ -9323,6 +9325,8 @@ void mag_affects_full(int level, struct char_data *ch, struct char_data *victim,
     break;
 
   case SPELL_FREE_MOVEMENT:
+    if (affected_by_spell(victim, AFFECT_MONSTER_PARALYSIS))
+      affect_from_char(victim, AFFECT_MONSTER_PARALYSIS);
     af[0].duration = 50;
     SET_BIT_AR(af[0].bitvector, AFF_FREE_MOVEMENT);
 
@@ -15257,8 +15261,7 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
       }
       else if (AFF_FLAGGED(victim, AFF_PARALYZED))
       {
-        if (affected_by_spell(victim, SPELL_HOLD_PERSON))
-          affect_from_char(victim, SPELL_HOLD_PERSON);
+        remove_any_spell_with_aff_flag(ch, victim, AFF_PARALYZED, false);
         if (AFF_FLAGGED(victim, AFF_PARALYZED))
           REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_PARALYZED);
         send_to_char(victim, "\tGYou can move again!\tn\r\n");
@@ -15343,6 +15346,8 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
   switch (spellnum)
   {
   case SPELL_HEAL:
+    if (affected_by_spell(victim, AFFECT_MONSTER_PARALYSIS))
+      affect_from_char(victim, AFFECT_MONSTER_PARALYSIS);
     if (affected_by_spell(victim,AFFECT_DEMENTIA_SYMPTOMS))
       affect_from_char(victim,AFFECT_DEMENTIA_SYMPTOMS);
     /* Heal cures infections but leaves the ability damage to recover normally. */

@@ -6825,6 +6825,8 @@ void mag_assign_spells(void)
          TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_MONSTER_ENTRAP, "monster entrap", 0, 0, 0, POS_FIGHTING,
          TAR_IGNORE, TRUE, MAG_AFFECTS, "The binding falls away.", 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_MONSTER_PARALYSIS, "monster paralysis", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, "You can move again.", 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_MONSTER_CONTAINED, "inside a monster", 0, 0, 0, POS_FIGHTING,
          TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_DISEASE_FATIGUE, "plague fatigue", 0, 0, 0, POS_FIGHTING,

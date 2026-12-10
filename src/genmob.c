@@ -435,6 +435,10 @@ int write_mobile_espec(mob_vnum mvnum, struct char_data *mob, FILE *fd)
 
   if (mob->mob_deity) fprintf(fd, "MobDeity: %d\n", mob->mob_deity);
   if (mob->mob_temple_rank) fprintf(fd, "TempleRank: %d\n", mob->mob_temple_rank);
+  if (mob->monster_natural.bite || mob->monster_natural.claw || mob->monster_natural.gore)
+    fprintf(fd,"MonsterNatural: %d %d %d\n",mob->monster_natural.bite,mob->monster_natural.claw,mob->monster_natural.gore);
+  if (mob->monster_paralysis.chance)
+    fprintf(fd,"MonsterParalysis: %d %d %d %d\n",mob->monster_paralysis.chance,mob->monster_paralysis.dc,mob->monster_paralysis.duration,mob->monster_paralysis.recharge);
   if (mob->monster_gaze.chance) fprintf(fd, "MonsterGaze: %d %d %d\n", mob->monster_gaze.chance, mob->monster_gaze.dc, mob->monster_gaze.duration);
   if (mob->monster_grab_chance) fprintf(fd, "MonsterGrab: %d\n", mob->monster_grab_chance);
   if (mob->monster_heat_die) fprintf(fd, "MonsterHeat: %d\n", mob->monster_heat_die);

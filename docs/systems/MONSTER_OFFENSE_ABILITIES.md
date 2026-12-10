@@ -134,3 +134,15 @@ NULL in that case. Each context applies to its specified spell only.
 * **Multiweapon Mastery** (21): Set `enabled 1` to remove the existing
   dual-wield attack penalty for this monster; `enabled 0` disables it. The
   combat system currently supports a primary and an off-hand weapon.
+
+* **Natural Attacks** (22): Set `bite`, `claw`, and `gore` to 0–4 each.
+  An unarmed monster uses that attack routine instead of its normal weapon
+  routine. Damage scales with size and follows the existing natural attack
+  rules; a single available attack action uses the first configured attack.
+  Equipped weapons take precedence. Set all three to zero to disable it.
+* **Paralysis** (23): Set `chance 0-100`, Fortitude save `dc 1-100`,
+  `duration 1-100` rounds, and `recharge 1-100` rounds. Melee hits can trigger
+  paralysis; triggering starts recharge even when the save succeeds. The
+  recharge belongs to the monster and applies across all targets. Paralysis
+  immunity and freedom of movement prevent the effect. The default recharge
+  is five rounds; zero chance disables it.

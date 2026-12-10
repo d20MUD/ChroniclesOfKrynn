@@ -747,6 +747,8 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_FAST_SWALLOW_EDIT 8832
 #define MEDIT_MONSTER_SWALLOW_EDIT 8833
 #define MEDIT_MONSTER_NEW_FOUR_EDIT 8834
+#define MEDIT_MONSTER_NATURAL_EDIT 8838
+#define MEDIT_MONSTER_PARALYSIS_EDIT 8839
 
 /* These offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
@@ -772,7 +774,9 @@ static bool medit_monster_ability_is_set(struct descriptor_data *d, int category
                            (index == 17 && OLC_MOB(d)->monster_gaze.chance) ||
                            (index == 18 && OLC_MOB(d)->monster_grab_chance) ||
                            (index == 19 && OLC_MOB(d)->monster_heat_die) ||
-                           (index == 20 && OLC_MOB(d)->monster_multiweapon_mastery));
+                           (index == 20 && OLC_MOB(d)->monster_multiweapon_mastery) ||
+                           (index == 21 && (OLC_MOB(d)->monster_natural.bite || OLC_MOB(d)->monster_natural.claw || OLC_MOB(d)->monster_natural.gore)) ||
+                           (index == 22 && OLC_MOB(d)->monster_paralysis.chance));
 }
 
 static void medit_monster_reference_menu(struct descriptor_data *d, int category)
@@ -1001,11 +1005,47 @@ static void medit_monster_four_menu(struct descriptor_data *d, int index)
   OLC_MODE(d) = MEDIT_MONSTER_NEW_FOUR_EDIT + index - 17;
 }
 
+static void medit_monster_two_menu(struct descriptor_data *d, bool paralysis)
+{
+  struct char_data *mob=OLC_MOB(d);
+  medit_monster_ability_help(d,0,paralysis ? 22 : 21);
+  if (paralysis)
+    write_to_output(d,"chance: %d%%  dc: %d  duration: %d rounds  recharge: %d rounds\r\nFields: chance <0-100>, dc <1-100>, duration <1-100>, recharge <1-100>; Q to return: ",mob->monster_paralysis.chance,mob->monster_paralysis.dc,mob->monster_paralysis.duration,mob->monster_paralysis.recharge);
+  else
+    write_to_output(d,"bite: %d  claw: %d  gore: %d\r\nSet bite, claw or gore <0-4>; all zero disables; Q to return: ",mob->monster_natural.bite,mob->monster_natural.claw,mob->monster_natural.gore);
+  OLC_MODE(d)=paralysis ? MEDIT_MONSTER_PARALYSIS_EDIT : MEDIT_MONSTER_NATURAL_EDIT;
+}
+
 static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
 {
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d)==MEDIT_MONSTER_NATURAL_EDIT || OLC_MODE(d)==MEDIT_MONSTER_PARALYSIS_EDIT)
+  {
+    bool paralysis=OLC_MODE(d)==MEDIT_MONSTER_PARALYSIS_EDIT;
+    struct char_data *mob=OLC_MOB(d);
+    char field[32],value[32],extra[2]; int number;
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,0); return; }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 || !*value ||
+        strspn(value,"0123456789")!=strlen(value) || strlen(value)>3)
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    number=atoi(value);
+    if (!paralysis && !strcasecmp(field,"bite") && number<=4) mob->monster_natural.bite=number;
+    else if (!paralysis && !strcasecmp(field,"claw") && number<=4) mob->monster_natural.claw=number;
+    else if (!paralysis && !strcasecmp(field,"gore") && number<=4) mob->monster_natural.gore=number;
+    else if (paralysis && !strcasecmp(field,"chance") && number<=100) mob->monster_paralysis.chance=number;
+    else if (paralysis && !strcasecmp(field,"dc") && number>=1 && number<=100) mob->monster_paralysis.dc=number;
+    else if (paralysis && !strcasecmp(field,"duration") && number>=1 && number<=100) mob->monster_paralysis.duration=number;
+    else if (paralysis && !strcasecmp(field,"recharge") && number>=1 && number<=100) mob->monster_paralysis.recharge=number;
+    else { write_to_output(d,"Invalid field or value: "); return; }
+    if (paralysis) {
+      if (!mob->monster_paralysis.dc) mob->monster_paralysis.dc=10;
+      if (!mob->monster_paralysis.duration) mob->monster_paralysis.duration=1;
+      if (!mob->monster_paralysis.recharge) mob->monster_paralysis.recharge=5;
+    }
+    OLC_VAL(d)=1; medit_monster_two_menu(d,paralysis); return;
+  }
   if (OLC_MODE(d)>=MEDIT_MONSTER_NEW_FOUR_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_NEW_FOUR_EDIT+3)
   {
     int index=17 + OLC_MODE(d) - MEDIT_MONSTER_NEW_FOUR_EDIT, number;
@@ -1218,6 +1258,10 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category==0 && (!strcmp(arg,"22") || !strcasecmp(arg,"natural attacks")))
+  { medit_monster_two_menu(d,FALSE); return; }
+  if (category==0 && (!strcmp(arg,"23") || !strcasecmp(arg,"paralysis")))
+  { medit_monster_two_menu(d,TRUE); return; }
   if (category==0 && ((!strcmp(arg,"18") || !strcasecmp(arg,"gaze")) ||
       (!strcmp(arg,"19") || !strcasecmp(arg,"grab")) || (!strcmp(arg,"20") || !strcasecmp(arg,"heat")) ||
       (!strcmp(arg,"21") || !strcasecmp(arg,"multiweapon mastery"))))
@@ -1278,6 +1322,13 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
+    }
+    if (category==0 && (choice==22 || choice==23))
+    {
+      if (choice==22) memset(&OLC_MOB(d)->monster_natural,0,sizeof(OLC_MOB(d)->monster_natural));
+      else memset(&OLC_MOB(d)->monster_paralysis,0,sizeof(OLC_MOB(d)->monster_paralysis));
+      OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
+      write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
     if (category==0 && choice>=18 && choice<=21)
     {
@@ -1651,7 +1702,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_NEW_FOUR_EDIT + 3)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_PARALYSIS_EDIT)
   {
     medit_monster_reference_parse(d, arg);
     return;

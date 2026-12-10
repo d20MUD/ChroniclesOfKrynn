@@ -2984,6 +2984,23 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   if (value)
     num_arg = atoi(value);
 
+  CASE("MonsterNatural")
+  {
+    int bite, claw, gore, used=0;
+    if (sscanf(value,"%d %d %d %n",&bite,&claw,&gore,&used)==3 && !value[used] &&
+        bite>=0 && bite<=4 && claw>=0 && claw<=4 && gore>=0 && gore<=4 && bite+claw+gore>0)
+    { mob_proto[i].monster_natural.bite=bite; mob_proto[i].monster_natural.claw=claw; mob_proto[i].monster_natural.gore=gore; }
+    else log("SYSERR: Invalid MonsterNatural on mob #%d",nr);
+  }
+  CASE("MonsterParalysis")
+  {
+    int chance, dc, duration, recharge, used=0;
+    if (sscanf(value,"%d %d %d %d %n",&chance,&dc,&duration,&recharge,&used)==4 && !value[used] &&
+        chance>=1 && chance<=100 && dc>=1 && dc<=100 && duration>=1 && duration<=100 && recharge>=1 && recharge<=100)
+    { mob_proto[i].monster_paralysis.chance=chance; mob_proto[i].monster_paralysis.dc=dc;
+      mob_proto[i].monster_paralysis.duration=duration; mob_proto[i].monster_paralysis.recharge=recharge; }
+    else log("SYSERR: Invalid MonsterParalysis on mob #%d",nr);
+  }
   CASE("MonsterGaze")
   {
     int chance, dc, duration, used=0;
