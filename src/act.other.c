@@ -1539,7 +1539,7 @@ ACMD(do_oraclebattle)
 {
   char arg[MAX_INPUT_LENGTH], spell_arg[MAX_INPUT_LENGTH], target_arg[MAX_INPUT_LENGTH];
   struct player_special_data_saved *saved;
-  struct char_data *ally;
+  struct char_data *ally = ch;
   time_t now = time(NULL), old_day;
   const char *remaining;
   int old_uses[4], which, maximum, level, i, spell = 0, circle;

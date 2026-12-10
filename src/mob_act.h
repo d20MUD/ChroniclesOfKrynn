@@ -21,5 +21,6 @@
 
 /* Main mobile activity function */
 void mobile_activity(void);
+bool mob_try_monster_charge(struct char_data *ch, struct char_data *vict);
 
 #endif /* _MOB_ACT_H_ */

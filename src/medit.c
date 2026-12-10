@@ -750,6 +750,7 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_NATURAL_EDIT 8838
 #define MEDIT_MONSTER_PARALYSIS_EDIT 8839
 #define MEDIT_MONSTER_POISON_EDIT 8840
+#define MEDIT_MONSTER_CHARGE_EDIT 8841
 
 /* These offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
@@ -778,7 +779,10 @@ static bool medit_monster_ability_is_set(struct descriptor_data *d, int category
                            (index == 20 && OLC_MOB(d)->monster_multiweapon_mastery) ||
                            (index == 21 && (OLC_MOB(d)->monster_natural.bite || OLC_MOB(d)->monster_natural.claw || OLC_MOB(d)->monster_natural.gore)) ||
                            (index == 22 && OLC_MOB(d)->monster_paralysis.chance) ||
-                           (index == 23 && OLC_MOB(d)->monster_poison.type));
+                           (index == 23 && OLC_MOB(d)->monster_poison.type) ||
+                           (index == 24 && OLC_MOB(d)->monster_pounce) ||
+                           (index == 25 && OLC_MOB(d)->monster_powerful_blows) ||
+                           (index == 26 && OLC_MOB(d)->monster_powerful_charge_die));
 }
 
 static void medit_monster_reference_menu(struct descriptor_data *d, int category)
@@ -1149,11 +1153,44 @@ static void medit_monster_poison_help(struct descriptor_data *d, int number)
                   cyn, nrm, grn, nrm, grn, nrm);
 }
 
+static void medit_monster_charge_menu(struct descriptor_data *d, int index)
+{
+  struct char_data *mob=OLC_MOB(d);
+  get_char_colors(d->character);
+  medit_monster_ability_help(d,0,index);
+  if (index==24)
+    write_to_output(d,"%senabled%s: %s%s%s\r\nSet using: enabled <0-1>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_pounce ? "yes" : "no",nrm,grn,nrm);
+  else if (index==25)
+    write_to_output(d,"%sbonus%s: %s+%d%s\r\nSet using: bonus <0-100>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_powerful_blows,nrm,grn,nrm);
+  else
+    write_to_output(d,"%sdie%s: %s1d%d%s\r\nSet using: die <0-100> (0 disables); %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_powerful_charge_die,nrm,grn,nrm);
+  OLC_MODE(d)=MEDIT_MONSTER_CHARGE_EDIT+index-24;
+}
+
 static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
 {
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d)>=MEDIT_MONSTER_CHARGE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_CHARGE_EDIT+2)
+  {
+    struct char_data *mob=OLC_MOB(d);
+    int index=24+OLC_MODE(d)-MEDIT_MONSTER_CHARGE_EDIT, number;
+    char field[32],value[32],extra[2];
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,0); return; }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 || !*value ||
+        strspn(value,"0123456789")!=strlen(value) || strlen(value)>3)
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    number=atoi(value);
+    if (index==24 && !strcasecmp(field,"enabled") && number<=1) mob->monster_pounce=number;
+    else if (index==25 && !strcasecmp(field,"bonus") && number<=100) mob->monster_powerful_blows=number;
+    else if (index==26 && !strcasecmp(field,"die") && number<=100) mob->monster_powerful_charge_die=number;
+    else { write_to_output(d,"Invalid field or value: "); return; }
+    OLC_VAL(d)=1; medit_monster_charge_menu(d,index); return;
+  }
   if (OLC_MODE(d)==MEDIT_MONSTER_POISON_EDIT)
   {
     struct char_data *mob=OLC_MOB(d);
@@ -1419,6 +1456,12 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category==0 && (!strcmp(arg,"25") || !strcasecmp(arg,"pounce")))
+  { medit_monster_charge_menu(d,24); return; }
+  if (category==0 && (!strcmp(arg,"26") || !strcasecmp(arg,"powerful blows")))
+  { medit_monster_charge_menu(d,25); return; }
+  if (category==0 && (!strcmp(arg,"27") || !strcasecmp(arg,"powerful charge")))
+  { medit_monster_charge_menu(d,26); return; }
   if (category==0 && (!strcmp(arg,"24") || !strcasecmp(arg,"poison")))
   { medit_monster_poison_menu(d); return; }
   if (category==0 && (!strcmp(arg,"22") || !strcasecmp(arg,"natural attacks")))
@@ -1485,6 +1528,14 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
+    }
+    if (category==0 && choice>=25 && choice<=27)
+    {
+      if (choice==25) OLC_MOB(d)->monster_pounce=0;
+      else if (choice==26) OLC_MOB(d)->monster_powerful_blows=0;
+      else OLC_MOB(d)->monster_powerful_charge_die=0;
+      OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
+      write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
     if (category==0 && choice==24)
     {
@@ -1871,7 +1922,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_POISON_EDIT)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_CHARGE_EDIT+2)
   {
     medit_monster_reference_parse(d, arg);
     return;

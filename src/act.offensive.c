@@ -1435,6 +1435,11 @@ void perform_charge(struct char_data *ch, struct char_data *vict)
     return;
   }
 
+  if (IS_NPC(ch) && (ch->monster_pounce || ch->monster_powerful_charge_die) &&
+      !monster_charge_approach(ch, vict))
+    return;
+
+
   /* init affect array */
   for (i = 0; i < CHARGE_AFFECTS; i++)
   {
@@ -1470,6 +1475,14 @@ void perform_charge(struct char_data *ch, struct char_data *vict)
   {
     act("You run forward for a \tYcharge\tn!", FALSE, ch, NULL, NULL, TO_CHAR);
     act("$n runs forward for a \tYcharge\tn!", FALSE, ch, NULL, NULL, TO_NOTVICT);
+  }
+
+  if (IS_NPC(ch) && (ch->monster_pounce || ch->monster_powerful_charge_die))
+  {
+    long attacker_id=GET_ID(ch);
+    if (vict && vict!=ch) monster_charge_attacks(ch,vict);
+    if (find_char(attacker_id)==ch) { USE_FULL_ROUND_ACTION(ch); }
+    return;
   }
 
   if (!IS_NPC(ch) && HAS_FEAT(ch, FEAT_RIDE_BY_ATTACK))

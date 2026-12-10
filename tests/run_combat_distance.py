@@ -13,6 +13,7 @@ def function(text,name):
 a=fight.index('/* Distances are symmetric')
 b=fight.index('/* head of l-list',a)
 production=fight[a:b]
+production=production.replace(function(production,'static void show_ranged_attack_details('),'')
 # Check lifecycle hooks and ordering against the real entry points.
 assert 'start_combat_distance(ch, vict);' in function(fight,'bool set_fighting(')
 assert 'clear_combat_distances(ch, FALSE);' in function(fight,'void stop_fighting(')
@@ -99,6 +100,11 @@ int main(void) {
   assert(combat_distance(&pc,&mob)==0);
   GET_EQ(&pc,WEAR_WIELD_1)=&bow;
   assert(combat_distance(&pc,&mob)==50 && combat_distance(&mob,&pc)==50);
+  GET_MOVE(&mob)=10;
+  assert(!monster_charge_approach(&mob,&pc) && combat_distance(&pc,&mob)==50 && move_ready);
+  GET_MOVE(&mob)=30;
+  assert(monster_charge_approach(&mob,&pc) && combat_distance(&pc,&mob)==5 && move_ready);
+  reset_pairs();
   empty_launcher=true;assert(combat_distance(&pc,&mob)==0);
   empty_launcher=false;
   FIGHTING(&pc)=&mob;FIGHTING(&mob)=&pc;

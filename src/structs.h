@@ -7146,6 +7146,7 @@ struct char_special_data
   int monster_rage_pending;
   time_t monster_breath_ready;
   time_t monster_paralysis_ready;
+  bool monster_charge_pending, monster_charge_active;
   time_t monster_fear_ready[2];
   int monster_drain_temp_hp;
   time_t monster_drain_temp_expiry;
@@ -8397,6 +8398,7 @@ struct char_data
   struct { int bite, claw, gore; } monster_natural;
   struct { int chance, dc, duration, recharge; } monster_paralysis;
   struct { int type, delivery, chance, save, dc; } monster_poison;
+  int monster_pounce, monster_powerful_blows, monster_powerful_charge_die;
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;
   int clan_artisan_bonus;

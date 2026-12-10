@@ -2984,6 +2984,9 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   if (value)
     num_arg = atoi(value);
 
+  CASE("MonsterPounce") { RANGE(0,1); mob_proto[i].monster_pounce=num_arg; }
+  CASE("MonsterPowerfulBlows") { RANGE(0,100); mob_proto[i].monster_powerful_blows=num_arg; }
+  CASE("MonsterPowerfulCharge") { RANGE(0,100); mob_proto[i].monster_powerful_charge_die=num_arg; }
   CASE("MonsterPoison")
   {
     int type, delivery, chance, save, dc, used=0;

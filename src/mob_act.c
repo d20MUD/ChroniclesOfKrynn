@@ -26,6 +26,7 @@
 #include "spec_procs.h"
 #include "mud_event.h" /* for eSTUNNED */
 #include "actions.h"
+#include "legendary_techniques.h"
 #include "modify.h"
 #include "shop.h"
 #include "quest.h"      /* so you can identify questmaster mobiles */
@@ -41,6 +42,28 @@
 void npc_offensive_spells(struct char_data *ch);
 void npc_racial_behave(struct char_data *ch);
 bool mob_knows_assigned_spells(struct char_data *ch);
+
+/* Charge only a selected enemy when the monster can close the gap in one action. */
+bool mob_try_monster_charge(struct char_data *ch, struct char_data *vict)
+{
+  int distance, reach, speed;
+  if (!ch || !vict || !IS_NPC(ch) || (!ch->monster_pounce && !ch->monster_powerful_charge_die) ||
+      ch==vict || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(vict) ||
+      ROOM_FLAGGED(IN_ROOM(ch),ROOM_PEACEFUL) || MOB_FLAGGED(ch,MOB_NO_AI) ||
+      !AWAKE(ch) || IS_CASTING(ch) || GET_POS(ch)<=POS_SITTING ||
+      AFF_FLAGGED(ch,AFF_STUN) || AFF_FLAGGED(ch,AFF_DAZED) || AFF_FLAGGED(ch,AFF_PARALYZED) ||
+      AFF_FLAGGED(ch,AFF_NAUSEATED) || AFF_FLAGGED(ch,AFF_GRAPPLED) ||
+      AFF_FLAGGED(ch,AFF_ENTANGLED) || AFF_FLAGGED(ch,AFF_CHARGING) || legendary_grounded(ch) ||
+      char_has_mud_event(ch,eSTUNNED) || (FIGHTING(ch) && FIGHTING(ch)!=vict) ||
+      !is_action_available(ch,atSTANDARD,FALSE) || !is_action_available(ch,atMOVE,FALSE)) return FALSE;
+  distance=combat_distance(ch,vict);
+  reach=combat_melee_range(ch,get_wielded(ch,ATTACK_TYPE_PRIMARY));
+  speed=MAX(0,get_speed(ch,FALSE));
+  if (distance<0 || (distance>reach && (!speed || distance-reach>2*speed))) return FALSE;
+  if (FIGHTING(ch) && distance<=reach) return FALSE;
+  perform_charge(ch,vict);
+  return TRUE;
+}
 
 void mobile_activity(void)
 {
@@ -124,6 +147,7 @@ void mobile_activity(void)
         monster_swallow_attempt(ch,TRUE);
         if (find_char(source_id)!=ch || DEAD(ch) || IN_ROOM(ch)==NOWHERE || !FIGHTING(ch)) continue;
       }
+      if (mob_try_monster_charge(ch,FIGHTING(ch))) continue;
       monster_gaze_round(ch);
       monster_fear_round(ch, 0); /* Aura is a free action. */
       if (monster_fear_round(ch, 1)) continue;
@@ -286,7 +310,8 @@ void mobile_activity(void)
           if (mob_is_encounter && ((mob_level - GET_LEVEL(vict)) < 2))
           {
             // We don't want abandoned random encounters killing people they weren't meant for
-            hit(ch, vict, TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
+            if (!mob_try_monster_charge(ch,vict))
+              hit(ch, vict, TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
             found = TRUE;
             /* CRITICAL: mob may have been extracted during combat */
             if (!ch || ch->in_room == NOWHERE)
@@ -295,7 +320,8 @@ void mobile_activity(void)
           else if (!mob_is_encounter)
           {
             // all other aggro mobs
-            hit(ch, vict, TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
+            if (!mob_try_monster_charge(ch,vict))
+              hit(ch, vict, TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
             found = TRUE;
             /* CRITICAL: mob may have been extracted during combat */
             if (!ch || ch->in_room == NOWHERE)
@@ -320,7 +346,8 @@ void mobile_activity(void)
       if (!FIGHTING(ch))
       {
         act("'!!', exclaims $n.", FALSE, ch, 0, 0, TO_ROOM);
-        hit(ch, vict, TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
+        if (!mob_try_monster_charge(ch,vict))
+          hit(ch, vict, TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
         /* CRITICAL: mob may have been extracted during combat */
         if (!ch || ch->in_room == NOWHERE)
           continue;
@@ -366,7 +393,8 @@ void mobile_activity(void)
           continue;
 
         act("$n jumps to the aid of $N!", FALSE, ch, 0, vict, TO_ROOM);
-        hit(ch, FIGHTING(vict), TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
+        if (!mob_try_monster_charge(ch,FIGHTING(vict)))
+          hit(ch, FIGHTING(vict), TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
         found = TRUE;
         /* CRITICAL: mob may have been extracted during combat */
         if (!ch || ch->in_room == NOWHERE)
@@ -402,7 +430,8 @@ void mobile_activity(void)
           continue;
 
         act("$n jumps to the aid of $N!", FALSE, ch, 0, vict, TO_ROOM);
-        hit(ch, FIGHTING(vict), TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
+        if (!mob_try_monster_charge(ch,FIGHTING(vict)))
+          hit(ch, FIGHTING(vict), TYPE_UNDEFINED, DAM_RESERVED_DBC, 0, FALSE);
         found = TRUE;
         /* CRITICAL: mob may have been extracted during combat */
         if (!ch || ch->in_room == NOWHERE)

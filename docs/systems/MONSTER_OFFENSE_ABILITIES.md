@@ -160,3 +160,19 @@ NULL in that case. Each context applies to its specified spell only.
   apply immediate temporary Constitution penalties of 1, 1d3 and 1d6,
   respectively, for 10 rounds. They do not model the source rules' onset,
   repeated saves, or stacking. Set `type 0` or `chance 0` to disable exposure.
+
+* **Pounce** (25): Set `enabled 1` to make the monster use its full attack
+  routine when it charges. Set `enabled 0` to disable it. Aggressive monsters
+  with Pounce can charge when initiating combat; charge uses a full-round action.
+* **Powerful Blows** (26): Set `bonus 0-100` to add that flat damage bonus to
+  each natural attack. Zero disables it; weapon attacks do not receive it.
+* **Powerful Charge** (27): Set `die 0-100` to add 1dN damage to the first
+  attempted melee attack of a charge if it hits. A miss consumes the bonus;
+  with Pounce, later attacks do not receive it. Aggressive monsters with this
+  ability can charge when initiating combat. Zero disables the bonus.
+
+  Monsters with Pounce or Powerful Charge also consider charging remembered
+  enemies and enemies they engage while helping allies. In combat, they can
+  charge an out-of-reach enemy if they can close the gap within twice their
+  speed. Charging requires both standard and move actions, and is unavailable
+  while the monster is incapacitated, restrained, casting, or AI-disabled.

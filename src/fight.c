@@ -484,6 +484,27 @@ bool combat_attack_in_range(struct char_data *ch, struct char_data *victim, int 
 }
 
 /* Movement changes only this opponent's separation, by at most one speed. */
+/* A charge closes the gap as part of its full-round action. */
+bool monster_charge_approach(struct char_data *ch, struct char_data *victim)
+{
+  struct combat_distance_data *entry;
+  int distance, reach, speed;
+  if (!ch || !victim || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(victim) ||
+      AFF_FLAGGED(ch,AFF_GRAPPLED) || AFF_FLAGGED(ch,AFF_ENTANGLED) || legendary_grounded(ch))
+    return FALSE;
+  distance=combat_distance(ch,victim);
+  reach=combat_melee_range(ch,get_wielded(ch,ATTACK_TYPE_PRIMARY));
+  if (distance<0) return FALSE;
+  if (distance<=reach) return TRUE;
+  speed=MAX(0,get_speed(ch,FALSE));
+  if (!speed || distance-reach>2*speed) return FALSE;
+  start_combat_distance(ch,victim);
+  entry=find_combat_distance(ch,victim);
+  if (!entry) return FALSE;
+  entry->distance=reach;
+  return TRUE;
+}
+
 int advance_combat_distance(struct char_data *ch, struct char_data *victim, int desired)
 {
   struct combat_distance_data *entry;
@@ -1228,6 +1249,7 @@ int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack
   int elemental_dam = 0;
   int dam_type = natural_attack_damage_type(attack_type);
   int w_type = natural_attack_w_type(attack_type);
+  bool charge_strike = FALSE;
 
   if (!ch)
     return 0;
@@ -1243,10 +1265,15 @@ int perform_natural_attack(struct char_data *ch, int mode, int phase, int attack
       return 0;
 
     vict = FIGHTING(ch);
+    if (IS_NPC(ch) && ch->char_specials.monster_charge_pending)
+    { charge_strike=TRUE; ch->char_specials.monster_charge_pending=FALSE; }
     if (attack_roll(ch, vict, attack_type, FALSE, 1) + attack_mod > 0)
     {
       dam = natural_attack_damage_roll(ch, attack_type);
       dam += natural_attack_strength_bonus(ch, total_natural_attacks, secondary);
+      if (IS_NPC(ch)) dam += ch->monster_powerful_blows;
+      if (charge_strike && ch->monster_powerful_charge_die > 0 && ch->monster_powerful_charge_die <= 100)
+        dam += dice(1,ch->monster_powerful_charge_die);
       if (attack_type == ATTACK_TYPE_PRIMARY_EVO_CLAWS && vict &&
           affected_by_spell(ch, SKILL_DRHRT_CLAWS) &&
           get_effective_draconic_bloodline_level(ch) >= 11)
@@ -16256,6 +16283,9 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
   /* Calculate damage for this hit */
   CI_STATE(ch).precision_blocked = FALSE;
   dam += compute_hit_damage(ch, victim, w_type, diceroll, 0, is_critical, attack_type, dam_type);
+  if (IS_NPC(ch) && ch->char_specials.monster_charge_active && ch->monster_powerful_charge_die > 0 && ch->monster_powerful_charge_die <= 100)
+    dam += dice(1,ch->monster_powerful_charge_die);
+  if (IS_NPC(ch) && is_evolution_attack(attack_type)) dam += ch->monster_powerful_blows;
   if(destiny_strike) dam += ch->destiny_champion_strike;
   dam += class_seam_damage(ch, victim, attack_type);
   dam += class_opening_damage(ch, victim);
@@ -17053,6 +17083,7 @@ int hit(struct char_data *ch, struct char_data *victim, int type, int dam_type, 
   struct ranged_shot_context context = {ch, NULL, FALSE, current_shot};
   int result;
   long attacker_id;
+  bool previous_charge_active;
   if (ch) ch->spell_portent_half_critical = FALSE;
   if (ch && affected_by_spell(ch, PSIONIC_CRYSTALLINE_BONDS)) return HIT_MISS;
   if (!class_reaction_allow_hit()) return HIT_MISS;
@@ -17085,6 +17116,9 @@ int hit(struct char_data *ch, struct char_data *victim, int type, int dam_type, 
   long saved_opening = CI_STATE(ch).opening_attack_target;
   CI_STATE(ch).opening_attack_target = 0;
   ch->epic_attack_depth++;
+  previous_charge_active=ch->char_specials.monster_charge_active;
+  ch->char_specials.monster_charge_active=IS_NPC(ch) && attack_type!=ATTACK_TYPE_RANGED && ch->char_specials.monster_charge_pending;
+  if (ch->char_specials.monster_charge_active) ch->char_specials.monster_charge_pending=FALSE;
   result = resolve_weapon_hit(ch, victim, type, dam_type, penalty, attack_type);
   if (find_char(attacker_id) == ch)
   {
@@ -17106,6 +17140,7 @@ int hit(struct char_data *ch, struct char_data *victim, int type, int dam_type, 
         }
       }
     }
+    ch->char_specials.monster_charge_active=previous_charge_active;
     ch->epic_attack_depth--;
     CI_STATE(ch).opening_attack_target = saved_opening;
     ch->epic_prechecked_victim = 0;
@@ -18344,6 +18379,25 @@ static int monster_natural_routine(struct char_data *ch, int mode, int phase, bo
       if (mode==NORMAL_ATTACK_ROUTINE && (i<0 || find_char(id)!=ch)) return count;
     }
   return count;
+}
+
+void monster_charge_attacks(struct char_data *ch, struct char_data *victim)
+{
+  long attacker_id=GET_ID(ch);
+  if (!FIGHTING(ch)) set_fighting(ch,victim);
+  if (!FIGHTING(victim)) set_fighting(victim,ch);
+  ch->char_specials.monster_charge_pending=TRUE;
+  if (ch->monster_pounce)
+    perform_attacks(ch,NORMAL_ATTACK_ROUTINE,PHASE_0);
+  else if (monster_uses_natural_routine(ch))
+    monster_natural_routine(ch,NORMAL_ATTACK_ROUTINE,PHASE_0,TRUE);
+  else
+    hit(ch,victim,TYPE_UNDEFINED,DAM_RESERVED_DBC,0,ATTACK_TYPE_PRIMARY);
+  if (find_char(attacker_id)==ch)
+  {
+    ch->char_specials.monster_charge_pending=FALSE;
+    if (affected_by_spell(ch,SKILL_CHARGE)) affect_from_char(ch,SKILL_CHARGE);
+  }
 }
 
 static int perform_staggered_attack(struct char_data *ch, int mode, int phase)

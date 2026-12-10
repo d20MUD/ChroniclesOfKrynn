@@ -178,6 +178,48 @@ int __wrap_main(int argc, char **argv)
     medit_parse(d,clear); assert(!mob->monster_poison.type);
     free(d->olc); d->olc=NULL;
   }
+  {
+    struct char_data *beast=fixture(800091,true), *target=fixture(800092,false);
+    struct descriptor_data *d=target->desc;
+    char open[]="t",offense[]="1",pounce[]="25",blows[]="26",charge[]="27";
+    char enabled[]="enabled 1",bonus[]="bonus 5",die[]="die 1",quit[]="q",del[]="delete 27";
+    char *contents=NULL; size_t length=0; FILE *out;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,pounce); medit_parse(d,enabled); medit_parse(d,quit);
+    medit_parse(d,blows); medit_parse(d,bonus); medit_parse(d,quit);
+    medit_parse(d,charge); medit_parse(d,die); medit_parse(d,quit);
+    assert(beast->monster_pounce && beast->monster_powerful_blows==5 && beast->monster_powerful_charge_die==1);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterPounce: 1\n") && strstr(contents,"MonsterPowerfulBlows: 5\n") && strstr(contents,"MonsterPowerfulCharge: 1\n")); free(contents);
+    beast->monster_natural.bite=1; beast->monster_natural.claw=2;
+    GET_ATTACKS_THIS_ROUND(beast)=0; monster_charge_attacks(beast,target);
+    assert(GET_ATTACKS_THIS_ROUND(beast)==3 && !beast->char_specials.monster_charge_pending);
+    if (FIGHTING(beast)) stop_fighting(beast); if (FIGHTING(target)) stop_fighting(target);
+    beast->monster_pounce=0; GET_ATTACKS_THIS_ROUND(beast)=0; monster_charge_attacks(beast,target);
+    assert(GET_ATTACKS_THIS_ROUND(beast)==1 && !beast->char_specials.monster_charge_pending);
+    if (FIGHTING(beast)) stop_fighting(beast); if (FIGHTING(target)) stop_fighting(target);
+    medit_parse(d,del); assert(!beast->monster_powerful_charge_die);
+    free(d->olc); d->olc=NULL;
+  }
+  {
+    struct char_data *beast=fixture(800093,true), *target=fixture(800094,false);
+    struct char_data *saved_list=character_list, *saved_next=beast->next;
+    char_from_room(beast); char_from_room(target); char_to_room(beast,1); char_to_room(target,1);
+    beast->nr=0; beast->monster_pounce=1; beast->monster_natural.bite=1; beast->monster_natural.claw=2;
+    SET_BIT_AR(MOB_FLAGS(beast),MOB_AGGRESSIVE); character_list=beast; beast->next=NULL;
+    SET_BIT_AR(MOB_FLAGS(beast),MOB_NO_AI); mobile_activity();
+    assert(!FIGHTING(beast) && GET_ATTACKS_THIS_ROUND(beast)==0);
+    REMOVE_BIT_AR(MOB_FLAGS(beast),MOB_NO_AI);
+    SET_BIT_AR(AFF_FLAGS(beast),AFF_STUN); mobile_activity();
+    assert(!FIGHTING(beast) && GET_ATTACKS_THIS_ROUND(beast)==0);
+    REMOVE_BIT_AR(AFF_FLAGS(beast),AFF_STUN);
+    mobile_activity();
+    assert(FIGHTING(beast)==target && GET_ATTACKS_THIS_ROUND(beast)==3);
+    assert(!is_action_available(beast,atSTANDARD,FALSE) && !is_action_available(beast,atMOVE,FALSE));
+    assert(!mob_try_monster_charge(beast,target));
+    if (FIGHTING(beast)) stop_fighting(beast); if (FIGHTING(target)) stop_fighting(target);
+    character_list=saved_list; beast->next=saved_next; beast->nr=NOBODY;
+  }
   mob->monster_ability_damage.ability=1; mob->monster_ability_damage.chance=0;
   mob->monster_ability_damage.die=1; mob->monster_ability_damage.dc=100;
   mob->monster_ability_damage.save=SAVING_FORT;
