@@ -8378,6 +8378,7 @@ struct char_data
   struct { int die, dc; } monster_burn;
   int monster_constrict_die;
   struct { int chance, dc; } monster_curse;
+  struct { int type, chance, dc; } monster_disease;
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;
   int clan_artisan_bonus;

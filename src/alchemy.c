@@ -1347,7 +1347,7 @@ static void perform_bomb_direct_damage_epic(struct char_data *ch, struct char_da
     {
       act("You are rocked by the blast and knocked off your feet!", FALSE, ch, 0, victim, TO_VICT);
       act("$N is rocked by the blast and knocked prone!", FALSE, ch, 0, victim, TO_ROOM);
-      GET_POS(victim) = POS_SITTING;
+      change_position(victim, POS_SITTING);
       WAIT_STATE(victim, PULSE_VIOLENCE * 2);
     }
   }
@@ -1612,7 +1612,7 @@ void perform_bomb_direct_effect(struct char_data *ch, struct char_data *victim, 
     {
       act("You've been knocked prone!", FALSE, ch, 0, victim, TO_VICT);
       act("$N has been knocked prone!", FALSE, ch, 0, victim, TO_ROOM);
-      GET_POS(victim) = POS_SITTING;
+      change_position(victim, POS_SITTING);
       WAIT_STATE(victim, PULSE_VIOLENCE * 2);
     }
     return;

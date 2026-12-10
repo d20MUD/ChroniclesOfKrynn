@@ -3268,20 +3268,20 @@ int compute_slots_by_circle(struct char_data *ch, int class, int circle)
   switch (class)
   {
   case CLASS_RANGER:
-    spell_slots += spell_bonus[GET_WIS(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_WIS(ch)][circle];
     spell_slots += ranger_slots[class_level][circle];
     break;
   case CLASS_PALADIN:
   case CLASS_BLACKGUARD:
-    spell_slots += spell_bonus[GET_CHA(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_CHA(ch)][circle];
     spell_slots += paladin_slots[class_level][circle];
     break;
   case CLASS_CLERIC:
-    spell_slots += spell_bonus[GET_WIS(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_WIS(ch)][circle];
     spell_slots += cleric_slots[class_level][circle];
     break;
   case CLASS_DRUID:
-    spell_slots += spell_bonus[GET_WIS(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_WIS(ch)][circle];
     spell_slots += druid_slots[class_level][circle];
     /* Efficient Caster perk - +1 spell slot (applies to circle 1 only to match "one additional spell per rest") */
     if (circle <= 3 && !IS_NPC(ch) && get_druid_bonus_spell_slots(ch) > 0)
@@ -3290,15 +3290,15 @@ int compute_slots_by_circle(struct char_data *ch, int class, int circle)
     }
     break;
   case CLASS_WIZARD:
-    spell_slots += spell_bonus[GET_INT(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_INT(ch)][circle];
     spell_slots += wizard_slots[class_level][circle];
     break;
   case CLASS_ORACLE:
-    spell_slots += spell_bonus[GET_CHA(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_CHA(ch)][circle];
     spell_slots += sorcerer_slots[class_level][circle];
     break;
   case CLASS_SORCERER:
-    spell_slots += spell_bonus[GET_CHA(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_CHA(ch)][circle];
     spell_slots += sorcerer_slots[class_level][circle];
     if (circle != 0 && HAS_REAL_FEAT(ch, FEAT_NEW_ARCANA))
     {
@@ -3310,15 +3310,15 @@ int compute_slots_by_circle(struct char_data *ch, int class, int circle)
     }
     break;
   case CLASS_BARD:
-    spell_slots += spell_bonus[GET_CHA(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_CHA(ch)][circle];
     spell_slots += bard_slots[class_level][circle];
     break;
   case CLASS_ALCHEMIST:
-    spell_slots += spell_bonus[GET_INT(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_INT(ch)][circle];
     spell_slots += alchemist_slots[class_level][circle];
     break;
   case CLASS_SUMMONER:
-    spell_slots += spell_bonus[GET_CHA(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_CHA(ch)][circle];
     spell_slots += summoner_slots[class_level][circle];
     /* Arcane Channeler Tree - Extended Spell Knowledge I (bonus spells for circles 1-3) */
     if (circle >= 1 && circle <= 3 && !IS_NPC(ch))
@@ -3339,7 +3339,7 @@ int compute_slots_by_circle(struct char_data *ch, int class, int circle)
     }
     break;
   case CLASS_INQUISITOR:
-    spell_slots += spell_bonus[GET_WIS(ch)][circle];
+    if (dementia_dust_stage(ch) < 2) spell_slots += spell_bonus[GET_WIS(ch)][circle];
     spell_slots += inquisitor_slots[class_level][circle];
     break;
 

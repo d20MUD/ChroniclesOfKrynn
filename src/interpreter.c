@@ -6025,6 +6025,9 @@ void command_interpreter(struct char_data *ch, char *argument)
       //    } else if (HAS_WAIT(ch) && complete_cmd_info[cmd].ignore_wait == FALSE) {
       //      send_to_char(ch, "You need to wait longer before you are able to do that.\r\n");
     }
+  else if ((complete_cmd_info[cmd].actions_required != ACTION_NONE ||
+            complete_cmd_info[cmd].command_pointer == do_process_attack) && dementia_dust_action_lost(ch))
+    send_to_char(ch, "Your thoughts drift and you lose your action.\r\n");
   else if (affected_by_spell(ch, PSIONIC_CRYSTALLINE_BONDS) &&
            (complete_cmd_info[cmd].actions_required != ACTION_NONE ||
             complete_cmd_info[cmd].command_pointer == do_process_attack) &&

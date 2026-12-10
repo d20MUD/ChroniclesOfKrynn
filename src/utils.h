@@ -2577,7 +2577,8 @@ bool can_blood_drain_target(struct char_data *ch, struct char_data *vict);
 
 #define LAUGHING_TOUCH_USES(ch) (ch->player_specials->saved.laughing_touch_uses)
 #define LAUGHING_TOUCH_TIMER(ch) (ch->player_specials->saved.laughing_touch_timer)
-#define LAUGHING_TOUCH_USES_PER_DAY(ch) (3 + GET_CHA_BONUS(ch))
+int dementia_dust_stage(struct char_data *victim);
+#define LAUGHING_TOUCH_USES_PER_DAY(ch) (3 + (dementia_dust_stage(ch) >= 2 ? 0 : GET_CHA_BONUS(ch)))
 
 #define FLEETING_GLANCE_USES(ch) (ch->player_specials->saved.fleeting_glance_uses)
 #define FLEETING_GLANCE_TIMER(ch) (ch->player_specials->saved.fleeting_glance_timer)
@@ -2593,7 +2594,7 @@ bool can_blood_drain_target(struct char_data *ch, struct char_data *vict);
 
 #define GRAVE_TOUCH_USES(ch) (ch->player_specials->saved.grave_touch_uses)
 #define GRAVE_TOUCH_TIMER(ch) (ch->player_specials->saved.grave_touch_timer)
-#define GRAVE_TOUCH_USES_PER_DAY(ch) (3 + GET_CHA_BONUS(ch))
+#define GRAVE_TOUCH_USES_PER_DAY(ch) (3 + (dementia_dust_stage(ch) >= 2 ? 0 : GET_CHA_BONUS(ch)))
 
 #define GRASP_OF_THE_DEAD_USES(ch) (ch->player_specials->saved.grasp_of_the_dead_uses)
 #define GRASP_OF_THE_DEAD_TIMER(ch) (ch->player_specials->saved.grasp_of_the_dead_timer)

@@ -208,7 +208,8 @@ void init_mob_spell_slots(struct char_data *ch)
     }
 
     /* Add stat bonus to base slots */
-    max_slots += stat_bonus;
+    if (dementia_dust_stage(ch) < 2)
+      max_slots += stat_bonus;
 
     /* Ensure non-negative */
     if (max_slots < 0)

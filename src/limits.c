@@ -214,7 +214,9 @@ void affliction_tick(struct char_data *ch)
 
 
   /* disease */
-  if (IS_AFFECTED(ch, AFF_DISEASE))
+  if (IS_AFFECTED(ch, AFF_DISEASE) &&
+      (!affected_by_spell(ch, AFFECT_DISEASE_INFECTION) || affected_by_spell(ch, SPELL_CONTAGION) ||
+       affected_by_spell(ch, SPELL_EYEBITE)))
   {
     if (!IS_NPC(ch) && (HAS_FEAT(ch, FEAT_DIVINE_HEALTH) || HAS_FEAT(ch, FEAT_DIAMOND_BODY) ||
                         HAS_FEAT(ch, FEAT_PLAGUE_BRINGER) ||
@@ -1060,6 +1062,7 @@ int psp_gain(struct char_data *ch)
       gain /= 4;
   }
 
+  if (disease_has_mummy_rot(ch)) return 0;
   if (AFF_FLAGGED(ch, AFF_POISON) || AFF_FLAGGED(ch, AFF_ACID_COAT))
     gain /= 4;
 

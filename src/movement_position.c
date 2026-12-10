@@ -384,6 +384,10 @@ int change_position(struct char_data *ch, int new_position)
   if (!ch)
     return 0;
 
+  /* A comatose creature cannot be awakened, including by healing damage. */
+  if (dementia_dust_comatose(ch) && new_position > POS_SLEEPING)
+    new_position = POS_SLEEPING;
+
   int old_position = GET_POS(ch);
   if (new_position != POS_SITTING) ch->legendary_knockdown=false;
 

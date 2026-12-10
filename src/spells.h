@@ -821,6 +821,17 @@
 #define AFFECT_MONSTER_BLEED 1355
 #define AFFECT_MONSTER_BLOOD_RAGE 1356
 #define AFFECT_MONSTER_BURN 1357
+#define AFFECT_DISEASE_INFECTION 1358
+#define AFFECT_DISEASE_DAMAGE 1359
+#define AFFECT_DISEASE_FATIGUE 1360
+#define AFFECT_DEMENTIA_SYMPTOMS 1361
+#define NUM_MONSTER_DISEASES 13
+#define DISEASE_BUBONIC_PLAGUE 8
+#define DISEASE_DEMON_FEVER 9
+#define DISEASE_DEVIL_CHILLS 10
+#define DISEASE_LEPROSY 11
+#define DISEASE_MUMMY_ROT 12
+#define DISEASE_DEMENTIA_DUST 13
 
 // 1470 to 1493 are poisons with room saved for more poisons up to 1498
 
@@ -1961,6 +1972,12 @@ int savingthrow_flatdc(struct char_data *ch, struct char_data *vict, int type, i
 int savingthrow_full(struct char_data *ch, struct char_data *vict, int type, int modifier,
                      int casttype, int level, int school, int spellnum);
 void affect_update(void);
+bool disease_expose(struct char_data *source, struct char_data *victim, int disease, int dc);
+bool disease_has_mummy_rot(struct char_data *victim);
+int dementia_dust_stage(struct char_data *victim);
+bool dementia_dust_action_lost(struct char_data *victim);
+bool dementia_dust_comatose(struct char_data *victim);
+void dementia_dust_sleep_update(void);
 int mag_resistance(struct char_data *ch, struct char_data *vict, int modifier);
 int compute_spell_res(struct char_data *ch, struct char_data *vict, int mod);
 int aoeOK(struct char_data *ch, struct char_data *tch, int spellnum);

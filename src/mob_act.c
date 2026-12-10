@@ -72,6 +72,10 @@ void mobile_activity(void)
     if (MOB_FLAGGED(ch, MOB_NO_AI))
       continue;
 
+    /* Use the same round's decision for special procedures, AI and attacks. */
+    if (dementia_dust_action_lost(ch))
+      continue;
+
     if (AFF_FLAGGED(ch, AFF_STUN) || AFF_FLAGGED(ch, AFF_PARALYZED) || AFF_FLAGGED(ch, AFF_DAZED) ||
         char_has_mud_event(ch, eSTUNNED) || AFF_FLAGGED(ch, AFF_NAUSEATED))
     {

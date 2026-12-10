@@ -1302,6 +1302,15 @@ SAVING_WILL here...  */
   if (!prepare_aurak_magic(caster, spellnum, casttype))
     return 0;
 
+  /* Mummy rot can disrupt conjuration healing before any spell component
+   * takes effect. Remove curse is an abjuration despite its legacy metadata. */
+  if (cvict && disease_has_mummy_rot(cvict) && casttype == CAST_SPELL &&
+      SINFO.schoolOfMagic == CONJURATION &&
+      (IS_SET(routines, MAG_POINTS) || spellnum == SPELL_RESTORATION ||
+       spellnum == SPELL_LESSER_RESTORATION || spellnum == SPELL_REMOVE_DISEASE) &&
+      d20(caster) + level < 20)
+  { send_to_char(caster, "Mummy rot causes your healing magic to fail.\r\n"); return 0; }
+
   /* the rest of the routine handling follows: */
 
   if (IS_SET(routines, MAG_DAMAGE))
@@ -2824,6 +2833,20 @@ static int cast_spell_with_type_and_slot(struct char_data *ch, struct char_data 
   {
     log("SYSERR: cast_spell trying to call spellnum %d/%d.", spellnum, TOP_SPELL_DEFINE);
     return (0);
+  }
+
+  if (casttype == CAST_SPELL && dementia_dust_stage(ch) > 0)
+  {
+    int cls = IS_NPC(ch) ? GET_CLASS(ch) :
+              (slot_class != CLASS_UNDEFINED ? slot_class : GET_CASTING_CLASS(ch));
+    if (cls >= 0 && cls < NUM_CLASSES)
+    {
+      int highest = get_class_highest_circle(ch,cls);
+      int circle = IS_NPC(ch) ? get_spell_circle(spellnum, cls) :
+                   compute_spells_circle(ch,cls,spellnum,metamagic,DOMAIN_UNDEFINED);
+      if (circle > 0 && highest > 0 && circle > highest - MIN(2,dementia_dust_stage(ch)))
+      { send_to_char(ch,"Dementia dust prevents you from focusing on that powerful a spell.\r\n"); return 0; }
+    }
   }
 
   if (IS_NPC(ch) && casttype == CAST_SPELL && !MOB_FLAGGED(ch, MOB_UNLIMITED_SPELL_SLOTS) &&
@@ -6764,6 +6787,14 @@ void mag_assign_spells(void)
 
   spello(AFFECT_MONSTER_BLOOD_RAGE, "monster blood rage", 0, 0, 0, POS_FIGHTING,
          TAR_IGNORE, TRUE, MAG_AFFECTS, "The blood rage subsides.", 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_DISEASE_INFECTION, "disease infection", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_DEMENTIA_SYMPTOMS, "dementia dust symptoms", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_DISEASE_FATIGUE, "plague fatigue", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
+  spello(AFFECT_DISEASE_DAMAGE, "disease ability damage", 0, 0, 0, POS_FIGHTING,
+         TAR_IGNORE, TRUE, MAG_AFFECTS, NULL, 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_MONSTER_BURN, "monster burn", 0, 0, 0, POS_FIGHTING,
          TAR_IGNORE, TRUE, MAG_AFFECTS, "The flames die out.", 1, 1, NOSCHOOL, FALSE);
   spello(AFFECT_MONSTER_BLEED, "monster bleed", 0, 0, 0, POS_FIGHTING,

@@ -441,6 +441,9 @@ int write_mobile_espec(mob_vnum mvnum, struct char_data *mob, FILE *fd)
             mob->monster_breath.chance, mob->monster_breath.recharge);
   if (mob->monster_burn.die)
     fprintf(fd, "MonsterBurn: %d %d\n", mob->monster_burn.die, mob->monster_burn.dc);
+  if (mob->monster_disease.type)
+    fprintf(fd, "MonsterDisease: %d %d %d\n", mob->monster_disease.type,
+            mob->monster_disease.chance, mob->monster_disease.dc);
   if (mob->monster_constrict_die) fprintf(fd, "MonsterConstrict: %d\n", mob->monster_constrict_die);
   if (mob->monster_curse.chance) fprintf(fd, "MonsterCurse: %d %d\n", mob->monster_curse.chance, mob->monster_curse.dc);
   if (mob->monster_attach_chance)

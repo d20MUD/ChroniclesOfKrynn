@@ -939,13 +939,16 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
-                       !ch->monster_attach_chance && !ch->monster_burn.die && !ch->monster_curse.chance)) &&
+                       !ch->monster_attach_chance && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type)) &&
       (!IS_NPC(victim) || !victim->monster_burn.die)) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
   monster_ability_damage_hit(ch, victim);
   if (find_char(attacker_id) != ch) return -1;
   if (find_char(victim_id) != victim) return 1;
   monster_curse_hit(ch, victim);
+  if (IS_NPC(ch) && ch->monster_disease.type && ch->monster_disease.chance > 0 &&
+      rand_number(1,100) <= ch->monster_disease.chance)
+    disease_expose(ch, victim, ch->monster_disease.type, ch->monster_disease.dc);
   monster_bleed_hit(ch, victim);
   if (find_char(attacker_id) != ch) return -1;
   if (find_char(victim_id) != victim) return 1;
@@ -19869,6 +19872,9 @@ void perform_violence(struct char_data *ch, int phase)
         0, 0, TO_ROOM);
     return;
   }
+
+  if (dementia_dust_action_lost(ch))
+  { send_to_char(ch, "Your thoughts drift and you lose your action.\r\n"); return; }
 
   // confusion code
   // 20% chance to act normal

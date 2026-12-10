@@ -52,3 +52,32 @@ NULL in that case. Each context applies to its specified spell only.
 * **Curse** (9): Set `chance 0-100` and the Will save `dc 1-100`. A hit
   can impose -2 on attack rolls, damage rolls and Will saves until remove
   curse is used. Zero chance disables it.
+
+* **Disease** (10): Set `type 1-13`, `chance 0-100`, and `dc 1-100`.
+  Types 1-7 are blinding sickness, cackle fever, filth fever, mindfire,
+  red ache, shakes, and slimy doom. Types 8-13 are bubonic plague, demon
+  fever, devil chills, leprosy, mummy rot, and dementia dust. Selecting a
+  type sets its standard Fortitude DC; builders may override it. All listed
+  diseases use injury transmission through a monster's successful hit.
+
+  Disease normally requires two consecutive periodic saves to recover;
+  devil chills requires three. Leprosy has a 2d4-week onset and weekly saves
+  at 8 above its infection DC. Mummy rot has a one-minute onset, cannot be
+  cured naturally, and requires remove curse followed by remove disease
+  within one real minute. It blocks natural healing and can disrupt
+  conjuration healing. Death from mummy rot has no special corpse or
+  resurrection consequences. Dementia dust uses the mental disease track: weekly
+  failed saves worsen its symptoms, and remove disease stops the disease
+  without removing symptoms. Heal or restoration removes those symptoms.
+  Symptoms include shaken, reduced spell DCs and access to high circles,
+  loss of mental-stat bonuses to daily abilities and bonus spell slots,
+  unreliable actions, distorted perceptions, and finally a coma. The
+  coma prompts a Fortitude save on reaching that stage and every three
+  in-game hours thereafter. Failure causes 30 real seconds of sleep;
+  checks and entry into the coma stage are deferred during combat. This
+  game has no separate greater restoration spell.
+
+  Disease-caused ability damage does not heal naturally while the relevant
+  infection is active; curing the disease does not remove that damage. The
+  disease and countdown are saved on the player and advance while active.
+  Existing ability damage rules limit scores to a minimum of one.

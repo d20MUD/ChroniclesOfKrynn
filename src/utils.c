@@ -6005,7 +6005,7 @@ int get_daily_uses(struct char_data *ch, int featnum)
   case FEAT_SHADOWSTRIKE:
   case FEAT_THUNDERSTAFF:
   case FEAT_TOUCH_OF_DESTINY:
-    daily_uses = MAX(1, 3 + GET_CHA_BONUS(ch));
+    daily_uses = MAX(1, 3 + (dementia_dust_stage(ch) >= 2 ? 0 : GET_CHA_BONUS(ch)));
     break;
   case FEAT_ELEMENTAL_BLAST:
   case FEAT_SHADOW_WELL:
@@ -6093,7 +6093,7 @@ int get_daily_uses(struct char_data *ch, int featnum)
       daily_uses += get_monk_elemental_attunement_iii_rank(ch);
     break;
   case FEAT_LAYHANDS:
-    daily_uses += CLASS_LEVEL(ch, CLASS_PALADIN) / 2 + GET_CHA_BONUS(ch);
+    daily_uses += CLASS_LEVEL(ch, CLASS_PALADIN) / 2 + (dementia_dust_stage(ch) >= 2 ? 0 : GET_CHA_BONUS(ch));
     /* Paladin Sacred Defender perk: Extra Lay on Hands */
     if (!IS_NPC(ch))
       daily_uses += get_paladin_extra_lay_on_hands(ch);
@@ -6110,11 +6110,11 @@ int get_daily_uses(struct char_data *ch, int featnum)
     daily_uses += 2 + CLASS_LEVEL(ch, CLASS_INQUISITOR) / 5;
     break;
   case FEAT_TOUCH_OF_CORRUPTION:
-    daily_uses += CLASS_LEVEL(ch, CLASS_BLACKGUARD) / 2 + GET_CHA_BONUS(ch);
+    daily_uses += CLASS_LEVEL(ch, CLASS_BLACKGUARD) / 2 + (dementia_dust_stage(ch) >= 2 ? 0 : GET_CHA_BONUS(ch));
     break;
   case FEAT_TURN_UNDEAD:
   case FEAT_CHANNEL_ENERGY:
-    daily_uses += 3 + GET_CHA_BONUS(ch) + HAS_FEAT(ch, FEAT_EXTRA_TURNING) * 2;
+    daily_uses += 3 + (dementia_dust_stage(ch) >= 2 ? 0 : GET_CHA_BONUS(ch)) + HAS_FEAT(ch, FEAT_EXTRA_TURNING) * 2;
     break;
   case FEAT_BARDIC_MUSIC:
     daily_uses += CLASS_LEVEL(ch, CLASS_BARD);
@@ -6133,7 +6133,7 @@ int get_daily_uses(struct char_data *ch, int featnum)
     daily_uses = 1 + MAX(0, (CLASS_LEVEL(ch, CLASS_PSIONICIST) - 14) / 5);
     break;
   case FEAT_LICH_TOUCH:
-    daily_uses = 3 + GET_INT_BONUS(ch);
+    daily_uses = 3 + (dementia_dust_stage(ch) >= 2 ? 0 : GET_INT_BONUS(ch));
     break;
   case FEAT_LICH_FEAR:
     daily_uses = 3;
@@ -6164,7 +6164,7 @@ int get_daily_uses(struct char_data *ch, int featnum)
   case FEAT_MASS_INVIS:  /*fallthrough*/
   case FEAT_COPYCAT:     /*fallthrough*/
   case FEAT_DESTRUCTIVE_AURA:
-    daily_uses = GET_WIS_BONUS(ch);
+    daily_uses = (dementia_dust_stage(ch) >= 2 ? 0 : GET_WIS_BONUS(ch));
     if (!IS_NPC(ch))
     {
       domain_mastery_bonus = get_cleric_domain_mastery_bonus(ch);
@@ -6186,7 +6186,7 @@ int get_daily_uses(struct char_data *ch, int featnum)
   case FEAT_DESTRUCTIVE_SMITE:  /* fallthrough */
   case FEAT_EVIL_TOUCH:         /*fallthrough*/
   case FEAT_LIGHTNING_ARC:
-    daily_uses = 3 + GET_WIS_BONUS(ch);
+    daily_uses = 3 + (dementia_dust_stage(ch) >= 2 ? 0 : GET_WIS_BONUS(ch));
     if (!IS_NPC(ch))
     {
       domain_mastery_bonus = get_cleric_domain_mastery_bonus(ch);
@@ -6201,7 +6201,7 @@ int get_daily_uses(struct char_data *ch, int featnum)
     daily_uses += HAS_FEAT(ch, featnum) * 2;
     break;
   case FEAT_INVISIBLE_ROGUE:
-    daily_uses += 1 + HAS_FEAT(ch, featnum) + GET_INT_BONUS(ch);
+    daily_uses += 1 + HAS_FEAT(ch, featnum) + (dementia_dust_stage(ch) >= 2 ? 0 : GET_INT_BONUS(ch));
     break;
   case FEAT_IMPROMPTU_SNEAK_ATTACK:
     daily_uses += 1 + HAS_FEAT(ch, featnum);
@@ -6271,7 +6271,7 @@ int get_daily_uses(struct char_data *ch, int featnum)
     daily_uses += MAX(1, GET_LEVEL(ch) / 3);
     break;
   case FEAT_DRACONIC_HERITAGE_CLAWS:
-    daily_uses += 3 + GET_CHA_BONUS(ch);
+    daily_uses += 3 + (dementia_dust_stage(ch) >= 2 ? 0 : GET_CHA_BONUS(ch));
     break;
   case FEAT_DRAGONBORN_BREATH:
     daily_uses = 3;
@@ -7658,7 +7658,7 @@ void remove_fear_affects(struct char_data *ch, sbyte display)
   if (ORACLE_HEAVENS_FINAL(ch) && (AFF_FLAGGED(ch, AFF_FEAR) || AFF_FLAGGED(ch, AFF_SHAKEN)))
   {
     REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_FEAR);
-    REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
+    if (!dementia_dust_stage(ch)) REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
     if (display) send_to_char(ch, "Your connection to the heavens dispels your fear.\r\n");
     return;
   }
@@ -7668,7 +7668,7 @@ void remove_fear_affects(struct char_data *ch, sbyte display)
       (!IS_NPC(ch) && has_aura_of_courage(ch)))
   {
     REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_FEAR);
-    REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
+    if (!dementia_dust_stage(ch)) REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
     send_to_char(ch, "Your divine courage overcomes the fear!\r\n");
     act("$n \tWovercomes the \tDfear\tW with courage!\tn\tn", TRUE, ch, 0, 0, TO_ROOM);
     return;
@@ -7679,7 +7679,7 @@ void remove_fear_affects(struct char_data *ch, sbyte display)
       HAS_FEAT(ch, FEAT_RP_FEARLESS_RAGE) && affected_by_spell(ch, SKILL_RAGE))
   {
     REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_FEAR);
-    REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
+    if (!dementia_dust_stage(ch)) REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
     send_to_char(ch, "Your fearless rage overcomes the fear!\r\n");
     act("$n \tWis bolstered by $s fearless rage and overcomes $s \tDfear!\tn\tn", TRUE, ch, 0, 0,
         TO_ROOM);
@@ -7691,7 +7691,7 @@ void remove_fear_affects(struct char_data *ch, sbyte display)
       HAS_FEAT(ch, FEAT_FEARLESS_DEFENSE) && affected_by_spell(ch, SKILL_DEFENSIVE_STANCE))
   {
     REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_FEAR);
-    REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
+    if (!dementia_dust_stage(ch)) REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
     send_to_char(ch, "Your fearless defense overcomes the fear!\r\n");
     act("$n \tWis bolstered by $s fearless defense and overcomes $s \tDfear!\tn\tn", TRUE, ch, 0, 0,
         TO_ROOM);
@@ -7702,7 +7702,7 @@ void remove_fear_affects(struct char_data *ch, sbyte display)
   if ((AFF_FLAGGED(ch, AFF_FEAR) || AFF_FLAGGED(ch, AFF_SHAKEN)) && AFF_FLAGGED(ch, AFF_BRAVERY))
   {
     REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_FEAR);
-    REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
+    if (!dementia_dust_stage(ch)) REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_SHAKEN);
     send_to_char(ch, "Your bravery overcomes the fear!\r\n");
     act("$n \tWovercomes the \tDfear\tW with bravery!\tn\tn", TRUE, ch, 0, 0, TO_ROOM);
     return;
@@ -9482,7 +9482,7 @@ void remove_any_spell_with_aff_flag(struct char_data *ch, struct char_data *vict
   {
     next_af = af->next;
 
-    if (IS_SET_AR(af->bitvector, aff_flag))
+    if (af->spell != AFFECT_DEMENTIA_SYMPTOMS && IS_SET_AR(af->bitvector, aff_flag))
     {
       spell = af->spell;
       if (spell < 1 || spell >= TOP_SPELLS_POWERS_SKILLS_BOMBS)

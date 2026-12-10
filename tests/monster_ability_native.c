@@ -288,6 +288,157 @@ int __wrap_main(int argc, char **argv)
     assert(!crusher->monster_constrict_die && !crusher->monster_curse.chance);
     free(d->olc); d->olc=NULL;
   }
+  {
+    struct char_data *carrier=fixture(800015,true), *victim=fixture(800016,false);
+    struct descriptor_data *d=victim->desc;
+    struct affected_type *infection, *hurt;
+    int before=GET_DEX(victim);
+    char open[]="t", offense[]="1", disease[]="10", quit[]="q";
+    char type[]="type 3", chance[]="chance 100", dc[]="dc 100", clear[]="delete 10";
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=carrier; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,disease);
+    medit_parse(d,type); assert(carrier->monster_disease.dc==12);
+    medit_parse(d,chance); medit_parse(d,dc); medit_parse(d,quit);
+    assert(carrier->monster_disease.type==3 && carrier->monster_disease.chance==100);
+    for (tries=0; tries<50 && !affected_by_spell(victim,AFFECT_DISEASE_INFECTION); tries++)
+      damage(carrier,victim,10,SKILL_HEADBUTT,DAM_BLUDGEON,FALSE);
+    assert(affected_by_spell(victim,AFFECT_DISEASE_INFECTION));
+    for (infection=victim->affected; infection && infection->spell!=AFFECT_DISEASE_INFECTION; infection=infection->next) {}
+    assert(infection && infection->duration>0 && infection->specific==3 && infection->epic_save_dc==100);
+    assert(!affected_by_spell(victim,AFFECT_DISEASE_DAMAGE));
+    for (tries=0; tries<50 && !affected_by_spell(victim,AFFECT_DISEASE_DAMAGE); tries++) {
+      infection->duration=0; affect_update();
+    }
+    assert(affected_by_spell(victim,AFFECT_DISEASE_DAMAGE) && GET_DEX(victim)<before);
+    for (hurt=victim->affected; hurt && hurt->spell!=AFFECT_DISEASE_DAMAGE; hurt=hurt->next) {}
+    assert(hurt); hurt->duration=0; affect_update();
+    assert(hurt->duration==0); /* Damage cannot heal naturally while infected. */
+    call_magic(carrier,victim,NULL,SPELL_REMOVE_DISEASE,0,1,CAST_SPELL);
+    assert(affected_by_spell(victim,AFFECT_DISEASE_INFECTION));
+    infection->epic_save_dc=1;
+    call_magic(carrier,victim,NULL,SPELL_REMOVE_DISEASE,0,30,CAST_SPELL);
+    assert(!affected_by_spell(victim,AFFECT_DISEASE_INFECTION));
+    assert(affected_by_spell(victim,AFFECT_DISEASE_DAMAGE));
+    affect_update(); /* Healing resumes after the infection is cured. */
+    {
+      char *contents=NULL; size_t length=0; FILE *out=open_memstream(&contents,&length);
+      assert(out); assert(write_mobile_espec(1,carrier,out)>=0); fclose(out);
+      assert(strstr(contents,"MonsterDisease: 3 100 100\n")); free(contents);
+    }
+    for (tries=0; tries<50 && !affected_by_spell(victim,AFFECT_DISEASE_INFECTION); tries++)
+      disease_expose(carrier,victim,2,100);
+    assert(affected_by_spell(victim,AFFECT_DISEASE_INFECTION));
+    for (infection=victim->affected; infection && infection->spell!=AFFECT_DISEASE_INFECTION; infection=infection->next) {}
+    infection->epic_save_dc=1;
+    for (tries=0; tries<100 && affected_by_spell(victim,AFFECT_DISEASE_INFECTION); tries++) {
+      for (infection=victim->affected; infection && infection->spell!=AFFECT_DISEASE_INFECTION; infection=infection->next) {}
+      assert(infection); infection->duration=0; affect_update();
+    }
+    assert(!affected_by_spell(victim,AFFECT_DISEASE_INFECTION));
+    medit_parse(d,clear); assert(!carrier->monster_disease.type);
+    free(d->olc); d->olc=NULL;
+  }
+  {
+    struct char_data *source=fixture(800017,true), *victim=fixture(800018,false);
+    struct affected_type *infection;
+    int type;
+    for (type=DISEASE_BUBONIC_PLAGUE; type<=DISEASE_DEMENTIA_DUST; type++) {
+      for (tries=0; tries<100 && !affected_by_spell(victim,AFFECT_DISEASE_INFECTION); tries++)
+        disease_expose(source,victim,type,100);
+      assert(affected_by_spell(victim,AFFECT_DISEASE_INFECTION));
+      for (infection=victim->affected; infection && infection->spell!=AFFECT_DISEASE_INFECTION; infection=infection->next) {}
+      assert(infection && infection->specific==type);
+      if (type==DISEASE_MUMMY_ROT) assert(infection->duration==10);
+      if (type==DISEASE_LEPROSY) assert(infection->duration>=14*SECS_PER_MUD_DAY/6);
+      for (tries=0;tries<50;tries++) {
+        infection->duration=0; affect_update();
+        if ((type==DISEASE_DEMENTIA_DUST && dementia_dust_stage(victim)>0) ||
+            (type!=DISEASE_DEMENTIA_DUST && affected_by_spell(victim,AFFECT_DISEASE_DAMAGE))) break;
+      }
+      assert(tries<50);
+      if (type==DISEASE_BUBONIC_PLAGUE) assert(affected_by_spell(victim,AFFECT_DISEASE_FATIGUE));
+      if (type==DISEASE_DEMENTIA_DUST) {
+        struct affected_type *symptom;
+        assert(dementia_dust_stage(victim)==1 && AFF_FLAGGED(victim,AFF_SHAKEN));
+        LAUGHING_TOUCH_USES(victim)=LAUGHING_TOUCH_USES_PER_DAY(victim);
+        GRAVE_TOUCH_USES(victim)=GRAVE_TOUCH_USES_PER_DAY(victim);
+        for (tries=0; tries<100 && dementia_dust_stage(victim)<2; tries++) {
+          infection->duration=0; affect_update();
+        }
+        assert(dementia_dust_stage(victim)==2);
+        assert(LAUGHING_TOUCH_USES_PER_DAY(victim)==3 && GRAVE_TOUCH_USES_PER_DAY(victim)==3);
+        assert(LAUGHING_TOUCH_USES(victim)<=3 && GRAVE_TOUCH_USES(victim)<=3);
+        for (tries=0; tries<100 && dementia_dust_stage(victim)<3; tries++) {
+          infection->duration=0; affect_update();
+        }
+        for (symptom=victim->affected; symptom && symptom->spell!=AFFECT_DEMENTIA_SYMPTOMS; symptom=symptom->next) {}
+        assert(symptom && dementia_dust_stage(victim)==3);
+        symptom->epic_baseline=fixture_time/6; symptom->epic_flags=1;
+        assert(dementia_dust_action_lost(victim) && dementia_dust_action_lost(victim));
+        symptom->epic_flags=0;
+        assert(!dementia_dust_action_lost(victim));
+        for (tries=0; tries<100 && dementia_dust_stage(victim)<4; tries++) {
+          infection->duration=0; affect_update();
+        }
+        assert(dementia_dust_stage(victim)==4);
+        FIGHTING(victim)=source;
+        for (tries=0; tries<100 && infection->epic_flags!=1; tries++) {
+          infection->duration=0; affect_update();
+        }
+        assert(infection->epic_flags==1 && dementia_dust_stage(victim)==4);
+        affect_update();
+        assert(dementia_dust_stage(victim)==4 && FIGHTING(victim)==source);
+        FIGHTING(victim)=NULL;
+        affect_update();
+        assert(dementia_dust_stage(victim)==5);
+        for (symptom=victim->affected; symptom && symptom->spell!=AFFECT_DEMENTIA_SYMPTOMS; symptom=symptom->next) {}
+        assert(symptom);
+        /* If the first save succeeded, retry hourly cycles until one fails. */
+        for (tries=0; tries<100 && !dementia_dust_comatose(victim); tries++) {
+          fixture_time+=3*SECS_PER_MUD_HOUR; dementia_dust_sleep_update();
+        }
+        assert(dementia_dust_comatose(victim) && AFF_FLAGGED(victim,AFF_SLEEP) && GET_POS(victim)==POS_SLEEPING);
+        change_position(victim,POS_STANDING);
+        assert(GET_POS(victim)==POS_SLEEPING);
+        fixture_time+=29; affect_update();
+        assert(dementia_dust_comatose(victim));
+        fixture_time++; affect_update();
+        assert(!dementia_dust_comatose(victim) && !AFF_FLAGGED(victim,AFF_SLEEP) && GET_POS(victim)==POS_RECLINING);
+        symptom->epic_source=fixture_time+3*SECS_PER_MUD_HOUR; symptom->epic_save_dc=100;
+        fixture_time+=3*SECS_PER_MUD_HOUR-1; dementia_dust_sleep_update();
+        assert(!dementia_dust_comatose(victim));
+        FIGHTING(victim)=source;
+        fixture_time++; dementia_dust_sleep_update();
+        assert(!dementia_dust_comatose(victim));
+        FIGHTING(victim)=NULL;
+        for (tries=0; tries<100 && !dementia_dust_comatose(victim); tries++) {
+          fixture_time+=3*SECS_PER_MUD_HOUR; dementia_dust_sleep_update();
+        }
+        assert(dementia_dust_comatose(victim));
+        infection->epic_save_dc=1;
+        call_magic(source,victim,NULL,SPELL_REMOVE_DISEASE,0,30,CAST_SPELL);
+        assert(!affected_by_spell(victim,AFFECT_DISEASE_INFECTION));
+        assert(dementia_dust_stage(victim)==5);
+        call_magic(source,victim,NULL,SPELL_RESTORATION,0,30,CAST_SPELL);
+        assert(dementia_dust_stage(victim)==0);
+      } else if (type==DISEASE_MUMMY_ROT) {
+        infection->epic_save_dc=1;
+        call_magic(source,victim,NULL,SPELL_REMOVE_DISEASE,0,30,CAST_SPELL);
+        assert(disease_has_mummy_rot(victim));
+        call_magic(source,victim,NULL,SPELL_REMOVE_CURSE,0,30,CAST_SPELL);
+        assert(infection->epic_baseline==fixture_time+60);
+        fixture_time+=61;
+        call_magic(source,victim,NULL,SPELL_REMOVE_DISEASE,0,30,CAST_SPELL);
+        assert(disease_has_mummy_rot(victim));
+        call_magic(source,victim,NULL,SPELL_REMOVE_CURSE,0,30,CAST_SPELL);
+        call_magic(source,victim,NULL,SPELL_REMOVE_DISEASE,0,30,CAST_SPELL);
+        assert(!disease_has_mummy_rot(victim));
+      } else affect_from_char(victim,AFFECT_DISEASE_INFECTION);
+      affect_from_char(victim,AFFECT_DISEASE_DAMAGE);
+      affect_from_char(victim,AFFECT_DISEASE_FATIGUE);
+      affect_from_char(victim,AFFECT_MONSTER_ABILITY_DRAIN);
+    }
+  }
   puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;
 }

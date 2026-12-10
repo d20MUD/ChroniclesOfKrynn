@@ -1587,6 +1587,7 @@ void heartbeat(int heart_pulse)
   if (!(heart_pulse % PASSES_PER_SEC))
   { /* EVERY second */
     next_tick--;
+    dementia_dust_sleep_update();
     check_linkdead_players();
     travel_tickdown();
     self_buffing();

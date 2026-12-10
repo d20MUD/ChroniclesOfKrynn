@@ -737,6 +737,7 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_BURN_EDIT 8822
 #define MEDIT_MONSTER_CONSTRICT_EDIT 8823
 #define MEDIT_MONSTER_CURSE_EDIT 8824
+#define MEDIT_MONSTER_DISEASE_EDIT 8825
 
 /* These offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
@@ -749,7 +750,8 @@ static bool medit_monster_ability_is_set(struct descriptor_data *d, int category
                            (index == 5 && OLC_MOB(d)->monster_breath.type != 0) ||
                            (index == 6 && OLC_MOB(d)->monster_burn.die != 0) ||
                            (index == 7 && OLC_MOB(d)->monster_constrict_die != 0) ||
-                           (index == 8 && OLC_MOB(d)->monster_curse.chance != 0));
+                           (index == 8 && OLC_MOB(d)->monster_curse.chance != 0) ||
+                           (index == 9 && OLC_MOB(d)->monster_disease.type != 0));
 }
 
 static void medit_monster_reference_menu(struct descriptor_data *d, int category)
@@ -778,7 +780,7 @@ static void medit_monster_reference_menu(struct descriptor_data *d, int category
     }
     write_to_output(d, "\r\nType help <number or ability name> for a description; Q to go back.\r\n"
                     "Use delete <number> to clear a set ability. Existing mechanics may be configured elsewhere in medit.\r\n"
-                    "In Offense, select 1-9 to configure an ability: ");
+                    "In Offense, select 1-10 to configure an ability: ");
     OLC_MODE(d) = MEDIT_MONSTER_CATEGORY_FIRST + category;
   }
 }
@@ -868,10 +870,20 @@ static void medit_monster_new_offense_menu(struct descriptor_data *d, int index)
   else if (index == 7)
     write_to_output(d, "%sdice%s: %s1d%d%s\r\nSet using: dice <0-100> (die size; 0 disables); %sQ%s to return: ",
                     grn,nrm,yel,mob->monster_constrict_die,nrm,grn,nrm);
-  else
+  else if (index == 8)
     write_to_output(d, "%schance%s: %s%d%%%s   %sdc%s: %s%d%s\r\nSet using: chance <0-100>, dc <1-100>; %sQ%s to return: ",
                     grn,nrm,yel,mob->monster_curse.chance,nrm,grn,nrm,yel,mob->monster_curse.dc,nrm,grn,nrm);
-  OLC_MODE(d) = index == 7 ? MEDIT_MONSTER_CONSTRICT_EDIT : index == 8 ? MEDIT_MONSTER_CURSE_EDIT : MEDIT_MONSTER_RAGE_EDIT + (index - 4);
+  else
+    write_to_output(d, "%stype%s: %s%d%s   %schance%s: %s%d%%%s   %sdc%s: %s%d%s\r\n"
+                    "Types: 0=off, 1=blinding sickness, 2=cackle fever, 3=filth fever, 4=mindfire,\r\n"
+                    "       5=red ache, 6=shakes, 7=slimy doom, 8=bubonic plague,\r\n"
+                    "       9=demon fever, 10=devil chills, 11=leprosy, 12=mummy rot,\r\n"
+                    "       13=dementia dust. Saves: Fortitude.\r\n"
+                    "Set using: type <0-13>, chance <0-100>, dc <1-100>; %sQ%s to return: ",
+                    grn,nrm,yel,mob->monster_disease.type,nrm,grn,nrm,yel,mob->monster_disease.chance,nrm,
+                    grn,nrm,yel,mob->monster_disease.dc,nrm,grn,nrm);
+  OLC_MODE(d) = index == 7 ? MEDIT_MONSTER_CONSTRICT_EDIT : index == 8 ? MEDIT_MONSTER_CURSE_EDIT :
+                index == 9 ? MEDIT_MONSTER_DISEASE_EDIT : MEDIT_MONSTER_RAGE_EDIT + (index - 4);
 }
 
 static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
@@ -879,9 +891,9 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
-  if (OLC_MODE(d) >= MEDIT_MONSTER_RAGE_EDIT && OLC_MODE(d) <= MEDIT_MONSTER_CURSE_EDIT)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_RAGE_EDIT && OLC_MODE(d) <= MEDIT_MONSTER_DISEASE_EDIT)
   {
-    int index = OLC_MODE(d) == MEDIT_MONSTER_CONSTRICT_EDIT ? 7 : OLC_MODE(d) == MEDIT_MONSTER_CURSE_EDIT ? 8 : 4 + OLC_MODE(d) - MEDIT_MONSTER_RAGE_EDIT, number;
+    int index = OLC_MODE(d) == MEDIT_MONSTER_DISEASE_EDIT ? 9 : OLC_MODE(d) == MEDIT_MONSTER_CONSTRICT_EDIT ? 7 : OLC_MODE(d) == MEDIT_MONSTER_CURSE_EDIT ? 8 : 4 + OLC_MODE(d) - MEDIT_MONSTER_RAGE_EDIT, number;
     char field[32], value[32], extra[2];
     struct char_data *mob = OLC_MOB(d);
     if (!strcasecmp(arg, "q")) { medit_monster_reference_menu(d, 0); return; }
@@ -898,7 +910,16 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     else if (index == 7 && !strcasecmp(field, "dice") && number <= 100) mob->monster_constrict_die = number;
     else if (index == 8 && !strcasecmp(field, "chance") && number <= 100) mob->monster_curse.chance = number;
     else if (index == 8 && !strcasecmp(field, "dc") && number >= 1 && number <= 100) mob->monster_curse.dc = number;
+    else if (index == 9 && !strcasecmp(field, "type") && number <= NUM_MONSTER_DISEASES) mob->monster_disease.type = number;
+    else if (index == 9 && !strcasecmp(field, "chance") && number <= 100) mob->monster_disease.chance = number;
+    else if (index == 9 && !strcasecmp(field, "dc") && number >= 1 && number <= 100) mob->monster_disease.dc = number;
     else { write_to_output(d, "Invalid field or value: "); return; }
+    if (index == 9 && !strcasecmp(field, "type") && number > 0)
+    {
+      static const int disease_dcs[] = { 0, 16, 16, 12, 12, 15, 13, 14, 17, 18, 14, 12, 16, 14 };
+      mob->monster_disease.dc = disease_dcs[number];
+    }
+    if (index == 9 && !mob->monster_disease.dc) mob->monster_disease.dc = 10;
     if (index == 8 && !mob->monster_curse.dc) mob->monster_curse.dc = 10;
     if (index == 5 && !mob->monster_breath.recharge) mob->monster_breath.recharge = 1;
     if (index == 6 && !mob->monster_burn.dc) mob->monster_burn.dc = 10;
@@ -981,6 +1002,8 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category == 0 && (!strcmp(arg, "10") || !strcasecmp(arg, "disease")))
+  { medit_monster_new_offense_menu(d, 9); return; }
   if (category == 0 && (!strcmp(arg, "8") || !strcasecmp(arg, "constrict")))
   { medit_monster_new_offense_menu(d, 7); return; }
   if (category == 0 && (!strcmp(arg, "9") || !strcasecmp(arg, "curse")))
@@ -1014,6 +1037,12 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
+    }
+    if (category == 0 && choice == 10)
+    {
+      memset(&OLC_MOB(d)->monster_disease, 0, sizeof(OLC_MOB(d)->monster_disease));
+      OLC_VAL(d) = 1; medit_monster_reference_menu(d, category);
+      write_to_output(d, "\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
     if (category == 0 && (choice == 8 || choice == 9))
     {
@@ -1345,7 +1374,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_CURSE_EDIT)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_DISEASE_EDIT)
   {
     medit_monster_reference_parse(d, arg);
     return;

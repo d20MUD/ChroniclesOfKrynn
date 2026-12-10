@@ -12,7 +12,7 @@ static const struct monster_reference_entry monster_reference_0[] = {
   {"Burn", "Melee hits deal extra fire damage. The DC sets the Reflex save to avoid burning for 1d4 rounds; the initial fire damage applies even on a successful save. Unarmed or natural attacks against the creature can also cause burn. Rollfire attempts another Reflex save at +4 to extinguish the flames.", 1},
   {"Constrict", "A successful grapple, reversal or pin check deals extra bludgeoning damage. The creature can attempt grapples during combat.", 1},
   {"Curse", "A hit can inflict a lasting -2 penalty to attack rolls, damage rolls and Will saves. A Will save against the configured DC prevents it; remove curse ends it.", 1},
-  {"Disease", "An attack exposes the target to a disease with its own onset and effects.", 1},
+  {"Disease", "An injury from a successful attack can expose its target to the selected disease. All listed diseases use injury transmission. A Fortitude save prevents infection. After onset, periodic saves can prevent symptoms and may cure the disease. Some diseases require magical cures. Remove disease requires a caster level check against the DC and does not heal accumulated damage.", 1},
   {"Distraction", "The creature can nauseate vulnerable creatures in its space.", 0},
   {"Energy Drain", "An attack bestows negative levels on its target.", 1},
   {"Engulf", "The creature moves over opponents and traps them inside its body.", 0},

@@ -789,6 +789,10 @@ static int savingthrow_resolve(struct char_data *ch, struct char_data *vict, int
   if (GET_POS(vict) == POS_DEAD)
     return (FALSE); /* Guess you failed, since you are DEAD. */
 
+  /* Dementia dust weakens the victim's spell and spell-like ability DCs. */
+  if (ch && (casttype == CAST_SPELL || casttype == CAST_INNATE))
+    challenge -= 2 * MIN(2, dementia_dust_stage(ch));
+
   /* compute DC of savingthrow here, note we already have base of 10 */
   switch (casttype)
   {
@@ -1594,6 +1598,273 @@ void oracle_life_link_tick(struct char_data *ch)
     }
 }
 
+/* Standard disease rules. The infection and its accumulated ability damage
+ * are separate saved affects, so curing an infection does not heal its damage. */
+static const char *const disease_names[] = { "none", "blinding sickness", "cackle fever",
+  "filth fever", "mindfire", "red ache", "shakes", "slimy doom",
+  "bubonic plague", "demon fever", "devil chills", "leprosy", "mummy rot", "dementia dust" };
+
+static bool has_disease_type(struct char_data *victim, int type)
+{
+  struct affected_type *af;
+  for (af = victim->affected; af; af = af->next)
+    if (af->spell == AFFECT_DISEASE_INFECTION && af->specific == type) return TRUE;
+  return FALSE;
+}
+
+bool disease_has_mummy_rot(struct char_data *victim)
+{ return victim && has_disease_type(victim, DISEASE_MUMMY_ROT); }
+
+int dementia_dust_stage(struct char_data *victim)
+{
+  struct affected_type *af;
+  if (!victim) return 0;
+  for (af=victim->affected; af; af=af->next)
+    if (af->spell==AFFECT_DEMENTIA_SYMPTOMS) return af->modifier;
+  return 0;
+}
+
+bool dementia_dust_comatose(struct char_data *victim)
+{
+  struct affected_type *af;
+  if (!victim) return FALSE;
+  for (af = victim->affected; af; af = af->next)
+    if (af->spell == AFFECT_DEMENTIA_SYMPTOMS)
+      return af->modifier >= 5 && af->epic_save_type != 0;
+  return FALSE;
+}
+
+static void dementia_coma_check(struct char_data *victim, struct affected_type *af)
+{
+  if (FIGHTING(victim) || GET_POS(victim) <= POS_STUNNED) return;
+  if (savingthrow_destiny(NULL, victim, SAVING_FORT,
+                         af->epic_save_dc > 0 ? af->epic_save_dc : 14, SPELL_CONTAGION))
+  {
+    send_to_char(victim, "You hold the dementia's drowsiness at bay.\r\n");
+    return;
+  }
+  af->epic_save_type = 1;
+  af->epic_cast_serial = (int64_t)time(NULL) + 30;
+  SET_BIT_AR(af->bitvector, AFF_SLEEP);
+  affect_total(victim);
+  if (GET_POS(victim) > POS_SLEEPING) change_position(victim, POS_SLEEPING);
+  send_to_char(victim, "Dementia overwhelms you and you fall into a deep sleep.\r\n");
+}
+
+static void dementia_sleep_update(struct char_data *victim, struct affected_type *af)
+{
+  if (af->epic_save_dc <= 0)
+  {
+    struct affected_type *infection;
+    for (infection=victim->affected; infection; infection=infection->next)
+      if (infection->spell == AFFECT_DISEASE_INFECTION &&
+          infection->specific == DISEASE_DEMENTIA_DUST) break;
+    af->epic_save_dc = infection ? infection->epic_save_dc : 14;
+  }
+  /* Also convert symptom records created before timed coma was introduced. */
+  if (IS_SET_AR(af->bitvector, AFF_SLEEP) &&
+      (!af->epic_save_type || af->epic_cast_serial <= (int64_t)time(NULL)))
+  {
+    af->epic_save_type = 0;
+    af->epic_cast_serial = 0;
+    REMOVE_BIT_AR(af->bitvector, AFF_SLEEP);
+    REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_SLEEP);
+    affect_total(victim);
+    if (!AFF_FLAGGED(victim, AFF_SLEEP) && GET_POS(victim) == POS_SLEEPING)
+      change_position(victim, POS_RECLINING);
+    send_to_char(victim, "The deep sleep releases its hold on you.\r\n");
+  }
+  if (af->epic_source <= 0)
+    af->epic_source = time(NULL) + 3 * SECS_PER_MUD_HOUR;
+  else if (af->epic_source <= time(NULL))
+  {
+    af->epic_source = time(NULL) + 3 * SECS_PER_MUD_HOUR;
+    if (!af->epic_save_type) dementia_coma_check(victim, af);
+  }
+}
+
+void dementia_dust_sleep_update(void)
+{
+  struct char_data *victim;
+  struct affected_type *af;
+  for (victim=character_list; victim; victim=victim->next)
+    for (af=victim->affected; af; af=af->next)
+      if (af->spell == AFFECT_DEMENTIA_SYMPTOMS && af->modifier >= 5)
+      { dementia_sleep_update(victim, af); break; }
+}
+
+bool dementia_dust_action_lost(struct char_data *victim)
+{
+  struct affected_type *af;
+  int64_t round;
+  if (dementia_dust_stage(victim) < 3) return FALSE;
+  if (dementia_dust_comatose(victim)) return TRUE;
+  for (af=victim->affected; af && af->spell!=AFFECT_DEMENTIA_SYMPTOMS; af=af->next) {}
+  if (!af) return FALSE;
+  round=(int64_t)time(NULL)/6;
+  if (af->epic_baseline != round)
+  { af->epic_baseline=round; af->epic_flags=rand_number(0,1); }
+  return af->epic_flags != 0;
+}
+
+static void dementia_set_stage(struct char_data *victim, int stage, int dc)
+{
+  struct affected_type symptom, *af;
+  int old_stage = dementia_dust_stage(victim);
+  if (!IS_NPC(victim) && old_stage < 2 && stage >= 2)
+  {
+    int bonus = MAX(0, GET_CHA_BONUS(victim));
+    LAUGHING_TOUCH_USES(victim) = MAX(0, LAUGHING_TOUCH_USES(victim) - bonus);
+    GRAVE_TOUCH_USES(victim) = MAX(0, GRAVE_TOUCH_USES(victim) - bonus);
+  }
+  for (af=victim->affected; af && af->spell!=AFFECT_DEMENTIA_SYMPTOMS; af=af->next) {}
+  if (af) affect_remove(victim,af);
+  new_affect(&symptom); symptom.spell=AFFECT_DEMENTIA_SYMPTOMS;
+  symptom.duration=-1; symptom.modifier=stage; symptom.epic_save_dc=dc;
+  if (stage >= 5) symptom.epic_source = time(NULL) + 3 * SECS_PER_MUD_HOUR;
+  if (stage>=1) SET_BIT_AR(symptom.bitvector,AFF_SHAKEN);
+  affect_to_char(victim,&symptom);
+  switch (stage) {
+    case 1: send_to_char(victim,"Your thoughts grow unsteady and fear clouds your mind.\r\n"); break;
+    case 2: send_to_char(victim,"Your mental strength and command of magic falter.\r\n"); break;
+    case 3: send_to_char(victim,"Your thoughts wander beyond your control.\r\n"); break;
+    case 4: send_to_char(victim,"The world twists into strange and unfamiliar shapes.\r\n"); break;
+    case 5: send_to_char(victim,"You struggle to hold onto consciousness.\r\n"); break;
+  }
+  if (stage>=5) {
+    for (af=victim->affected; af && af->spell!=AFFECT_DEMENTIA_SYMPTOMS; af=af->next) {}
+    if (af) dementia_coma_check(victim, af);
+  }
+}
+
+static bool mummy_curse_lifted(const struct affected_type *af)
+{ return af->specific != DISEASE_MUMMY_ROT || (af->epic_baseline > 0 && time(NULL) <= af->epic_baseline); }
+
+static void disease_cure_available(struct char_data *victim)
+{
+  struct affected_type *af, *next;
+  for (af=victim->affected; af; af=next)
+  {
+    next=af->next;
+    if (af->spell==AFFECT_DISEASE_INFECTION && af->specific!=DISEASE_MUMMY_ROT) affect_remove(victim,af);
+  }
+}
+
+bool disease_expose(struct char_data *source, struct char_data *victim, int type, int dc)
+{
+  struct affected_type af;
+  int onset;
+  if (!victim || type < 1 || type > NUM_MONSTER_DISEASES || dc < 1 || dc > 100 ||
+      !can_disease(victim) || has_disease_type(victim, type) ||
+      savingthrow_destiny(source, victim, SAVING_FORT, dc, SPELL_CONTAGION)) return FALSE;
+  onset = type == DISEASE_DEMENTIA_DUST ? 7 : (type == 1 || type == 3 || type == 5) ? dice(1, 3) :
+          type == DISEASE_DEVIL_CHILLS ? dice(1, 4) : type == DISEASE_LEPROSY ? dice(2,4)*7 : 1;
+  new_affect(&af); af.spell = AFFECT_DISEASE_INFECTION; af.specific = type;
+  af.duration = type == DISEASE_MUMMY_ROT ? 10 : onset * (SECS_PER_MUD_DAY / 6);
+  af.epic_save_dc = dc;
+  SET_BIT_AR(af.bitvector, AFF_DISEASE); affect_to_char(victim, &af);
+  send_to_char(victim, "You have contracted %s.\r\n", disease_names[type]);
+  return TRUE;
+}
+
+static void disease_apply_damage(struct char_data *victim, int disease, int location, int amount, bool drain)
+{
+  struct affected_type af, *old;
+  int score = location == APPLY_STR ? GET_STR(victim) : location == APPLY_DEX ? GET_DEX(victim) :
+              location == APPLY_CON ? GET_CON(victim) : location == APPLY_INT ? GET_INT(victim) :
+              location == APPLY_CHA ? GET_CHA(victim) : GET_WIS(victim);
+  int spell = drain ? AFFECT_MONSTER_ABILITY_DRAIN : AFFECT_DISEASE_DAMAGE;
+  amount = MIN(amount, MAX(0, score - 1));
+  if (amount <= 0) return;
+  new_affect(&af); af.spell = spell; af.location = location; af.modifier = -amount;
+  af.bonus_type = BONUS_TYPE_UNDEFINED; af.specific = disease; af.duration = drain ? -1 : SECS_PER_MUD_DAY / 6;
+  for (old = victim->affected; old; old = old->next)
+    if (old->spell == spell && old->location == location && old->specific == disease)
+    { af.modifier += old->modifier; af.duration = old->duration; affect_remove(victim, old); break; }
+  affect_to_char(victim, &af);
+  send_to_char(victim, "Your disease causes %d point%s of ability %s.\r\n", amount,
+               amount == 1 ? "" : "s", drain ? "drain" : "damage");
+}
+
+static void disease_tick(struct char_data *victim, struct affected_type *af)
+{
+  int type = af->specific, amount, drain = 0;
+  if (type < 1 || type > NUM_MONSTER_DISEASES || af->epic_save_dc < 1 || !can_disease(victim))
+  { affect_remove(victim, af); return; }
+  if (type == DISEASE_DEMENTIA_DUST && af->epic_flags == 1)
+  {
+    if (!FIGHTING(victim)) {
+      af->epic_flags = 0;
+      dementia_set_stage(victim, 5, af->epic_save_dc);
+    }
+    return;
+  }
+  if (af->duration > 0) { af->duration--; return; }
+  af->duration = (type == DISEASE_LEPROSY || type == DISEASE_DEMENTIA_DUST ? 7 : 1) * (SECS_PER_MUD_DAY / 6);
+  if (savingthrow_destiny(NULL, victim, SAVING_FORT,
+                          type == DISEASE_LEPROSY ? MIN(100,af->epic_save_dc+8) : af->epic_save_dc,
+                          SPELL_CONTAGION))
+  {
+    if (type == DISEASE_MUMMY_ROT || type == DISEASE_DEMENTIA_DUST) return;
+    if (++af->modifier >= (type == DISEASE_DEVIL_CHILLS ? 3 : 2))
+    { send_to_char(victim, "You recover from %s.\r\n", disease_names[type]); affect_remove(victim, af); }
+    return;
+  }
+  af->modifier = 0;
+  send_to_char(victim, "You suffer the effects of %s.\r\n", disease_names[type]);
+  switch (type)
+  {
+    case 1:
+      amount = dice(1,4); disease_apply_damage(victim,type,APPLY_STR,amount,FALSE);
+      if (amount > 2 && !savingthrow_destiny(NULL,victim,SAVING_FORT,af->epic_save_dc,SPELL_CONTAGION) &&
+          !AFF_FLAGGED(victim,AFF_BLIND))
+      { struct affected_type blind; new_affect(&blind); blind.spell = SPELL_BLINDNESS; blind.duration = -1;
+        SET_BIT_AR(blind.bitvector,AFF_BLIND); affect_to_char(victim,&blind); }
+      break;
+    case 2: disease_apply_damage(victim,type,APPLY_WIS,dice(1,6),FALSE); break;
+    case 3: disease_apply_damage(victim,type,APPLY_DEX,dice(1,3),FALSE);
+            disease_apply_damage(victim,type,APPLY_CON,dice(1,3),FALSE); break;
+    case 4: disease_apply_damage(victim,type,APPLY_INT,dice(1,4),FALSE); break;
+    case 5: disease_apply_damage(victim,type,APPLY_STR,dice(1,6),FALSE); break;
+    case 6: disease_apply_damage(victim,type,APPLY_DEX,dice(1,8),FALSE); break;
+    case 7:
+      amount = dice(1,4);
+      if (!savingthrow_destiny(NULL,victim,SAVING_FORT,af->epic_save_dc,SPELL_CONTAGION)) drain = 1;
+      disease_apply_damage(victim,type,APPLY_CON,amount-drain,FALSE);
+      if (drain) disease_apply_damage(victim,type,APPLY_CON,1,TRUE);
+      break;
+    case DISEASE_BUBONIC_PLAGUE:
+      disease_apply_damage(victim,type,APPLY_CON,dice(1,4),FALSE);
+      disease_apply_damage(victim,type,APPLY_CHA,1,FALSE);
+      if (!affected_by_spell(victim,AFFECT_DISEASE_FATIGUE))
+      { struct affected_type fatigue; new_affect(&fatigue); fatigue.spell=AFFECT_DISEASE_FATIGUE;
+        fatigue.duration=-1; SET_BIT_AR(fatigue.bitvector,AFF_FATIGUED); affect_to_char(victim,&fatigue); }
+      break;
+    case DISEASE_DEMON_FEVER:
+      amount = dice(1,6);
+      if (!savingthrow_destiny(NULL,victim,SAVING_FORT,af->epic_save_dc,SPELL_CONTAGION)) drain = 1;
+      disease_apply_damage(victim,type,APPLY_CON,amount-drain,FALSE);
+      if (drain) disease_apply_damage(victim,type,APPLY_CON,1,TRUE);
+      break;
+    case DISEASE_DEVIL_CHILLS: disease_apply_damage(victim,type,APPLY_STR,dice(1,4),FALSE); break;
+    case DISEASE_LEPROSY: disease_apply_damage(victim,type,APPLY_CHA,dice(1,2),FALSE); break;
+    case DISEASE_MUMMY_ROT:
+      disease_apply_damage(victim,type,APPLY_CON,dice(1,6),FALSE);
+      disease_apply_damage(victim,type,APPLY_CHA,dice(1,6),FALSE); break;
+    case DISEASE_DEMENTIA_DUST:
+      amount = dementia_dust_stage(victim) + 1;
+      if (amount >= 6)
+      {
+        send_to_char(victim, "The dementia dust overwhelms your mind.\r\n");
+        die(victim,victim);
+        return;
+      }
+      if (amount == 5 && FIGHTING(victim)) { af->epic_flags = 1; return; }
+      dementia_set_stage(victim,amount,af->epic_save_dc);
+      break;
+  }
+}
+
 void affect_update(void)
 {
   struct affected_type *af, *next;
@@ -1639,11 +1910,38 @@ void affect_update(void)
     { /* loop his/her aff list */
       processed_affects++;
       next = af->next;
+      if (af->spell == AFFECT_DEMENTIA_SYMPTOMS && af->modifier >= 5)
+        dementia_sleep_update(i, af);
       if(af->legendary_expiry>0) {
         if(af->legendary_expiry<=legendary_effects_now())affect_remove(i,af);
         continue;
       }
-      if (af->spell == AFFECT_MONSTER_ABILITY_DAMAGE && af->duration == 0)
+      if (af->spell == AFFECT_DISEASE_FATIGUE)
+      {
+        struct affected_type *symptom;
+        for (symptom=i->affected; symptom; symptom=symptom->next)
+          if (symptom->spell==AFFECT_DISEASE_DAMAGE && symptom->specific==DISEASE_BUBONIC_PLAGUE && symptom->location==APPLY_CON) break;
+        if (!symptom) affect_remove(i,af);
+        continue;
+      }
+      if (af->spell == AFFECT_DISEASE_INFECTION)
+      {
+        struct affected_type *current;
+        long victim_id=GET_ID(i);
+        bool terminal_dementia = af->specific == DISEASE_DEMENTIA_DUST && dementia_dust_stage(i) >= 5;
+        disease_tick(i, af);
+        if (find_char(victim_id)!=i) break;
+        /* A disease tick can replace a later damage affect. Re-read the next
+         * pointer from the infection if it survived the tick. */
+        for (current = i->affected; current && current != af; current = current->next) {}
+        if (current) next = current->next;
+        else if (terminal_dementia) next = i->affected;
+        continue;
+      }
+      if ((af->spell == AFFECT_DISEASE_DAMAGE || af->spell == AFFECT_MONSTER_ABILITY_DAMAGE) &&
+          disease_has_mummy_rot(i)) continue;
+      if (af->spell == AFFECT_DISEASE_DAMAGE && has_disease_type(i, af->specific)) continue;
+      if ((af->spell == AFFECT_MONSTER_ABILITY_DAMAGE || af->spell == AFFECT_DISEASE_DAMAGE) && af->duration == 0)
       {
         struct affected_type healed = *af;
         healed.modifier++;
@@ -14881,9 +15179,12 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
       }
       else if (AFF_FLAGGED(victim, AFF_DISEASE))
       {
+        disease_cure_available(victim);
         if (affected_by_spell(victim, SPELL_EYEBITE))
           affect_from_char(victim, SPELL_EYEBITE);
-        if (AFF_FLAGGED(victim, AFF_DISEASE))
+        if (affected_by_spell(victim, SPELL_CONTAGION))
+          affect_from_char(victim, SPELL_CONTAGION);
+        if (AFF_FLAGGED(victim, AFF_DISEASE) && !affected_by_spell(victim,AFFECT_DISEASE_INFECTION))
           REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_DISEASE);
         send_to_char(victim, "\tGThe disease is cured!\tn\r\n");
         if (ch != victim)
@@ -14970,6 +15271,12 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
       level += weather_info.moons.nuitari_lv;
   }
 
+  if (spellnum == SPELL_REMOVE_CURSE)
+    for (af=victim->affected; af; af=af->next)
+      if (af->spell==AFFECT_DISEASE_INFECTION && af->specific==DISEASE_MUMMY_ROT &&
+          d20(ch)+level >= af->epic_save_dc)
+      { af->epic_baseline=(int64_t)time(NULL)+60; found=TRUE; }
+
   /* Remove individual records safely: one spell can carry several symptoms. */
   if (spellnum == SPELL_PANACEA)
   {
@@ -14977,18 +15284,26 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
     for (af = victim->affected; af; af = next)
     {
       next = af->next;
-      if (IS_SET_AR(af->bitvector, AFF_POISON) || IS_SET_AR(af->bitvector, AFF_DISEASE) ||
-          is_poison_spell(af->spell))
+      if ((IS_SET_AR(af->bitvector, AFF_POISON) || IS_SET_AR(af->bitvector, AFF_DISEASE) ||
+           is_poison_spell(af->spell)) &&
+          (af->spell != AFFECT_DISEASE_INFECTION || af->specific != DISEASE_MUMMY_ROT))
         affect_remove(victim, af);
     }
     REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_POISON);
-    REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_DISEASE);
+    if (!affected_by_spell(victim,AFFECT_DISEASE_INFECTION))
+      REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_DISEASE);
     return;
   }
 
   switch (spellnum)
   {
   case SPELL_HEAL:
+    if (affected_by_spell(victim,AFFECT_DEMENTIA_SYMPTOMS))
+      affect_from_char(victim,AFFECT_DEMENTIA_SYMPTOMS);
+    /* Heal cures infections but leaves the ability damage to recover normally. */
+    disease_cure_available(victim);
+    if (affected_by_spell(victim, SPELL_CONTAGION)) affect_from_char(victim, SPELL_CONTAGION);
+    if (affected_by_spell(victim, SPELL_EYEBITE)) affect_from_char(victim, SPELL_EYEBITE);
     /* Heal also restores health, so don't give the "no effect" message if the
      * target isn't afflicted by the 'blindness' spell. */
     msg_not_affected = FALSE;
@@ -15196,6 +15511,8 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
 
   /* The builder-configured effects are distinct so drain never expires naturally.
    * Lesser restoration removes one affected score; restoration removes all. */
+  if (spellnum == SPELL_RESTORATION && affected_by_spell(victim,AFFECT_DEMENTIA_SYMPTOMS))
+    affect_from_char(victim,AFFECT_DEMENTIA_SYMPTOMS);
   if (spellnum == SPELL_LESSER_RESTORATION || spellnum == SPELL_RESTORATION)
   {
     struct affected_type *next;
@@ -15203,7 +15520,8 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
     for (af = victim->affected; af; af = next)
     {
       next = af->next;
-      if (af->spell != AFFECT_MONSTER_ABILITY_DAMAGE && af->spell != AFFECT_MONSTER_ABILITY_DRAIN)
+      if (af->spell != AFFECT_MONSTER_ABILITY_DAMAGE && af->spell != AFFECT_MONSTER_ABILITY_DRAIN &&
+          af->spell != AFFECT_DISEASE_DAMAGE)
         continue;
       affect_remove(victim, af);
       restored = TRUE;
@@ -15284,10 +15602,26 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
     return;
   }
 
+  /* Standard diseases require a caster-level check against their save DC.
+   * Check each infection separately; failure leaves that infection intact. */
+  if (spellnum == SPELL_REMOVE_DISEASE)
+  {
+    struct affected_type *next;
+    for (af = victim->affected; af; af = next)
+    {
+      next = af->next;
+      if (af->spell == AFFECT_DISEASE_INFECTION && mummy_curse_lifted(af) &&
+          d20(ch) + level >= af->epic_save_dc)
+      { affect_remove(victim, af); found = TRUE; }
+    }
+  }
+
   /* this is to try and clean up bits related to the spell */
   for (af = victim->affected; af; )
   {
-    if (af->spell && ((affect && IS_SET_AR(af->bitvector, affect)) ||
+    if (af->spell && af->spell != AFFECT_DEMENTIA_SYMPTOMS &&
+        !(spellnum == SPELL_REMOVE_DISEASE && af->spell == AFFECT_DISEASE_INFECTION) &&
+        ((affect && IS_SET_AR(af->bitvector, affect)) ||
                       (affect2 && IS_SET_AR(af->bitvector, affect2))))
     {
       /* Removing one spell may free several affects, including af and its
@@ -15299,6 +15633,10 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
     else
       af = af->next;
   }
+
+  if (spellnum == SPELL_REMOVE_DISEASE && !found &&
+      affected_by_spell(victim, AFFECT_DISEASE_INFECTION))
+  { send_to_char(ch, "The disease resists your magic.\r\n"); return; }
 
   if (!found && !affected_by_spell(victim, spell) && !AFF_FLAGGED(victim, affect))
   {
@@ -15320,8 +15658,17 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
   }
 
   /* then remove affect flag if it somehow is still around */
-  if (AFF_FLAGGED(victim, affect))
+  if (AFF_FLAGGED(victim, affect) &&
+      !(dementia_dust_stage(victim) && affect == AFF_SHAKEN) &&
+      !(dementia_dust_comatose(victim) && affect == AFF_SLEEP) &&
+      !(spellnum == SPELL_REMOVE_DISEASE && affected_by_spell(victim, AFFECT_DISEASE_INFECTION)))
     REMOVE_BIT_AR(AFF_FLAGS(victim), affect);
+
+  if (spellnum == SPELL_REMOVE_DISEASE && affected_by_spell(victim, AFFECT_DISEASE_INFECTION))
+  {
+    send_to_char(ch, "Some disease remains after your treatment.\r\n");
+    return;
+  }
 
   /* send messages */
   if (to_notvict != NULL)
