@@ -86,12 +86,12 @@ static const struct monster_reference_entry monster_reference_2[] = {
   {"Mistsight", "Ignores fog and mist concealment within range; other concealment still applies.", 1},
   {"Psychic Magic", "Uses configured character-target spells as psychic magic from a shared daily point pool; each spell has a point cost.", 1},
   {"Scent", "Locates creatures in the same room within range by scent, without negating concealment. Scent trails between rooms are not supported.", 1},
-  {"Stench", "A foul odor sickens nearby creatures that fail their saves.", 0},
-  {"Summon", "The creature can call specified creatures to aid it, subject to its listed chance.", 1},
-  {"Telepathy", "The creature communicates mentally with eligible creatures within range.", 0},
-  {"Thoughtsense", "The creature detects thinking creatures within range.", 0},
-  {"Tremorsense", "The creature detects vibrations through a shared surface or medium.", 0},
-  {"Unnatural Aura", "Animals sense the creature's unnatural presence and may refuse to approach.", 0},
+  {"Stench", "Living creatures within 30 feet save against a foul stench or become sickened for 10 rounds; each is exposed once per day.", 1},
+  {"Summon", "Once per day in combat, attempts to summon configured allies for a limited duration; summoned allies cannot summon more allies.", 1},
+  {"Telepathy", "Communicate silently within the same room and configured range using mindlink; the other creature must be intelligent.", 1},
+  {"Thoughtsense", "Precisely senses thinking creatures within range, including when invisible or in darkness.", 1},
+  {"Tremorsense", "Precisely detects grounded creatures in the same room within range; flying creatures cannot be sensed.", 1},
+  {"Unnatural Aura", "Wild animals will not initiate attacks against the creature within range and break off such attacks.", 1},
 };
 static const struct monster_reference_entry monster_reference_3[] = {
   {"Amphibious", "An aquatic creature can survive indefinitely on land as well as in water.", 0},

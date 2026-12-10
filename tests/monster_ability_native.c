@@ -1222,6 +1222,51 @@ int __wrap_main(int argc, char **argv)
       !beast->monster_senses[17] && !beast->monster_senses[18] && !beast->monster_magic[0].spell);
     free(d->olc); d->olc=NULL;
   }
+  {
+    struct char_data *beast=fixture(8000241,true), *victim=fixture(8000242,false), *animal=fixture(8000243,true), *ally;
+    struct descriptor_data *d=victim->desc; char open[]="t",category[]="3",quit[]="q";
+    char choices[][4]={"17","18","19","20","21","22"};
+    char dc[]="dc 100",range[]="range 60",vnum[]="vnum 1",chance[]="chance 100",count[]="count 1",duration[]="duration 2";
+    char *contents=NULL; size_t length=0; FILE *out; int j;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,category);
+    for (j=0;j<6;j++) { medit_parse(d,choices[j]);
+      if (j==1) { medit_parse(d,vnum); medit_parse(d,chance); medit_parse(d,count); medit_parse(d,duration); }
+      else medit_parse(d,j==0 ? dc : range);
+      medit_parse(d,quit);
+    }
+    assert(beast->monster_senses[20]==100 && beast->monster_summon.vnum==1 && beast->monster_senses[22]==60 &&
+      beast->monster_senses[23]==60 && beast->monster_senses[24]==60 && beast->monster_senses[25]==60);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterSummon: 1 100 1 2\n") && strstr(contents,"MonsterSenses: 20 100\n") &&
+      strstr(contents,"MonsterSenses: 22 60\n") && strstr(contents,"MonsterSenses: 25 60\n")); free(contents);
+    assert(can_monster_telepathy(victim,beast));
+    assert(can_monster_precise_sense(beast,victim));
+    SET_BIT_AR(AFF_FLAGS(victim),AFF_INVISIBLE); SET_BIT_AR(AFF_FLAGS(beast),AFF_BLIND);
+    assert(CAN_SEE(beast,victim));
+    REMOVE_BIT_AR(AFF_FLAGS(beast),AFF_BLIND); REMOVE_BIT_AR(AFF_FLAGS(victim),AFF_INVISIBLE);
+    SET_BIT_AR(AFF_FLAGS(victim),AFF_MIND_BLANK); SET_BIT_AR(AFF_FLAGS(victim),AFF_LEVITATE);
+    assert(!can_monster_precise_sense(beast,victim));
+    REMOVE_BIT_AR(AFF_FLAGS(victim),AFF_MIND_BLANK); REMOVE_BIT_AR(AFF_FLAGS(victim),AFF_LEVITATE);
+    beast->monster_senses[23]=0; assert(can_monster_precise_sense(beast,victim));
+    SET_BIT_AR(AFF_FLAGS(victim),AFF_FLYING); assert(!can_monster_precise_sense(beast,victim));
+    REMOVE_BIT_AR(AFF_FLAGS(victim),AFF_FLYING); beast->monster_senses[23]=60;
+    GET_REAL_RACE(animal)=RACE_TYPE_ANIMAL; assert(monster_unnatural_aura_blocks(animal,beast));
+    monster_stench_round(beast);
+    assert(affected_by_spell(victim,AFFECT_MONSTER_STENCH_IMMUNITY));
+    affect_from_char(victim,AFFECT_MONSTER_STENCH); monster_stench_round(beast);
+    assert(!affected_by_spell(victim,AFFECT_MONSTER_STENCH));
+    beast->player.short_descr=strdup("a summoner"); FIGHTING(beast)=victim;
+    assert(mob_try_monster_summon(beast));
+    for (ally=character_list;ally && !(ally->master==beast && ally->char_specials.monster_special_summoned);ally=ally->next) {}
+    assert(ally && char_has_mud_event(ally,ePURGEMOB) && FIGHTING(ally)==victim);
+    assert(!mob_try_monster_summon(beast));
+    FIGHTING(beast)=NULL;
+    for (j=0;j<6;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
+    assert(!beast->monster_senses[20] && !beast->monster_summon.vnum && !beast->monster_senses[22] &&
+      !beast->monster_senses[23] && !beast->monster_senses[24] && !beast->monster_senses[25]);
+    free(d->olc); d->olc=NULL;
+  }
   puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;
 }

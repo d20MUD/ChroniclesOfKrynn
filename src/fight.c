@@ -907,6 +907,27 @@ bool monster_energy_drain_hit(struct char_data *ch, struct char_data *victim, bo
   return FALSE;
 }
 
+void monster_stench_round(struct char_data *ch)
+{
+  struct char_data *victim, *next;
+  struct affected_type af, *old;
+  if (!ch || !IS_NPC(ch) || !ch->monster_senses[20] || IN_ROOM(ch)==NOWHERE) return;
+  for (victim=world[IN_ROOM(ch)].people;victim;victim=next) {
+    next=victim->next_in_room;
+    if (victim==ch || !IS_LIVING(victim) || combat_distance(ch,victim)>30 ||
+        !aoeOK(ch,victim,AFFECT_MONSTER_STENCH)) continue;
+    for (old=victim->affected;old;old=old->next)
+      if (old->spell==AFFECT_MONSTER_STENCH_IMMUNITY && old->epic_source==GET_ID(ch)) break;
+    if (old) continue;
+    new_affect(&af); af.spell=AFFECT_MONSTER_STENCH_IMMUNITY; af.duration=SECS_PER_REAL_DAY/6;
+    af.epic_source=GET_ID(ch); affect_to_char(victim,&af);
+    if (savingthrow_destiny(ch,victim,SAVING_FORT,ch->monster_senses[20],AFFECT_MONSTER_STENCH)) continue;
+    new_affect(&af); af.spell=AFFECT_MONSTER_STENCH; af.duration=10;
+    SET_BIT_AR(af.bitvector,AFF_SICKENED); affect_to_char(victim,&af);
+    send_to_char(victim,"The foul stench makes you sick!\r\n");
+  }
+}
+
 /* A creature is exposed only once per source per real day, even on a save. */
 void monster_frightful_presence(struct char_data *ch)
 {

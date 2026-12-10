@@ -155,6 +155,7 @@ ACMD_DECL(do_spec_comm);
 #define SCMD_ASK 1
 /* functions without subcommands */
 ACMD_DECL(do_say);
+ACMD_DECL(do_mindlink);
 ACMD_DECL(do_gsay);
 ACMD_DECL(do_osay);
 ACMD_DECL(do_rsay);

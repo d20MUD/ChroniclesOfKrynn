@@ -85,6 +85,30 @@ bool mob_animal_empathy(struct char_data *ch, struct char_data *animal)
   return TRUE;
 }
 
+bool mob_try_monster_summon(struct char_data *ch)
+{
+  struct char_data *ally, *victim; int i; long source_id;
+  if (!ch || !IS_NPC(ch) || ch->char_specials.monster_special_summoned || !(victim=FIGHTING(ch)) ||
+      !ch->monster_summon.vnum || !ch->monster_summon.chance || !ch->monster_summon.count ||
+      !ch->monster_summon.duration || ch->char_specials.monster_summon_ready>time(NULL) ||
+      real_mobile(ch->monster_summon.vnum)==NOBODY || !is_action_available(ch,atSTANDARD,FALSE)) return FALSE;
+  ch->char_specials.monster_summon_ready=time(NULL)+SECS_PER_REAL_DAY;
+  USE_STANDARD_ACTION(ch);
+  if (rand_number(1,100)>ch->monster_summon.chance) return TRUE;
+  source_id=GET_ID(ch);
+  for (i=0;i<ch->monster_summon.count;i++) {
+    ally=read_mobile(ch->monster_summon.vnum,VIRTUAL); if (!ally) break;
+    ally->char_specials.monster_special_summoned=TRUE;
+    GET_EXP(ally)=0; GET_GOLD(ally)=0;
+    char_to_room(ally,IN_ROOM(ch)); SET_BIT_AR(AFF_FLAGS(ally),AFF_CHARM); add_follower(ally,ch);
+    attach_mud_event(new_mud_event(ePURGEMOB,ally,NULL),ch->monster_summon.duration*6*PASSES_PER_SEC);
+    act("$n summons $N to aid in battle!",FALSE,ch,NULL,ally,TO_ROOM);
+    if (find_char(source_id)!=ch || IN_ROOM(ch)==NOWHERE) break;
+    if (IN_ROOM(victim)==IN_ROOM(ch)) set_fighting(ally,victim);
+  }
+  return TRUE;
+}
+
 void mobile_activity(void)
 {
   struct char_data *ch = NULL, *next_ch = NULL, *vict = NULL, *tmp_char = NULL;
@@ -159,9 +183,16 @@ void mobile_activity(void)
     if (!AWAKE(ch) || IS_CASTING(ch))
       continue;
 
+    monster_stench_round(ch); /* The aura remains active outside combat. */
     if (FIGHTING(ch))
     {
+      if (monster_unnatural_aura_blocks(ch,FIGHTING(ch))) {
+        struct char_data *source=FIGHTING(ch);
+        stop_fighting(ch); if (FIGHTING(source)==ch) stop_fighting(source);
+        continue;
+      }
       monster_frightful_presence(ch);
+      if (mob_try_monster_summon(ch)) continue;
       if (mob_animal_empathy(ch,FIGHTING(ch))) continue;
       if (ch->monster_restriction[2].chance && GRAPPLE_TARGET(ch))
       {
@@ -330,6 +361,7 @@ void mobile_activity(void)
         if (IS_PET(vict) && IS_NPC(vict->master))
           continue;
 
+        if (monster_unnatural_aura_blocks(ch,vict)) continue;
         can_see_vict = CAN_SEE(ch, vict) || can_blindsense_creature(ch, vict); /* Cache this expensive check */
         if (!can_see_vict || (!IS_NPC(vict) && PRF_FLAGGED(vict, PRF_NOHASSLE)))
           continue;

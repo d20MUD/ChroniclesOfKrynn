@@ -146,6 +146,9 @@ int get_random_chest_dc(int level);
 bool has_blindsight(struct char_data *ch);
 bool can_blindsight_creature(struct char_data *ch, struct char_data *target);
 bool can_lifesense_creature(struct char_data *ch, struct char_data *target);
+bool can_monster_precise_sense(struct char_data *ch, struct char_data *target);
+bool can_monster_telepathy(struct char_data *ch, struct char_data *target);
+bool monster_unnatural_aura_blocks(struct char_data *animal, struct char_data *source);
 bool has_blindsense(struct char_data *ch);
 bool can_blindsense_creature(struct char_data *ch, struct char_data *target);
 int number_of_chests_per_zone(int num_zone_rooms);
@@ -2174,8 +2177,8 @@ char *object_short_description(const struct obj_data *obj);
 /** Defines if sub character can see obj character, assuming mortal only
  * settings. */
 #define MORT_CAN_SEE(sub, obj)                                                                    \
-  ((LIGHT_OK(sub) || can_lifesense_creature(sub, obj)) && INVIS_OK(sub, obj) &&                                                          \
-   (!(IS_NPC(sub) && (sub)->monster_senses[2]) || can_lifesense_creature(sub, obj) ||                                                  \
+  ((LIGHT_OK(sub) || can_monster_precise_sense(sub, obj)) && INVIS_OK(sub, obj) &&                                                          \
+   (!(IS_NPC(sub) && (sub)->monster_senses[2]) || can_monster_precise_sense(sub, obj) ||                                                  \
     (!AFF_FLAGGED(sub, AFF_BLIND) &&                                                               \
      (IS_LIGHT(IN_ROOM(sub)) || CAN_SEE_VISUALLY_IN_DARK(sub) || GET_LEVEL(sub) >= LVL_IMMORT)) || \
     can_blindsight_creature(sub, obj)))

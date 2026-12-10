@@ -8783,7 +8783,7 @@ bool can_blindsense_creature(struct char_data *ch, struct char_data *target)
 {
   if (!ch || !target || ch == target)
     return false;
-  if (can_lifesense_creature(ch,target)) return true;
+  if (can_monster_precise_sense(ch,target)) return true;
   if (IS_NPC(ch) && ch->monster_senses[17] && IN_ROOM(ch)!=NOWHERE &&
       IN_ROOM(ch)==IN_ROOM(target) && combat_distance(ch,target)<=ch->monster_senses[17]) return true;
   if (IS_NPC(ch) && ch->monster_senses[10] && IN_ROOM(ch)!=NOWHERE &&
@@ -8811,10 +8811,42 @@ bool can_lifesense_creature(struct char_data *ch, struct char_data *target)
          combat_distance(ch,target)<=ch->monster_senses[11];
 }
 
-bool can_blindsight_creature(struct char_data *ch, struct char_data *target)
+bool can_monster_precise_sense(struct char_data *ch, struct char_data *target)
 {
   int distance;
   if (can_lifesense_creature(ch,target)) return true;
+  if (!ch || !target || ch==target || !IS_NPC(ch) || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(target)) return false;
+  distance=combat_distance(ch,target);
+  if (ch->monster_senses[23] && GET_INT(target)>0 && !AFF_FLAGGED(target,AFF_MIND_BLANK) &&
+      distance<=ch->monster_senses[23]) return true;
+  if (ch->monster_senses[24] && !is_flying(ch) && !is_flying(target) &&
+      !AFF_FLAGGED(ch,AFF_LEVITATE) && !AFF_FLAGGED(target,AFF_LEVITATE) &&
+      !ch->monster_incorporeal && !(IS_NPC(target) && target->monster_incorporeal) &&
+      distance<=ch->monster_senses[24]) return true;
+  return false;
+}
+
+bool can_monster_telepathy(struct char_data *ch, struct char_data *target)
+{
+  struct char_data *telepath;
+  if (!ch || !target || ch==target || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(target) ||
+      GET_INT(ch)<3 || GET_INT(target)<3 || !AWAKE(ch) || !AWAKE(target)) return false;
+  telepath=IS_NPC(ch) && ch->monster_senses[22] ? ch :
+           IS_NPC(target) && target->monster_senses[22] ? target : NULL;
+  return telepath && combat_distance(ch,target)<=telepath->monster_senses[22];
+}
+
+bool monster_unnatural_aura_blocks(struct char_data *animal, struct char_data *source)
+{
+  return animal && source && IS_NPC(animal) && IS_ANIMAL(animal) && !animal->master &&
+    IS_NPC(source) && source->monster_senses[25] && IN_ROOM(animal)!=NOWHERE &&
+    IN_ROOM(animal)==IN_ROOM(source) && combat_distance(animal,source)<=source->monster_senses[25];
+}
+
+bool can_blindsight_creature(struct char_data *ch, struct char_data *target)
+{
+  int distance;
+  if (can_monster_precise_sense(ch,target)) return true;
   if (!ch || !target || !has_blindsight(ch) || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(target)) return false;
   if (!IS_NPC(ch) || HAS_EVOLUTION(ch,EVOLUTION_BLINDSIGHT)) return true;
   distance=combat_distance(ch,target);

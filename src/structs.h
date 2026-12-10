@@ -7159,7 +7159,8 @@ struct char_special_data
   int monster_rend_hits;
   bool monster_rend_used;
   time_t monster_fear_ready[2], monster_empathy_ready;
-  time_t monster_magic_reset;
+  time_t monster_magic_reset, monster_summon_ready;
+  bool monster_special_summoned;
   int monster_psychic_spent;
   bool monster_psychic_casting;
   int monster_drain_temp_hp;
@@ -8435,8 +8436,9 @@ struct char_data
   int monster_rock_catching, monster_spell_resistance, monster_split_types, monster_split_min_hp;
   int monster_sunlight_powerless, monster_water_dependency;
   bool monster_split_spawn;
-  int monster_senses[19]; /* Senses, preserving the unused historical index 3. */
+  int monster_senses[26]; /* Senses, preserving the unused historical index 3. */
   struct { int spell, cost; } monster_magic[4];
+  struct { int vnum, chance, count, duration; } monster_summon;
   struct { int chance, die, dc, recharge; } monster_special[7]; /* rock, trample, smother, strangle, trip, web, whirlwind */
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;

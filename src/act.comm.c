@@ -31,6 +31,22 @@
 #include "ai_service.h"
 #include "quest.h"
 #include "discord_bridge.h"
+#include "fight.h"
+
+/* Either participant may initiate when a telepathic monster is in range. */
+ACMD(do_mindlink)
+{
+  char name[MAX_INPUT_LENGTH], message[MAX_INPUT_LENGTH];
+  struct char_data *vict;
+  half_chop_c(argument,name,sizeof(name),message,sizeof(message));
+  if (!*name || !*message) { send_to_char(ch,"Usage: mindlink <creature> <message>\r\n"); return; }
+  vict=get_char_room_vis(ch,name,NULL);
+  if (!can_monster_telepathy(ch,vict)) {
+    send_to_char(ch,"You cannot establish a mental link with that creature.\r\n"); return;
+  }
+  send_to_char(vict,"\tc%s speaks in your mind: '%s'\tn\r\n",PERS(ch,vict),message);
+  send_to_char(ch,"\tcYou speak in %s's mind: '%s'\tn\r\n",PERS(vict,ch),message);
+}
 
 ACMDU(do_rsay_communication_impl)
 {
