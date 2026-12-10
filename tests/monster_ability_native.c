@@ -284,6 +284,66 @@ int __wrap_main(int argc, char **argv)
     beast->monster_displace[0].chance=100; medit_parse(d,clear); assert(!beast->monster_displace[0].chance);
     free(d->olc); d->olc=NULL;
   }
+  {
+    struct char_data *beast=fixture(800081,true), *target=fixture(800082,false);
+    struct descriptor_data *d=target->desc; char open[]="t",offense[]="1",rock[]="32",trample[]="36",quit[]="q";
+    char chance[]="chance 100",die[]="die 6",dc[]="dc 100",recharge[]="recharge 3";
+    char *contents=NULL; size_t length=0; FILE *out;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,rock); medit_parse(d,chance); medit_parse(d,die); medit_parse(d,recharge); medit_parse(d,quit);
+    medit_parse(d,trample); medit_parse(d,chance); medit_parse(d,die); medit_parse(d,dc); medit_parse(d,recharge); medit_parse(d,quit);
+    assert(beast->monster_special[0].chance==100 && beast->monster_special[1].dc==100);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterRock: 100 6 10 3\n") && strstr(contents,"MonsterTrample: 100 6 100 3\n")); free(contents);
+    FIGHTING(beast)=target; beast->real_points.size=beast->points.size=SIZE_LARGE;
+    assert(monster_rock_trample_round(beast,1)); assert(beast->char_specials.monster_special_ready[1]==fixture_time+18);
+    assert(!monster_rock_trample_round(beast,1));
+    FIGHTING(beast)=NULL;
+    {
+      struct char_data *thrower=fixture(800080,true), *victim=fixture(800079,false);
+      thrower->monster_special[0].chance=100; thrower->monster_special[0].die=1;
+      thrower->monster_special[0].dc=10; thrower->monster_special[0].recharge=3; FIGHTING(thrower)=victim;
+      assert(monster_rock_trample_round(thrower,0));
+      assert(thrower->char_specials.monster_special_ready[0]==fixture_time+18);
+      assert(!is_action_available(thrower,atSTANDARD,FALSE));
+      assert(!monster_rock_trample_round(thrower,0)); FIGHTING(thrower)=NULL;
+    }
+    free(d->olc); d->olc=NULL;
+  }
+  {
+    struct char_data *beast=fixture(800071,true), *target=fixture(800072,false);
+    struct descriptor_data *d=target->desc;
+    char open[]="t", offense[]="1", quit[]="q", chance[]="chance 100", die[]="die 6", dc[]="dc 100", recharge[]="recharge 3";
+    char choices[][4]={"33","34","37","39","40"};
+    int indexes[]={2,3,4,5,6}, j; char *contents=NULL; size_t length=0; FILE *out;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense);
+    for (j=0;j<5;j++) { medit_parse(d,choices[j]); medit_parse(d,chance); medit_parse(d,die); medit_parse(d,dc); medit_parse(d,recharge); medit_parse(d,quit); }
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterSmother: 100 6 100 3\n") && strstr(contents,"MonsterStrangle: 100 6 100 3\n") &&
+           strstr(contents,"MonsterTrip: 100 6 100 3\n") && strstr(contents,"MonsterWeb: 100 6 100 3\n") &&
+           strstr(contents,"MonsterWhirlwind: 100 6 100 3\n")); free(contents);
+    FIGHTING(beast)=target; set_grapple(beast,target);
+    assert(monster_remaining_round(beast,2)); assert(affected_by_spell(target,AFFECT_MONSTER_CHOKE));
+    clear_grapple(target,beast); assert(!affected_by_spell(target,AFFECT_MONSTER_CHOKE));
+    event_cancel_specific(beast,eSTANDARDACTION); set_grapple(beast,target);
+    assert(monster_remaining_round(beast,3)); assert(affected_by_spell(target,AFFECT_MONSTER_CHOKE));
+    clear_grapple(target,beast); event_cancel_specific(beast,eSTANDARDACTION);
+    SET_BIT_AR(AFF_FLAGS(target),AFF_FREE_MOVEMENT);
+    assert(!monster_remaining_round(beast,5)); REMOVE_BIT_AR(AFF_FLAGS(target),AFF_FREE_MOVEMENT);
+    for (j=0;j<30 && !affected_by_spell(target,SPELL_WEB);j++) {
+      event_cancel_specific(beast,eSTANDARDACTION); beast->char_specials.monster_special_ready[5]=0;
+      monster_remaining_round(beast,5);
+    }
+    assert(affected_by_spell(target,SPELL_WEB) && AFF_FLAGGED(target,AFF_ENTANGLED));
+    affect_from_char(target,SPELL_WEB); assert(!affected_by_spell(target,SPELL_WEB));
+    event_cancel_specific(beast,eSTANDARDACTION);
+    assert(monster_remaining_round(beast,6)); assert(affected_by_spell(beast,AFFECT_MONSTER_WHIRLWIND));
+    assert(!monster_remaining_round(beast,6)); affect_from_char(beast,AFFECT_MONSTER_WHIRLWIND);
+    FIGHTING(beast)=NULL;
+    for (j=0;j<5;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); assert(!beast->monster_special[indexes[j]].chance); }
+    free(d->olc); d->olc=NULL;
+  }
   mob->monster_ability_damage.ability=1; mob->monster_ability_damage.chance=0;
   mob->monster_ability_damage.die=1; mob->monster_ability_damage.dc=100;
   mob->monster_ability_damage.save=SAVING_FORT;

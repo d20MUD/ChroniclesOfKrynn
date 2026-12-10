@@ -440,6 +440,12 @@ int write_mobile_espec(mob_vnum mvnum, struct char_data *mob, FILE *fd)
   if (mob->monster_rake_count) fprintf(fd,"MonsterRake: %d\n",mob->monster_rake_count);
   if (mob->monster_rake_die) fprintf(fd,"MonsterRakeDie: %d\n",mob->monster_rake_die);
   if (mob->monster_rend_die) fprintf(fd,"MonsterRend: %d\n",mob->monster_rend_die);
+  for (i=0;i<7;i++) if (mob->monster_special[i].chance)
+  {
+    const char *names[] = {"Rock", "Trample", "Smother", "Strangle", "Trip", "Web", "Whirlwind"};
+    fprintf(fd,"Monster%s: %d %d %d %d\n",names[i],mob->monster_special[i].chance,
+            mob->monster_special[i].die,mob->monster_special[i].dc,mob->monster_special[i].recharge);
+  }
   if (mob->monster_pounce) fprintf(fd,"MonsterPounce: 1\n");
   if (mob->monster_powerful_blows) fprintf(fd,"MonsterPowerfulBlows: %d\n",mob->monster_powerful_blows);
   if (mob->monster_powerful_charge_die) fprintf(fd,"MonsterPowerfulCharge: %d\n",mob->monster_powerful_charge_die);

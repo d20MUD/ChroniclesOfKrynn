@@ -2994,6 +2994,15 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   CASE("MonsterRake") { RANGE(0,4); mob_proto[i].monster_rake_count=num_arg; }
   CASE("MonsterRakeDie") { RANGE(0,100); mob_proto[i].monster_rake_die=num_arg; }
   CASE("MonsterRend") { RANGE(0,100); mob_proto[i].monster_rend_die=num_arg; }
+  if (value && !matched && (!str_cmp(keyword,"MonsterRock") || !str_cmp(keyword,"MonsterTrample") || !str_cmp(keyword,"MonsterSmother") || !str_cmp(keyword,"MonsterStrangle") || !str_cmp(keyword,"MonsterTrip") || !str_cmp(keyword,"MonsterWeb") || !str_cmp(keyword,"MonsterWhirlwind")))
+  {
+    int chance,die,dc,recharge,used=0,which=!str_cmp(keyword,"MonsterTrample") ? 1 : !str_cmp(keyword,"MonsterSmother") ? 2 : !str_cmp(keyword,"MonsterStrangle") ? 3 : !str_cmp(keyword,"MonsterTrip") ? 4 : !str_cmp(keyword,"MonsterWeb") ? 5 : !str_cmp(keyword,"MonsterWhirlwind") ? 6 : 0; matched=TRUE;
+    if (sscanf(value,"%d %d %d %d %n",&chance,&die,&dc,&recharge,&used)==4 && !value[used] &&
+        chance>=1 && chance<=100 && die>=1 && die<=100 && dc>=1 && dc<=100 && recharge>=1 && recharge<=100)
+    { mob_proto[i].monster_special[which].chance=chance; mob_proto[i].monster_special[which].die=die;
+      mob_proto[i].monster_special[which].dc=dc; mob_proto[i].monster_special[which].recharge=recharge; }
+    else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
+  }
   CASE("MonsterPounce") { RANGE(0,1); mob_proto[i].monster_pounce=num_arg; }
   CASE("MonsterPowerfulBlows") { RANGE(0,100); mob_proto[i].monster_powerful_blows=num_arg; }
   CASE("MonsterPowerfulCharge") { RANGE(0,100); mob_proto[i].monster_powerful_charge_die=num_arg; }

@@ -1203,6 +1203,123 @@ bool monster_displace_hit(struct char_data *ch, struct char_data *victim, int wh
   return TRUE;
 }
 
+/* Rock and trample use the regular action, attack, damage and area rules. */
+bool monster_rock_trample_round(struct char_data *ch, int which)
+{
+  struct char_data *target,*victim; struct monster_area_context area;
+  long source_id; size_t i;
+  if (!ch || !IS_NPC(ch) || which<0 || which>1 || !(target=FIGHTING(ch)) ||
+      IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(target) ||
+      !ch->monster_special[which].chance || !ch->monster_special[which].die ||
+      !ch->monster_special[which].dc || !ch->monster_special[which].recharge ||
+      ch->char_specials.monster_special_ready[which]>time(NULL) ||
+      !is_action_available(ch,atSTANDARD,FALSE) ||
+      (which && !is_action_available(ch,atMOVE,FALSE)) ||
+      rand_number(1,100)>ch->monster_special[which].chance) return FALSE;
+  if (!which && (combat_distance(ch,target)>60 || combat_distance(ch,target)<0)) return FALSE;
+  if (which && !monster_area_begin(ch,target,AFFECT_MONSTER_CONTAINED,&area)) return FALSE;
+  source_id=GET_ID(ch);
+  ch->char_specials.monster_special_ready[which]=time(NULL)+6*ch->monster_special[which].recharge;
+  if (which) { USE_FULL_ROUND_ACTION(ch); }
+  else USE_STANDARD_ACTION(ch);
+  if (!which)
+  {
+    act("$n hurls a rock at you!",FALSE,ch,NULL,target,TO_VICT);
+    if (attack_roll(ch,target,ATTACK_TYPE_RANGED,FALSE,1)>0)
+      damage(ch,target,dice(1,ch->monster_special[which].die),TYPE_UNDEFINED,DAM_BLUDGEON,FALSE);
+    return TRUE;
+  }
+  for (i=0;i<area.count;i++)
+  {
+    int amount;
+    victim=find_char(area.target_ids[i]);
+    if (!victim || victim==ch || IN_ROOM(victim)!=IN_ROOM(ch) || GET_SIZE(victim)>=GET_SIZE(ch) ||
+        !aoeOK(ch,victim,AFFECT_MONSTER_CONTAINED)) continue;
+    amount=dice(1,ch->monster_special[which].die)+MAX(0,GET_STR_BONUS(ch)*3/2);
+    if (savingthrow_destiny(ch,victim,SAVING_REFL,ch->monster_special[which].dc,0)) amount/=2;
+    act("$n tramples over you!",FALSE,ch,NULL,victim,TO_VICT);
+    damage(ch,victim,amount,TYPE_TRAMPLE,DAM_BLUDGEON,FALSE);
+    if (find_char(source_id)!=ch) break;
+  }
+  monster_area_end(find_char(source_id)==ch ? ch : NULL,&area);
+  return TRUE;
+}
+
+/* Grapple holds share their lifecycle with the ordinary grapple system.  Web
+ * uses SPELL_WEB so the usual freedom and dispelling effects can remove it. */
+bool monster_remaining_round(struct char_data *ch, int which)
+{
+  struct char_data *victim;
+  struct affected_type af;
+  struct monster_area_context area;
+  long source_id;
+  size_t i;
+  bool active;
+  if (!ch || !IS_NPC(ch) || which<2 || which>6 || which==4 ||
+      !(victim=FIGHTING(ch)) || IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(victim) ||
+      !ch->monster_special[which].chance || !ch->monster_special[which].die ||
+      !ch->monster_special[which].dc || !ch->monster_special[which].recharge) return FALSE;
+  active=which==6 && affected_by_spell(ch,AFFECT_MONSTER_WHIRLWIND);
+  if (ch->char_specials.monster_special_ready[which]>time(NULL) ||
+      (which==6 && !active && ch->char_specials.monster_whirlwind_cooldown>time(NULL)) ||
+      !is_action_available(ch,atSTANDARD,FALSE) ||
+      (!active && rand_number(1,100)>ch->monster_special[which].chance)) return FALSE;
+  if (which==2 || which==3)
+  {
+    victim=GRAPPLE_TARGET(ch);
+    if (!victim || GRAPPLE_ATTACKER(victim)!=ch || IN_ROOM(ch)!=IN_ROOM(victim) ||
+        AFF_FLAGGED(victim,AFF_FREE_MOVEMENT) || affected_by_spell(victim,AFFECT_MONSTER_CHOKE)) return FALSE;
+    new_affect(&af); af.spell=AFFECT_MONSTER_CHOKE; af.duration=-1;
+    af.epic_source=GET_ID(ch); af.specific=which;
+    affect_to_char(victim,&af);
+    USE_STANDARD_ACTION(ch);
+    ch->char_specials.monster_special_ready[which]=time(NULL)+6*ch->monster_special[which].recharge;
+    act(which==2 ? "$n smothers you, cutting off your air!" : "$n tightens a strangling hold on you!",FALSE,ch,NULL,victim,TO_VICT);
+    return TRUE;
+  }
+  if (which==5)
+  {
+    if (combat_distance(ch,victim)>60 || combat_distance(ch,victim)<0 ||
+        MOB_FLAGGED(victim,MOB_NOGRAPPLE) || AFF_FLAGGED(victim,AFF_FREE_MOVEMENT) ||
+        affected_by_spell(victim,PSIONIC_SLIP_THE_BONDS) || affected_by_spell(victim,SPELL_WEB)) return FALSE;
+    USE_STANDARD_ACTION(ch);
+    ch->char_specials.monster_special_ready[which]=time(NULL)+6*ch->monster_special[which].recharge;
+    act("$n shoots a sticky web at you!",FALSE,ch,NULL,victim,TO_VICT);
+    if (!savingthrow_destiny(ch,victim,SAVING_REFL,ch->monster_special[which].dc,SPELL_WEB))
+    {
+      new_affect(&af); af.spell=SPELL_WEB; af.duration=ch->monster_special[which].die;
+      SET_BIT_AR(af.bitvector,AFF_ENTANGLED); affect_to_char(victim,&af);
+      send_to_char(victim,"You are caught in sticky webbing!\r\n");
+    }
+    return TRUE;
+  }
+  if (!monster_area_begin(ch,victim,AFFECT_MONSTER_WHIRLWIND,&area)) return FALSE;
+  source_id=GET_ID(ch);
+  if (!active)
+  {
+    ch->char_specials.monster_whirlwind_cooldown=time(NULL)+6*(3+ch->monster_special[which].recharge);
+    new_affect(&af); af.spell=AFFECT_MONSTER_WHIRLWIND; af.duration=3;
+    SET_BIT_AR(af.bitvector,AFF_FLYING); affect_to_char(ch,&af);
+    act("$n transforms into a violent whirlwind!",FALSE,ch,NULL,NULL,TO_ROOM);
+  }
+  ch->char_specials.monster_special_ready[which]=time(NULL)+6;
+  USE_STANDARD_ACTION(ch);
+  for (i=0;i<area.count;i++)
+  {
+    int amount;
+    victim=find_char(area.target_ids[i]);
+    if (!victim || victim==ch || IN_ROOM(victim)!=IN_ROOM(ch) ||
+        !aoeOK(ch,victim,AFFECT_MONSTER_WHIRLWIND)) continue;
+    amount=dice(1,ch->monster_special[which].die);
+    if (savingthrow_destiny(ch,victim,SAVING_REFL,ch->monster_special[which].dc,0)) amount/=2;
+    act("$n's whirling winds batter you!",FALSE,ch,NULL,victim,TO_VICT);
+    damage(ch,victim,amount,TYPE_UNDEFINED,DAM_BLUDGEON,FALSE);
+    if (find_char(source_id)!=ch) break;
+  }
+  monster_area_end(find_char(source_id)==ch ? ch : NULL,&area);
+  return TRUE;
+}
+
 /* Resolve the configured riders exactly once per successful physical hit.
  * Return -1 if retaliation kills the attacker, 1 if the victim dies. */
 static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *victim,
@@ -1212,7 +1329,7 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
-                       !ch->monster_displace[0].chance && !ch->monster_displace[1].chance && !ch->monster_attach_chance && !ch->monster_poison.type && !ch->monster_paralysis.chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
+                       !ch->monster_displace[0].chance && !ch->monster_displace[1].chance && !ch->monster_special[4].chance && !ch->monster_attach_chance && !ch->monster_poison.type && !ch->monster_paralysis.chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
       (!IS_NPC(victim) || (!victim->monster_burn.die && !victim->monster_heat_die && !victim->monster_poison.type))) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
   if (monster_energy_drain_hit(ch,victim,critical)) return 1;
@@ -1237,6 +1354,11 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
     if (find_char(victim_id)!=victim) return 1;
     if (IS_NPC(ch) && !monster_displace_hit(ch,victim,0)) monster_displace_hit(ch,victim,1);
     monster_paralysis_hit(ch,victim);
+    if (IS_NPC(ch) && ch->monster_special[4].chance &&
+        rand_number(1,100)<=ch->monster_special[4].chance)
+      perform_knockdown(ch,victim,SKILL_TRIP,FALSE,TRUE);
+    if (find_char(attacker_id)!=ch) return -1;
+    if (find_char(victim_id)!=victim) return 1;
     if (IS_NPC(ch) && ch->monster_grab_chance &&
         rand_number(1,100)<=ch->monster_grab_chance &&
         !GRAPPLE_TARGET(ch) && !GRAPPLE_ATTACKER(ch) && !GRAPPLE_TARGET(victim) && !GRAPPLE_ATTACKER(victim) &&

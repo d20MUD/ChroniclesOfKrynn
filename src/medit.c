@@ -752,6 +752,7 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_POISON_EDIT 8840
 #define MEDIT_MONSTER_CHARGE_EDIT 8841
 #define MEDIT_MONSTER_MOVES_EDIT 8844
+#define MEDIT_MONSTER_ROCK_TRAMPLE_EDIT 8848
 
 /* These offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
@@ -787,7 +788,14 @@ static bool medit_monster_ability_is_set(struct descriptor_data *d, int category
                            (index == 27 && OLC_MOB(d)->monster_displace[0].chance) ||
                            (index == 28 && OLC_MOB(d)->monster_displace[1].chance) ||
                            (index == 29 && (OLC_MOB(d)->monster_rake_count || OLC_MOB(d)->monster_rake_die)) ||
-                           (index == 30 && OLC_MOB(d)->monster_rend_die));
+                           (index == 30 && OLC_MOB(d)->monster_rend_die) ||
+                           (index == 31 && OLC_MOB(d)->monster_special[0].chance) ||
+                           (index == 35 && OLC_MOB(d)->monster_special[1].chance) ||
+                           (index == 32 && OLC_MOB(d)->monster_special[2].chance) ||
+                           (index == 33 && OLC_MOB(d)->monster_special[3].chance) ||
+                           (index == 36 && OLC_MOB(d)->monster_special[4].chance) ||
+                           (index == 38 && OLC_MOB(d)->monster_special[5].chance) ||
+                           (index == 39 && OLC_MOB(d)->monster_special[6].chance));
 }
 
 static void medit_monster_reference_menu(struct descriptor_data *d, int category)
@@ -1195,11 +1203,50 @@ static void medit_monster_moves_menu(struct descriptor_data *d,int index)
   OLC_MODE(d)=MEDIT_MONSTER_MOVES_EDIT+index-27;
 }
 
+static void medit_monster_rock_trample_menu(struct descriptor_data *d, int which)
+{
+  struct char_data *mob=OLC_MOB(d);
+  static const int indexes[] = {31,35,32,33,36,38,39};
+  get_char_colors(d->character); medit_monster_ability_help(d,0,indexes[which]);
+  write_to_output(d,"%schance%s: %s%d%%%s",grn,nrm,yel,mob->monster_special[which].chance,nrm);
+  if (which!=2 && which!=4)
+    write_to_output(d,"   %s%s%s: %s%d%s",grn,which==5 ? "duration (ticks)" : "die (1dN)",nrm,yel,mob->monster_special[which].die,nrm);
+  if (which!=4)
+    write_to_output(d,"   %srecharge%s: %s%d rounds%s",grn,nrm,yel,mob->monster_special[which].recharge,nrm);
+  write_to_output(d,"\r\n");
+  if (which == 1 || which >= 5)
+    write_to_output(d,"%sdc%s: %s%d%s (Reflex)\r\n",grn,nrm,yel,mob->monster_special[which].dc,nrm);
+  write_to_output(d,"Set using: chance <0-100>%s%s%s; %sQ%s to return: ",
+                  (which!=2 && which!=4) ? ", die <1-100>" : "",
+                  (which!=4) ? ", recharge <1-100>" : "",
+                  (which==1 || which>=5) ? ", dc <1-100>" : "",grn,nrm);
+  OLC_MODE(d)=MEDIT_MONSTER_ROCK_TRAMPLE_EDIT+which;
+}
+
 static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
 {
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d)>=MEDIT_MONSTER_ROCK_TRAMPLE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_ROCK_TRAMPLE_EDIT+6)
+  {
+    int which=OLC_MODE(d)-MEDIT_MONSTER_ROCK_TRAMPLE_EDIT,number;
+    struct char_data *mob=OLC_MOB(d); char field[32],value[32],extra[2];
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,0); return; }
+    if (sscanf(arg,"%31s %31s %1s",field,value,extra)!=2 || !*value ||
+        strspn(value,"0123456789")!=strlen(value) || strlen(value)>3)
+    { write_to_output(d,"Enter a valid field and number, or Q: "); return; }
+    number=atoi(value);
+    if (!strcasecmp(field,"chance") && number<=100) mob->monster_special[which].chance=number;
+    else if (!strcasecmp(field,"die") && number>=1 && number<=100) mob->monster_special[which].die=number;
+    else if (which && !strcasecmp(field,"dc") && number>=1 && number<=100) mob->monster_special[which].dc=number;
+    else if (!strcasecmp(field,"recharge") && number>=1 && number<=100) mob->monster_special[which].recharge=number;
+    else { write_to_output(d,"Invalid field or value: "); return; }
+    if (!mob->monster_special[which].die) mob->monster_special[which].die=1;
+    if (!mob->monster_special[which].dc) mob->monster_special[which].dc=10;
+    if (!mob->monster_special[which].recharge) mob->monster_special[which].recharge=1;
+    OLC_VAL(d)=1; medit_monster_rock_trample_menu(d,which); return;
+  }
   if (OLC_MODE(d)>=MEDIT_MONSTER_MOVES_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_MOVES_EDIT+3)
   {
     int index=27+OLC_MODE(d)-MEDIT_MONSTER_MOVES_EDIT,number;
@@ -1498,6 +1545,13 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category==0 && (!strcmp(arg,"32") || !strcasecmp(arg,"rock throwing"))) { medit_monster_rock_trample_menu(d,0); return; }
+  if (category==0 && (!strcmp(arg,"36") || !strcasecmp(arg,"trample"))) { medit_monster_rock_trample_menu(d,1); return; }
+  if (category==0 && (!strcmp(arg,"33") || !strcasecmp(arg,"smother"))) { medit_monster_rock_trample_menu(d,2); return; }
+  if (category==0 && (!strcmp(arg,"34") || !strcasecmp(arg,"strangle"))) { medit_monster_rock_trample_menu(d,3); return; }
+  if (category==0 && (!strcmp(arg,"37") || !strcasecmp(arg,"trip"))) { medit_monster_rock_trample_menu(d,4); return; }
+  if (category==0 && (!strcmp(arg,"39") || !strcasecmp(arg,"web"))) { medit_monster_rock_trample_menu(d,5); return; }
+  if (category==0 && (!strcmp(arg,"40") || !strcasecmp(arg,"whirlwind"))) { medit_monster_rock_trample_menu(d,6); return; }
   if (category==0 && (!strcmp(arg,"28") || !strcasecmp(arg,"pull"))) { medit_monster_moves_menu(d,27); return; }
   if (category==0 && (!strcmp(arg,"29") || !strcasecmp(arg,"push"))) { medit_monster_moves_menu(d,28); return; }
   if (category==0 && (!strcmp(arg,"30") || !strcasecmp(arg,"rake"))) { medit_monster_moves_menu(d,29); return; }
@@ -1574,6 +1628,13 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
+    }
+    if (category==0 && (choice==32 || choice==36 || choice==33 || choice==34 || choice==37 || choice==39 || choice==40))
+    {
+      int which=choice==32 ? 0 : choice==36 ? 1 : choice==33 ? 2 : choice==34 ? 3 : choice==37 ? 4 : choice==39 ? 5 : 6;
+      memset(&OLC_MOB(d)->monster_special[which],0,sizeof(OLC_MOB(d)->monster_special[0]));
+      OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
+      write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
     if (category==0 && choice>=28 && choice<=31)
     {
@@ -1976,7 +2037,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_MOVES_EDIT+3)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_ROCK_TRAMPLE_EDIT+6)
   {
     medit_monster_reference_parse(d, arg);
     return;

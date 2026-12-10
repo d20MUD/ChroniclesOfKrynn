@@ -37,6 +37,7 @@
 #include "class.h"
 #include "bloodlines.h"
 #include "fight.h"
+#include "grapple.h"
 #include "utils.h"
 #include "epic_feats3.h"
 #include "epic_feats2.h"
@@ -1912,6 +1913,33 @@ void affect_update(void)
       next = af->next;
       if (af->spell == AFFECT_MONSTER_ENTRAP && AFF_FLAGGED(i,AFF_FREE_MOVEMENT))
       { affect_remove(i,af); send_to_char(i,"Your freedom of movement releases you from the binding.\r\n"); continue; }
+      if (af->spell == AFFECT_MONSTER_CHOKE)
+      {
+        struct char_data *owner=find_char(af->epic_source);
+        long victim_id=GET_ID(i);
+        int which=af->specific;
+        if (!owner || !IS_NPC(owner) || DEAD(owner) || MOB_FLAGGED(owner,MOB_NOTDEADYET) ||
+            IN_ROOM(owner)==NOWHERE || IN_ROOM(owner)!=IN_ROOM(i) ||
+            GRAPPLE_TARGET(owner)!=i || GRAPPLE_ATTACKER(i)!=owner || AFF_FLAGGED(i,AFF_FREE_MOVEMENT) ||
+            which<2 || which>3 || !owner->monster_special[which].chance)
+        { affect_remove(i,af); send_to_char(i,"The choking hold releases you.\r\n"); continue; }
+        if (IS_LIVING(i) && !IS_OOZE(i) && !IS_ELEMENTAL(i))
+        {
+          af->epic_cl++;
+          if (af->epic_save_type==2)
+          { send_to_char(i,"You suffocate!\r\n"); die(i,owner); break; }
+          if (af->epic_save_type==1)
+          { GET_HIT(i)=MIN(GET_HIT(i),-1); af->epic_save_type=2; update_pos(i); }
+          else if (af->epic_cl>2*MAX(1,GET_CON(i)) &&
+                   d20(i)+GET_CON_BONUS(i)<10+af->epic_cl-2*MAX(1,GET_CON(i))-1)
+          { GET_HIT(i)=MIN(GET_HIT(i),0); af->epic_save_type=1; update_pos(i);
+            send_to_char(i,"You run out of air!\r\n"); }
+        }
+        if (which==3 && owner->monster_special[which].die>0 &&
+            (damage(owner,i,dice(1,owner->monster_special[which].die),TYPE_UNDEFINED,DAM_BLUDGEON,FALSE)<0 ||
+             find_char(victim_id)!=i || !affected_by_spell(i,AFFECT_MONSTER_CHOKE))) break;
+        continue;
+      }
       if (af->spell == AFFECT_MONSTER_CONTAINED)
       {
         struct char_data *owner=find_char(af->epic_source);

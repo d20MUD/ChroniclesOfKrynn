@@ -152,7 +152,24 @@ void mobile_activity(void)
         monster_rake_attacks(ch,FALSE);
         if (find_char(source_id)!=ch || DEAD(ch) || IN_ROOM(ch)==NOWHERE || !FIGHTING(ch)) continue;
       }
+      {
+        int ability; long source_id=GET_ID(ch);
+        for (ability=2; ability<=6; ability++) {
+          bool used;
+          if (ability==4) continue;
+          used=monster_remaining_round(ch,ability);
+          if (find_char(source_id)!=ch || used) break;
+        }
+        if (find_char(source_id)!=ch || ability<=6) continue;
+      }
       if (mob_try_monster_charge(ch,FIGHTING(ch))) continue;
+      {
+        long source_id=GET_ID(ch); bool used;
+        used=monster_rock_trample_round(ch,1);
+        if (find_char(source_id)!=ch || used) continue;
+        used=monster_rock_trample_round(ch,0);
+        if (find_char(source_id)!=ch || used) continue;
+      }
       monster_gaze_round(ch);
       monster_fear_round(ch, 0); /* Aura is a free action. */
       if (monster_fear_round(ch, 1)) continue;
@@ -172,9 +189,9 @@ void mobile_activity(void)
 
     /* Rake, constrict and swallow creatures can seek a hold during combat. */
     if (FIGHTING(ch) && (ch->monster_constrict_die > 0 || ch->monster_restriction[3].chance > 0 ||
-                         ch->monster_rake_count > 0) &&
+                         ch->monster_rake_count > 0 || ch->monster_special[2].chance || ch->monster_special[3].chance) &&
         IN_ROOM(ch) == IN_ROOM(FIGHTING(ch)) && !GRAPPLE_ATTACKER(ch) &&
-        (!GRAPPLE_TARGET(ch) || ch->monster_constrict_die > 0 || ch->monster_restriction[3].chance > 0) &&
+        (!GRAPPLE_TARGET(ch) || ch->monster_constrict_die > 0 || ch->monster_restriction[3].chance > 0 || ch->monster_special[2].chance || ch->monster_special[3].chance) &&
         combat_distance(ch, FIGHTING(ch)) <= combat_melee_range(ch, NULL) &&
         is_action_available(ch, atSTANDARD, FALSE) && rand_number(1, 4) == 1)
     {

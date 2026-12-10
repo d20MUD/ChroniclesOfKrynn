@@ -196,3 +196,30 @@ NULL in that case. Each context applies to its specified spell only.
   A mob configured with Rake can choose to initiate a grapple in combat. Pull
   and Push are automatic follow-ups to qualifying melee hits; they do not
   require the mob to choose a separate AI action.
+
+* **Rock Throwing** (32): Set `chance 0-100`, `die 1-100`, and `recharge
+  1-100` rounds. The monster can spend a standard action to throw a rock at
+  its current enemy within 60 feet, using a ranged attack roll; a hit deals
+  1dN bludgeoning damage. This does not consume an inventory object.
+* **Trample** (36): Set `chance 0-100`, `die 1-100`, Reflex save `dc 1-100`,
+  and `recharge 1-100` rounds. As a full-round action, the monster damages
+  smaller members of its target's party in the room for 1dN plus 1.5 times
+  its Strength bonus; a successful Reflex save halves the damage. The game
+  does not model a movement path or an attack-of-opportunity choice for this
+  ability.
+* **Smother** (33) and **Strangle** (34): Set `chance 0-100`. The mob can
+  initiate a grapple and spend a standard action to start a choking hold.
+  Living targets that need air use the same suffocation progression as Engulf;
+  escaping the grapple or freedom of movement ends the hold. Strangle also
+  inflicts 1dN bludgeoning damage per effect tick, configured with `die`.
+* **Trip** (37): Set `chance 0-100`. A successful melee hit can trigger a free
+  trip attempt using the ordinary combat maneuver and protection rules.
+* **Web** (39): Set `chance`, Reflex `dc`, `die` (duration in effect ticks),
+  and `recharge` in rounds. The monster spends a standard action to shoot a
+  web up to 60 feet. The resulting web uses the regular spell effect and its
+  removal and freedom-of-movement interactions.
+* **Whirlwind** (40): Set `chance`, `die`, Reflex `dc`, and `recharge`. The
+  monster becomes a flying vortex for three effect ticks and can spend a
+  standard action each round to batter its enemy and that enemy's party in
+  the room for 1dN bludgeoning damage (Reflex halves). It uses normal movement;
+  the vortex does not pick up or carry creatures.

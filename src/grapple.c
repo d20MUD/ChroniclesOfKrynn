@@ -163,6 +163,8 @@ void clear_grapple(struct char_data *ch, struct char_data *vict)
 {
   if (ch)
   {
+    if (affected_by_spell(ch, AFFECT_MONSTER_CHOKE))
+      affect_from_char(ch, AFFECT_MONSTER_CHOKE);
     GRAPPLE_ATTACKER(ch) = NULL;
     if (AFF_FLAGGED(ch, AFF_GRAPPLED))
       REMOVE_BIT_AR(AFF_FLAGS(ch), AFF_GRAPPLED);
@@ -250,7 +252,7 @@ ACMD(do_grapple)
   int grapple_mod = 0;
 
   if (!(IS_NPC(ch) && (ch->monster_constrict_die || ch->monster_restriction[3].chance ||
-                       ch->monster_rake_count)) && !can_npc_command(ch))
+                       ch->monster_rake_count || ch->monster_special[2].chance || ch->monster_special[3].chance)) && !can_npc_command(ch))
     return;
 
   if (ROOM_FLAGGED(IN_ROOM(ch), ROOM_PEACEFUL))
