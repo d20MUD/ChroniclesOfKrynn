@@ -27,6 +27,30 @@ int __wrap_main(int argc, char **argv)
   world[0].dir_option[NORTH]=calloc(1,sizeof(*world[0].dir_option[NORTH]));
   world[0].dir_option[NORTH]->to_room=1;
   mob=fixture(800001,true); vict=fixture(800002,false);
+  {
+    struct descriptor_data *d=vict->desc;
+    char open[]="t", offense[]="1", gaze[]="18", grab[]="19", heat[]="20", mastery[]="21";
+    char chance[]="chance 100", dc[]="dc 100", duration[]="duration 3", die[]="die 6", enabled[]="enabled 1", quit[]="q", clear[]="delete 20";
+    char *contents=NULL; size_t length=0; FILE *out;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=mob; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,gaze); medit_parse(d,chance);
+    medit_parse(d,dc); medit_parse(d,duration); medit_parse(d,quit);
+    medit_parse(d,grab); medit_parse(d,chance); medit_parse(d,quit);
+    medit_parse(d,heat); medit_parse(d,die); medit_parse(d,quit);
+    medit_parse(d,mastery); medit_parse(d,enabled); medit_parse(d,quit);
+    assert(mob->monster_gaze.chance==100 && mob->monster_gaze.dc==100 && mob->monster_gaze.duration==3);
+    assert(mob->monster_grab_chance==100 && mob->monster_heat_die==6 && mob->monster_multiweapon_mastery);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,mob,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterGaze: 100 100 3\n") && strstr(contents,"MonsterGrab: 100\n") &&
+           strstr(contents,"MonsterHeat: 6\n") && strstr(contents,"MonsterMultiweaponMastery: 1\n")); free(contents);
+    assert(dual_wielding_penalty(mob,FALSE)==0 && dual_wielding_penalty(mob,TRUE)==0);
+    FIGHTING(mob)=vict;
+    for (tries=0; tries<50 && !affected_by_spell(vict,SPELL_FEAR); tries++) monster_gaze_round(mob);
+    assert(affected_by_spell(vict,SPELL_FEAR)); affect_from_char(vict,SPELL_FEAR); FIGHTING(mob)=NULL;
+    medit_parse(d,clear); assert(!mob->monster_heat_die);
+    mob->monster_grab_chance=mob->monster_multiweapon_mastery=0; memset(&mob->monster_gaze,0,sizeof(mob->monster_gaze));
+    free(d->olc); d->olc=NULL;
+  }
   mob->monster_ability_damage.ability=1; mob->monster_ability_damage.chance=0;
   mob->monster_ability_damage.die=1; mob->monster_ability_damage.dc=100;
   mob->monster_ability_damage.save=SAVING_FORT;

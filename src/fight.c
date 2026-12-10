@@ -921,6 +921,22 @@ bool monster_fear_round(struct char_data *ch, int which)
   return TRUE;
 }
 
+/* A gaze affects the creature's current enemy when it can see the monster. */
+void monster_gaze_round(struct char_data *ch)
+{
+  struct char_data *victim;
+  struct affected_type af;
+  if (!ch || !IS_NPC(ch) || !ch->monster_gaze.chance || !(victim=FIGHTING(ch)) ||
+      IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(victim) || !AWAKE(victim) ||
+      !CAN_SEE(victim,ch) || affected_by_spell(victim,SPELL_FEAR) ||
+      is_immune_fear(ch,victim,FALSE) || is_immune_mind_affecting(ch,victim,FALSE) ||
+      rand_number(1,100)>ch->monster_gaze.chance ||
+      savingthrow_destiny(ch,victim,SAVING_WILL,ch->monster_gaze.dc,SPELL_FEAR)) return;
+  new_affect(&af); af.spell=SPELL_FEAR; af.duration=ch->monster_gaze.duration;
+  SET_BIT_AR(af.bitvector,AFF_FEAR); affect_to_char(victim,&af);
+  act("$n's terrible gaze fills you with fear!", FALSE, ch, NULL, victim, TO_VICT);
+}
+
 /* Builder-configured on-hit ability damage; one saved affect per score and type. */
 void monster_ability_damage_hit(struct char_data *ch, struct char_data *victim)
 {
@@ -1119,8 +1135,8 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
-                       !ch->monster_attach_chance && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
-      (!IS_NPC(victim) || !victim->monster_burn.die)) return 0;
+                       !ch->monster_attach_chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
+      (!IS_NPC(victim) || (!victim->monster_burn.die && !victim->monster_heat_die))) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
   if (monster_energy_drain_hit(ch,victim,critical)) return 1;
   monster_entrap_hit(ch,victim);
@@ -1136,9 +1152,26 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (find_char(victim_id) != victim) return 1;
   if (attack_type != ATTACK_TYPE_RANGED)
   {
+    if (IS_NPC(ch) && ch->monster_grab_chance &&
+        rand_number(1,100)<=ch->monster_grab_chance &&
+        !GRAPPLE_TARGET(ch) && !GRAPPLE_ATTACKER(ch) && !GRAPPLE_TARGET(victim) && !GRAPPLE_ATTACKER(victim) &&
+        !AFF_FLAGGED(victim,AFF_FREE_MOVEMENT) && !HAS_SUBRACE(victim,SUBRACE_SWARM) &&
+        !(IS_NPC(victim) && MOB_FLAGGED(victim,MOB_NOGRAPPLE)) &&
+        combat_maneuver_check(ch,victim,COMBAT_MANEUVER_TYPE_INIT_GRAPPLE,0)>0)
+    {
+      set_grapple(ch,victim);
+      act("$n grabs and grapples you!",FALSE,ch,NULL,victim,TO_VICT);
+      if (monster_constrict(ch,victim)<0 || find_char(victim_id)!=victim) return 1;
+    }
     monster_attach_hit(ch, victim);
     if (IS_NPC(ch) && GRAPPLE_TARGET(ch)==victim && ch->monster_restriction[2].chance)
       monster_swallow_attempt(ch,TRUE);
+    if (IS_NPC(ch) && ch->monster_heat_die>0 && ch->monster_heat_die<=100 &&
+        (damage(ch,victim,dice(1,ch->monster_heat_die),TYPE_UNDEFINED,DAM_FIRE,FALSE)<0 || find_char(victim_id)!=victim)) return 1;
+    if (find_char(attacker_id)!=ch) return -1;
+    if (unarmed && IS_NPC(victim) && victim->monster_heat_die>0 && victim->monster_heat_die<=100 &&
+        (damage(victim,ch,dice(1,victim->monster_heat_die),TYPE_UNDEFINED,DAM_FIRE,FALSE)<0 || find_char(attacker_id)!=ch)) return -1;
+    if (find_char(victim_id)!=victim) return 1;
     if (monster_burn_hit(ch, victim) < 0 || find_char(victim_id) != victim) return 1;
     if (find_char(attacker_id) != ch) return -1;
     if (unarmed && (monster_burn_hit(victim, ch) < 0 || find_char(attacker_id) != ch)) return -1;
@@ -20304,6 +20337,8 @@ int dual_wielding_penalty(struct char_data *ch, bool offhand)
 {
   int penalty = 0;
   struct obj_data *wielded = NULL;
+
+  if (IS_NPC(ch) && ch->monster_multiweapon_mastery) return 0;
 
   if (offhand)
   {

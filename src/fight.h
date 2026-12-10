@@ -18,6 +18,7 @@ void monster_blood_drain_tick(struct char_data *ch);
 void monster_attach_hit(struct char_data *ch, struct char_data *victim);
 void monster_blood_rage_round(struct char_data *ch);
 bool monster_breath_round(struct char_data *ch);
+void monster_gaze_round(struct char_data *ch);
 bool monster_fear_round(struct char_data *ch, int which);
 void monster_distraction_damage(struct char_data *ch, struct char_data *victim);
 void monster_entrap_hit(struct char_data *ch, struct char_data *victim);

@@ -2984,6 +2984,17 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
   if (value)
     num_arg = atoi(value);
 
+  CASE("MonsterGaze")
+  {
+    int chance, dc, duration, used=0;
+    if (sscanf(value, "%d %d %d %n", &chance, &dc, &duration, &used)==3 && !value[used] &&
+        chance>=1 && chance<=100 && dc>=1 && dc<=100 && duration>=1 && duration<=100)
+    { mob_proto[i].monster_gaze.chance=chance; mob_proto[i].monster_gaze.dc=dc; mob_proto[i].monster_gaze.duration=duration; }
+    else log("SYSERR: Invalid MonsterGaze on mob #%d", nr);
+  }
+  CASE("MonsterGrab") { RANGE(0,100); mob_proto[i].monster_grab_chance=num_arg; }
+  CASE("MonsterHeat") { RANGE(0,100); mob_proto[i].monster_heat_die=num_arg; }
+  CASE("MonsterMultiweaponMastery") { RANGE(0,1); mob_proto[i].monster_multiweapon_mastery=num_arg; }
   CASE("MonsterBloodRage") { RANGE(0, 1); mob_proto[i].monster_blood_rage = num_arg; }
   CASE("MonsterDistraction") { RANGE(0, 100); mob_proto[i].monster_distraction_dc = num_arg; }
   CASE("MonsterEntrapMaterial")

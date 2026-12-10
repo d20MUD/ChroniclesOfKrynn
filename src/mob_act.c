@@ -124,6 +124,7 @@ void mobile_activity(void)
         monster_swallow_attempt(ch,TRUE);
         if (find_char(source_id)!=ch || DEAD(ch) || IN_ROOM(ch)==NOWHERE || !FIGHTING(ch)) continue;
       }
+      monster_gaze_round(ch);
       monster_fear_round(ch, 0); /* Aura is a free action. */
       if (monster_fear_round(ch, 1)) continue;
       if (monster_swallow_attempt(ch,FALSE)) continue;

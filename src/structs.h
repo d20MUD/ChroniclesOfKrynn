@@ -8391,6 +8391,8 @@ struct char_data
   struct { int chance, dc, die, duration; } monster_restriction[4];
   int monster_entrap_hp, monster_entrap_hardness;
   struct { int type, chance, dc, duration, recharge; } monster_fear[2];
+  struct { int chance, dc, duration; } monster_gaze;
+  int monster_grab_chance, monster_heat_die, monster_multiweapon_mastery;
   /* Clan buff cache: checked runtime state only, never serialized as base HP. */
   int clan_vitality_percent, clan_vitality_applied, clan_buff_vnum;
   int clan_artisan_bonus;

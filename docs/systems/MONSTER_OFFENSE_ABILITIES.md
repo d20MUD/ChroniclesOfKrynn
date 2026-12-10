@@ -120,3 +120,17 @@ NULL in that case. Each context applies to its specified spell only.
   duration and recharge. Fear uses an aura as a free action; the second ability
   uses a standard action for a cone or a single-target ray. Auras and cones affect only the combat target
   and their party in the room. Fear and mind-affecting immunity apply.
+
+* **Gaze** (18): Set `chance 0-100`, Will save `dc 1-100`, and `duration
+  1-100` rounds. While fighting, the monster can frighten its current enemy
+  if that enemy is awake and can see it. Fear and mind-affecting immunity
+  apply. Zero chance disables the gaze; the supported effect is fear.
+* **Grab** (19): Set `chance 0-100`. A successful melee hit can make a free
+  grapple maneuver without provoking an attack of opportunity. Normal grapple
+  protections apply. Constrict and Fast Swallow can follow a successful grab.
+* **Heat** (20): Set `die 0-100`. Melee hits deal 1dN additional fire damage;
+  unarmed and natural melee hits against the monster also trigger it. Zero
+  disables Heat. This damage uses the normal fire resistance and immunity rules.
+* **Multiweapon Mastery** (21): Set `enabled 1` to remove the existing
+  dual-wield attack penalty for this monster; `enabled 0` disables it. The
+  combat system currently supports a primary and an off-hand weapon.
