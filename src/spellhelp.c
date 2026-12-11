@@ -36,6 +36,8 @@ struct spellhelp_rule
 #endif
 /* Core mechanics reviewed against these handlers; cross-cutting interactions remain pending. */
 static const struct spellhelp_rule spellhelp_rules[] = {
+  {SPELL_FLESH_TO_STONE, "Restores a petrified target to flesh.", "None", "Instantaneous", "None", "This spell cures petrification.", "Monster petrification", "None"},
+  {SPELL_WISH, "Restores a petrified target to flesh.", "None", "Instantaneous", "None", "Currently implemented only as a cure for petrification.", "Monster petrification", "None"},
   {SPELL_DEFENDING_BONE,
    "A floating bone grants DR 5/bludgeoning, with a pool of 5 damage per caster level capped at 50. The bone crumbles when that pool is depleted.",
    "None.",

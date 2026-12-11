@@ -387,6 +387,7 @@ src/constants.c: $(filter-out src/constants.c,$(circle_SOURCES))
 
 # Extra files to distribute
 EXTRA_DIST = \
+	src/monster_presets.h \
 	src/clan_web.h \
 	src/clan_web_content.h \
 	docs/clan_progression_phase_42_45_handoff.md \

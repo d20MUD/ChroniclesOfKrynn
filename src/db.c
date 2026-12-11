@@ -2991,6 +2991,23 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
     { mob_proto[i].monster_displace[which].chance=chance; mob_proto[i].monster_displace[which].feet=feet; }
     else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
   }
+  if (value && !matched && !str_cmp(keyword,"MonsterPreset")) {
+    int id,used=0; matched=TRUE;
+    if (sscanf(value,"%d %n",&id,&used)==1 && !value[used] && id>=1 && id<=1024)
+      mob_proto[i].monster_preset.id=id;
+    else log("SYSERR: Invalid MonsterPreset on mob #%d",nr);
+  }
+  if (value && !matched && !str_cmp(keyword,"MonsterPresetChange")) {
+    int field,before,applied,used=0,j; struct monster_preset_state *preset=&mob_proto[i].monster_preset; matched=TRUE;
+    if (sscanf(value,"%d %d %d %n",&field,&before,&applied,&used)==3 && !value[used] &&
+        ((field>=1 && field<=95) || (field>=100 && field<100+NUM_AFF_FLAGS) ||
+         (field>=400 && field<400+NUM_MOB_FLAGS) || (field>=600 && field<609)) && preset->count<MAX_MONSTER_PRESET_CHANGES) {
+      for (j=0;j<preset->count && preset->changes[j].field!=field;j++) {}
+      if (j==preset->count) { preset->changes[j].field=field; preset->changes[j].before=before;
+        preset->changes[j].applied=applied; preset->count++; }
+      else log("SYSERR: Duplicate MonsterPresetChange on mob #%d",nr);
+    } else log("SYSERR: Invalid MonsterPresetChange on mob #%d",nr);
+  }
   if (value && !matched && !str_cmp(keyword,"MonsterAnatomy")) {
     int index,amount,used=0; matched=TRUE;
     if (sscanf(value,"%d %d %n",&index,&amount,&used)==2 && !value[used] && index>=0 && index<13 && amount>=0 &&
@@ -3079,6 +3096,15 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
         bite>=0 && bite<=4 && claw>=0 && claw<=4 && gore>=0 && gore<=4 && bite+claw+gore>0)
     { mob_proto[i].monster_natural.bite=bite; mob_proto[i].monster_natural.claw=claw; mob_proto[i].monster_natural.gore=gore; }
     else log("SYSERR: Invalid MonsterNatural on mob #%d",nr);
+  }
+  CASE("MonsterPetrify")
+  {
+    int method,chance,save,dc,used=0;
+    if (sscanf(value,"%d %d %d %d %n",&method,&chance,&save,&dc,&used)==4 && !value[used] &&
+        method>=1 && method<=3 && chance>=1 && chance<=100 && save>=0 && save<=4 && dc>=1 && dc<=100) {
+      mob_proto[i].monster_petrify.method=method; mob_proto[i].monster_petrify.chance=chance;
+      mob_proto[i].monster_petrify.save=save; mob_proto[i].monster_petrify.dc=dc;
+    } else log("SYSERR: Invalid MonsterPetrify on mob #%d",nr);
   }
   CASE("MonsterParalysis")
   {

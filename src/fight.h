@@ -27,6 +27,8 @@ void monster_charge_attacks(struct char_data *ch, struct char_data *victim);
 bool monster_charge_approach(struct char_data *ch, struct char_data *victim);
 void monster_poison_hit(struct char_data *ch, struct char_data *victim);
 void monster_paralysis_hit(struct char_data *ch, struct char_data *victim);
+void monster_petrify_hit(struct char_data *ch, struct char_data *victim);
+bool monster_petrify_round(struct char_data *ch);
 void monster_gaze_round(struct char_data *ch);
 void monster_frightful_presence(struct char_data *ch);
 void monster_stench_round(struct char_data *ch);

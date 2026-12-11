@@ -15282,7 +15282,6 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
 
   if (victim == NULL)
     return;
-
   if (is_moon_phase_affected(ch))
   {
     if (IS_GOOD(ch))
@@ -15779,11 +15778,14 @@ void mag_points(int level, struct char_data *ch, struct char_data *victim, struc
       {
         if (affected_by_spell(victim, SPELL_BLINDNESS))
           affect_from_char(victim, SPELL_BLINDNESS);
-        if (AFF_FLAGGED(victim, AFF_BLIND))
+        if (AFF_FLAGGED(victim, AFF_BLIND) && !affected_by_spell(victim,AFFECT_BLINDFOLD))
           REMOVE_BIT_AR(AFF_FLAGS(victim), AFF_BLIND);
-        send_to_char(victim, "\tGYour vision is restored!\tn\r\n");
+        if (affected_by_spell(victim,AFFECT_BLINDFOLD))
+          send_to_char(victim, "Your blindfold still blocks your sight.\r\n");
+        else
+          send_to_char(victim, "\tGYour vision is restored!\tn\r\n");
         if (ch != victim)
-          send_to_char(ch, "\tGYou restore $N's vision!\tn\r\n");
+          send_to_char(ch, "You treat $N's blindness.\r\n");
       }
       else if (AFF_FLAGGED(victim, AFF_PARALYZED))
       {
@@ -15835,6 +15837,17 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
 
   if (victim == NULL)
     return;
+  if (spellnum==SPELL_FLESH_TO_STONE || spellnum==SPELL_WISH) {
+    if (affected_by_spell(victim,AFFECT_MONSTER_PETRIFIED)) {
+      affect_from_char(victim,AFFECT_MONSTER_PETRIFIED);
+      REMOVE_BIT_AR(AFF_FLAGS(victim),AFF_PETRIFIED);
+      victim->char_specials.petrify_suicide_pending=FALSE;
+      send_to_char(victim,"Your stone body returns to flesh!\r\n");
+      if (!IS_NPC(victim)) save_char(victim,0);
+      if (ch!=victim) send_to_char(ch,"Your magic restores the petrified creature.\r\n");
+    } else send_to_char(ch,"Your target is not petrified.\r\n");
+    return;
+  }
 
   if (is_moon_phase_affected(ch))
   {
@@ -16212,7 +16225,7 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
   /* this is to try and clean up bits related to the spell */
   for (af = victim->affected; af;)
   {
-    if (af->spell && af->spell != AFFECT_DEMENTIA_SYMPTOMS &&
+    if (af->spell && af->spell != AFFECT_DEMENTIA_SYMPTOMS && af->spell != AFFECT_MONSTER_PETRIFIED && af->spell != AFFECT_BLINDFOLD &&
         !(spellnum == SPELL_REMOVE_DISEASE && af->spell == AFFECT_DISEASE_INFECTION) &&
         ((affect && IS_SET_AR(af->bitvector, affect)) ||
          (affect2 && IS_SET_AR(af->bitvector, affect2))))
@@ -16256,6 +16269,7 @@ void mag_unaffects(int level, struct char_data *ch, struct char_data *victim, st
   /* then remove affect flag if it somehow is still around */
   if (AFF_FLAGGED(victim, affect) && !(dementia_dust_stage(victim) && affect == AFF_SHAKEN) &&
       !(dementia_dust_comatose(victim) && affect == AFF_SLEEP) &&
+      !(affect == AFF_BLIND && affected_by_spell(victim,AFFECT_BLINDFOLD)) &&
       !(spellnum == SPELL_REMOVE_DISEASE && affected_by_spell(victim, AFFECT_DISEASE_INFECTION)))
     REMOVE_BIT_AR(AFF_FLAGS(victim), affect);
 

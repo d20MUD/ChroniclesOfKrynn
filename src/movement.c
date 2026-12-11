@@ -1196,6 +1196,10 @@ int perform_move_full(struct char_data *ch, int dir, int need_specials_check, bo
 
   if (ch == NULL || dir < 0 || dir >= NUM_OF_DIRS)
     return (0);
+  else if (AFF_FLAGGED(ch,AFF_PETRIFIED)) {
+    send_to_char(ch,"You are petrified and cannot move.\r\n");
+    return 0;
+  }
   else if (FIGHTING(ch))
     send_to_char(ch, "You are too busy fighting to move!\r\n");
   else if (char_has_mud_event(ch, eFISTED))

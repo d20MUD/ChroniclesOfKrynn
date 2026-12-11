@@ -4693,6 +4693,10 @@ void load_class_list(void)
   /* Second spell batch. */
   spell_assignment(CLASS_CLERIC, SPELL_DEFENDING_BONE, 3);
   spell_assignment(CLASS_INQUISITOR, SPELL_DEFENDING_BONE, 4);
+  spell_assignment(CLASS_WIZARD, SPELL_FLESH_TO_STONE, 11);
+  spell_assignment(CLASS_SORCERER, SPELL_FLESH_TO_STONE, 12);
+  spell_assignment(CLASS_WIZARD, SPELL_WISH, 17);
+  spell_assignment(CLASS_SORCERER, SPELL_WISH, 18);
   spell_assignment(CLASS_WIZARD, SPELL_DEFENDING_BONE, 3);
   spell_assignment(CLASS_SORCERER, SPELL_DEFENDING_BONE, 4);
   spell_assignment(CLASS_CLERIC, SPELL_RIGHTEOUS_MIGHT, 9);

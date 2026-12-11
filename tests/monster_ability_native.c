@@ -1,7 +1,25 @@
 #define __wrap_main unused_monster_ability_fixture_main
+#define __wrap_write_to_output unused_monster_output_wrapper
 #include "epic_destiny_phase7a_native.c"
 #undef __wrap_main
+#undef __wrap_write_to_output
+static char captured_preset_output[32768];
+static int capture_preset_output;
+static int intercept_petrify_death, observed_petrify_death;
+void __real_die(struct char_data *ch, struct char_data *killer);
+void __wrap_die(struct char_data *ch, struct char_data *killer)
+{ if (intercept_petrify_death) { observed_petrify_death++; return; } __real_die(ch,killer); }
+size_t __wrap_write_to_output(struct descriptor_data *d, const char *fmt, ...)
+{
+  va_list ap; size_t used; int written; (void)d;
+  if (!capture_preset_output) return 0;
+  used=strlen(captured_preset_output);
+  va_start(ap,fmt); written=vsnprintf(captured_preset_output+used,sizeof(captured_preset_output)-used,fmt,ap); va_end(ap);
+  return written>0 ? (size_t)written : 0;
+}
 #include "genmob.h"
+#include "act.h"
+#include "interpreter.h"
 #include "oasis.h"
 #include "grapple.h"
 #include "movement.h"
@@ -15,6 +33,14 @@ int can_sneak_attack(struct char_data *, struct char_data *);
 int damage_handling(struct char_data *,struct char_data *,int,int,int,int);
 bool concentration_check(struct char_data *,int);
 void update_damage_and_effects_over_time(void);
+void perform_dispel(struct char_data *,struct char_data *,struct obj_data *,int);
+
+static void select_monster_preset(struct descriptor_data *d, char *choice)
+{
+  char yes[]="yes";
+  medit_parse(d,choice);
+  medit_parse(d,yes);
+}
 
 int __wrap_main(int argc, char **argv)
 {
@@ -33,6 +59,73 @@ int __wrap_main(int argc, char **argv)
   world[0].dir_option[NORTH]=calloc(1,sizeof(*world[0].dir_option[NORTH]));
   world[0].dir_option[NORTH]->to_room=1;
   mob=fixture(800001,true); vict=fixture(800002,false);
+  {
+    char empty[]="";
+    do_blindfold(vict,empty,0,0);
+    assert(affected_by_spell(vict,AFFECT_BLINDFOLD) && AFF_FLAGGED(vict,AFF_BLIND));
+    mob->monster_gaze.chance=100; mob->monster_gaze.dc=100; mob->monster_gaze.duration=3; FIGHTING(mob)=vict;
+    for (tries=0;tries<20;tries++) monster_gaze_round(mob);
+    assert(!affected_by_spell(vict,SPELL_FEAR));
+    remove_any_spell_with_aff_flag(mob,vict,AFF_BLIND,FALSE);
+    assert(affected_by_spell(vict,AFFECT_BLINDFOLD) && AFF_FLAGGED(vict,AFF_BLIND));
+    do_unblindfold(vict,empty,0,0);
+    assert(!affected_by_spell(vict,AFFECT_BLINDFOLD) && !AFF_FLAGGED(vict,AFF_BLIND));
+    FIGHTING(mob)=NULL; memset(&mob->monster_gaze,0,sizeof(mob->monster_gaze));
+  }
+
+  {
+    char empty[]="", blocked[]="look", suicide[]="suicide", confirm[]="suicide confirm", cancel[]="no";
+    struct char_data *observer=fixture(898888,true);
+    mob->monster_petrify.method=3; mob->monster_petrify.chance=100;
+    mob->monster_petrify.save=SAVING_FORT; mob->monster_petrify.dc=100;
+    assert(set_fighting(mob,vict)); assert(set_fighting(vict,mob));
+    assert(set_fighting(observer,vict));
+    for (tries=0;tries<100 && !AFF_FLAGGED(vict,AFF_PETRIFIED);tries++) monster_petrify_hit(mob,vict);
+    assert(AFF_FLAGGED(vict,AFF_PETRIFIED) && affected_by_spell(vict,AFFECT_MONSTER_PETRIFIED));
+    assert(!FIGHTING(vict) && !FIGHTING(mob) && !FIGHTING(observer));
+    assert(!set_fighting(vict,mob) && perform_attacks(vict,0,0)==0);
+    assert(!is_action_available(vict,atSTANDARD,FALSE) && !attack_of_opportunity(vict,mob,0));
+    assert(!perform_move(vict,NORTH,0));
+    assert(apply_damage_reduction_typed(mob,vict,30,ATTACK_TYPE_PRIMARY,DAM_BLUDGEON)==20);
+    command_interpreter(vict,blocked); assert(AFF_FLAGGED(vict,AFF_PETRIFIED));
+    intercept_petrify_death=1; observed_petrify_death=0;
+    command_interpreter(vict,confirm); assert(!observed_petrify_death);
+    command_interpreter(vict,suicide); assert(vict->char_specials.petrify_suicide_pending);
+    command_interpreter(vict,cancel); assert(!vict->char_specials.petrify_suicide_pending);
+    command_interpreter(vict,confirm); assert(!observed_petrify_death);
+    command_interpreter(vict,suicide); command_interpreter(vict,confirm); assert(observed_petrify_death==1);
+    intercept_petrify_death=0;
+    remove_any_spell_with_aff_flag(mob,vict,AFF_PARALYZED,FALSE);
+    for (tries=0;tries<5;tries++) perform_dispel(mob,vict,NULL,SPELL_GREATER_DISPELLING);
+    mag_unaffects(30,mob,vict,NULL,SPELL_HEAL,SAVING_FORT,CAST_INNATE);
+    assert(AFF_FLAGGED(vict,AFF_PETRIFIED));
+    call_magic(mob,vict,NULL,SPELL_FLESH_TO_STONE,0,30,CAST_INNATE);
+    assert(!AFF_FLAGGED(vict,AFF_PETRIFIED));
+    for (tries=0;tries<100 && !AFF_FLAGGED(vict,AFF_PETRIFIED);tries++) monster_petrify_hit(mob,vict);
+    assert(AFF_FLAGGED(vict,AFF_PETRIFIED));
+    call_magic(mob,vict,NULL,SPELL_WISH,0,30,CAST_INNATE);
+    assert(!AFF_FLAGGED(vict,AFF_PETRIFIED));
+    mob->monster_petrify.method=1; do_blindfold(vict,empty,0,0);
+    assert(set_fighting(mob,vict));
+    for (tries=0;tries<20;tries++) monster_petrify_round(mob);
+    assert(!AFF_FLAGGED(vict,AFF_PETRIFIED));
+    do_unblindfold(vict,empty,0,0);
+    for (tries=0;tries<100 && !AFF_FLAGGED(vict,AFF_PETRIFIED);tries++) monster_petrify_round(mob);
+    assert(AFF_FLAGGED(vict,AFF_PETRIFIED));
+    mag_unaffects(30,mob,vict,NULL,SPELL_WISH,SAVING_FORT,CAST_INNATE);
+    memset(&mob->monster_petrify,0,sizeof(mob->monster_petrify));
+  }
+  {
+    struct descriptor_data *d=vict->desc; char open[]="t", offense[]="1", ability[]="41", method[]="method 2", chance[]="chance 65", save[]="save 2", dc[]="dc 24", quit[]="q", del[]="delete 41";
+    char *contents=NULL; size_t length=0; FILE *out;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=mob; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,offense); medit_parse(d,ability); medit_parse(d,method);
+    medit_parse(d,chance); medit_parse(d,save); medit_parse(d,dc); medit_parse(d,quit);
+    assert(mob->monster_petrify.method==2 && mob->monster_petrify.chance==65 && mob->monster_petrify.save==2 && mob->monster_petrify.dc==24);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,mob,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterPetrify: 2 65 2 24\n")); free(contents);
+    medit_parse(d,del); assert(!mob->monster_petrify.method); free(d->olc); d->olc=NULL;
+  }
   {
     struct descriptor_data *d=vict->desc;
     char open[]="t", offense[]="1", gaze[]="18", grab[]="19", heat[]="20", mastery[]="21";
@@ -1299,6 +1392,216 @@ int __wrap_main(int argc, char **argv)
     for (j=0;j<9;j++) { char command[24]; snprintf(command,sizeof(command),"delete %d",j+1); medit_parse(d,command); }
     for (j=0;j<13;j++) assert(!beast->monster_anatomy[j]);
     free(d->olc); d->olc=NULL;
+  }
+  {
+    struct char_data *beast=fixture(8000261,true), *builder=fixture(8000262,false);
+    struct descriptor_data *d=builder->desc; char open[]="p",one[]="1",two[]="2",three[]="3",four[]="4",five[]="5",six[]="6",clear[]="clear",quit[]="q";
+    char *contents=NULL; size_t length=0; FILE *out;
+    struct char_data *saved_proto=mob_proto; struct index_data *saved_index=mob_index;
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    GET_LEVEL(beast)=1; GET_REAL_RACE(beast)=RACE_TYPE_ANIMAL; GET_ALIGNMENT(beast)=350; GET_SUBRACE(beast,0)=SUBRACE_AQUATIC;
+    GET_RESISTANCES(beast,DAM_FIRE)=25; beast->monster_grab_chance=40;
+    SET_BIT_AR(MOB_FLAGS(beast),MOB_SENTINEL);
+    medit_parse(d,open);
+    {
+      char no[]="n";
+      captured_preset_output[0]='\0'; capture_preset_output=1;
+      medit_parse(d,three); capture_preset_output=0;
+      assert(strstr(captured_preset_output,"Chaotic evil") && strstr(captured_preset_output,"fire, acid") && strstr(captured_preset_output,"1d6"));
+      assert(!strstr(captured_preset_output,"Regeneration bypass mask"));
+      medit_parse(d,no);
+      captured_preset_output[0]='\0'; capture_preset_output=1;
+      medit_parse(d,five); capture_preset_output=0;
+      assert(strstr(captured_preset_output,"spider poison") && strstr(captured_preset_output,"injury"));
+      medit_parse(d,no);
+    }
+    { char no[]="n", invalid[]="maybe", yes[]="y";
+      int saved_value=OLC_VAL(d); struct monster_preset_state saved=beast->monster_preset;
+      medit_parse(d,one);
+      assert(GET_REAL_RACE(beast)==RACE_TYPE_ANIMAL && OLC_VAL(d)==saved_value && !memcmp(&saved,&beast->monster_preset,sizeof(saved)));
+      medit_parse(d,invalid); assert(GET_REAL_RACE(beast)==RACE_TYPE_ANIMAL);
+      medit_parse(d,no); assert(GET_REAL_RACE(beast)==RACE_TYPE_ANIMAL && OLC_VAL(d)==saved_value);
+      medit_parse(d,one); medit_parse(d,yes);
+    }
+    assert(GET_REAL_RACE(beast)==RACE_TYPE_UNDEAD && beast->monster_dr_amount==5 && beast->monster_dr_bypass==9 &&
+      (beast->monster_immunities & MON_IMM_COLD) && beast->monster_negative_affinity && !beast->monster_grab_chance);
+    assert(MOB_FLAGGED(beast,MOB_SENTINEL) && MOB_FLAGGED(beast,MOB_AGGRESSIVE));
+    SET_BIT_AR(MOB_FLAGS(beast),MOB_NOCHARM); beast->monster_immunities|=MON_IMM_FIRE;
+    GET_RESISTANCES(beast,DAM_FIRE)=35;
+    medit_parse(d,clear);
+    assert(GET_REAL_RACE(beast)==RACE_TYPE_ANIMAL && GET_ALIGNMENT(beast)==350 && GET_SUBRACE(beast,0)==SUBRACE_AQUATIC &&
+      GET_RESISTANCES(beast,DAM_FIRE)==35 && beast->monster_grab_chance==40 && beast->monster_immunities==MON_IMM_FIRE &&
+      MOB_FLAGGED(beast,MOB_SENTINEL) && MOB_FLAGGED(beast,MOB_NOCHARM) && !MOB_FLAGGED(beast,MOB_AGGRESSIVE));
+    {
+      char yes[]="yes", ghast[]="34", cube[]="32";
+      GET_LEVEL(beast)=21;
+      captured_preset_output[0]='\0'; capture_preset_output=1;
+      medit_parse(d,five); capture_preset_output=0;
+      assert(strstr(captured_preset_output,"0 -> 24") && strstr(captured_preset_output,"0 -> 22"));
+      assert(!beast->monster_poison.dc); medit_parse(d,yes);
+      assert(beast->monster_poison.dc==24 && beast->monster_special[5].dc==22);
+      beast->monster_poison.dc=27; medit_parse(d,clear);
+      assert(beast->monster_poison.dc==27 && !beast->monster_special[5].dc);
+      beast->monster_poison.dc=0;
+      select_monster_preset(d,ghast);
+      assert(beast->monster_paralysis.dc==25 && beast->monster_senses[20]==25);
+      medit_parse(d,clear);
+      GET_LEVEL(beast)=1; select_monster_preset(d,cube);
+      assert(beast->monster_paralysis.dc==20 && beast->monster_restriction[0].dc==13);
+      medit_parse(d,clear); GET_LEVEL(beast)=120;
+      select_monster_preset(d,cube);
+      assert(beast->monster_paralysis.dc==80 && beast->monster_restriction[0].dc==73);
+      medit_parse(d,clear); GET_LEVEL(beast)=1;
+    }
+    select_monster_preset(d,two); assert(beast->monster_dr_bypass==10 && AFF_FLAGGED(beast,AFF_STAGGERED));
+    select_monster_preset(d,three); assert(!AFF_FLAGGED(beast,AFF_STAGGERED) && beast->monster_regeneration==5 && beast->monster_regen_bypass==3);
+    select_monster_preset(d,four); assert(GET_REAL_RACE(beast)==RACE_TYPE_HUMANOID && GET_SUBRACE(beast,0)==SUBRACE_GOBLINOID);
+    select_monster_preset(d,five); assert(GET_REAL_RACE(beast)==RACE_TYPE_VERMIN && beast->monster_poison.type==8 &&
+      beast->monster_poison.dc==14 && beast->monster_senses[24]==60 && beast->monster_special[5].dc==12);
+    {
+      int preset_id;
+      for (preset_id=7; preset_id<=18; preset_id++) {
+        char choice[16];
+        snprintf(choice,sizeof(choice),"%d",preset_id); select_monster_preset(d,choice);
+        assert(beast->monster_preset.id==preset_id && MOB_FLAGGED(beast,MOB_SENTINEL));
+        if (preset_id==7) assert(beast->monster_ferocity && beast->monster_light_sensitivity);
+        if (preset_id==9) assert(GET_SUBRACE(beast,0)==SUBRACE_GOBLINOID && beast->monster_senses[17]==30);
+        if (preset_id==13) assert(beast->monster_paralysis.dc==13 && beast->monster_paralysis.recharge==5 && beast->monster_channel_resistance==2);
+        if (preset_id==14) assert(beast->monster_energy_drain.levels==1 && beast->monster_energy_drain.dc==14);
+        if (preset_id==15) assert(beast->monster_grab_chance==100 && beast->monster_natural.claw==2);
+        if (preset_id==16) assert(beast->monster_powerful_charge_die==6);
+        if (preset_id==17) assert(beast->monster_anatomy[7] && beast->monster_dr_bypass==1 && GET_SUBRACE(beast,0)==SUBRACE_EARTH);
+        if (preset_id==18) assert((beast->monster_immunities & MON_IMM_FIRE) && beast->monster_breath.type==1);
+      }
+    }
+    {
+      static const int breath[]={4,3,4,2,1,3,4,1,2};
+      static const int immunity[]={MON_IMM_ACID,MON_IMM_ELECTRIC,MON_IMM_ACID,MON_IMM_COLD,MON_IMM_FIRE,MON_IMM_ELECTRIC,MON_IMM_ACID,MON_IMM_FIRE,MON_IMM_COLD};
+      int preset_id;
+      for (preset_id=19; preset_id<=31; preset_id++) {
+        char choice[16]; snprintf(choice,sizeof(choice),"%d",preset_id); select_monster_preset(d,choice);
+        assert(beast->monster_preset.id==preset_id && MOB_FLAGGED(beast,MOB_SENTINEL));
+        if (preset_id<=27) {
+          assert(GET_REAL_RACE(beast)==RACE_TYPE_DRAGON && beast->monster_breath.type==breath[preset_id-19]);
+          assert((beast->monster_immunities & immunity[preset_id-19]) && beast->monster_anatomy[6]==200);
+          assert(MOB_FLAGGED(beast,MOB_AGGRESSIVE)==(preset_id<=22));
+          assert(beast->monster_anatomy[12]==(preset_id==19 || preset_id==21 || preset_id==24));
+        } else {
+          assert(GET_REAL_RACE(beast)==RACE_TYPE_ELEMENTAL && beast->monster_fortification==100 && beast->monster_anatomy[10]);
+          assert((beast->monster_immunities & MON_IMM_POISON) && !MOB_FLAGGED(beast,MOB_AGGRESSIVE));
+          if (preset_id==28) assert(beast->monster_special[6].die==4 && beast->monster_special[6].dc==11);
+          if (preset_id==30) assert((beast->monster_immunities & MON_IMM_FIRE) && beast->monster_burn.die==4);
+        }
+      }
+    }
+    {
+      int preset_id;
+      for (preset_id=32; preset_id<=41; preset_id++) {
+        char choice[16]; snprintf(choice,sizeof(choice),"%d",preset_id); select_monster_preset(d,choice);
+        assert(beast->monster_preset.id==preset_id && MOB_FLAGGED(beast,MOB_SENTINEL));
+        assert(MOB_FLAGGED(beast,MOB_AGGRESSIVE));
+        if (preset_id==32) assert(GET_REAL_RACE(beast)==RACE_TYPE_OOZE && beast->monster_amorphous && beast->monster_senses[2]==60 && beast->monster_restriction[0].chance==100 && beast->monster_paralysis.recharge==5);
+        if (preset_id==33) assert(GET_REAL_RACE(beast)==RACE_TYPE_ABERRATION && beast->monster_paralysis.dc==13 && beast->monster_anatomy[3]==15);
+        if (preset_id>=34) assert(GET_REAL_RACE(beast)==RACE_TYPE_UNDEAD && beast->monster_negative_affinity && (beast->monster_immunities & MON_IMM_PARALYSIS));
+        if (preset_id==34) assert(beast->monster_senses[20]==15 && beast->monster_paralysis.dc==15);
+        if (preset_id==35) assert(beast->monster_incorporeal && beast->monster_sunlight_powerless && beast->monster_ability_damage.ability==3 && beast->monster_ability_damage.drain);
+        if (preset_id==36) assert(beast->monster_incorporeal && beast->monster_energy_drain.levels==2);
+        if (preset_id==37 || preset_id==38) assert(GET_SUBRACE(beast,0)==SUBRACE_VAMPIRE && beast->monster_blood_drain.sides==4 && beast->monster_fast_healing);
+        if (preset_id==39) assert(beast->monster_disease.type==DISEASE_MUMMY_ROT && beast->monster_disease.dc==16 && GET_RESISTANCES(beast,DAM_FIRE)==-50);
+        if (preset_id==40) assert(beast->monster_ability_damage.ability==1 && !beast->monster_ability_damage.drain);
+        if (preset_id==41) assert((beast->monster_immunities & MON_IMM_COLD) && beast->monster_paralysis.dc==18);
+      }
+    }
+    {
+      int preset_id;
+      for (preset_id=42; preset_id<=61; preset_id++) {
+        char choice[16]; snprintf(choice,sizeof(choice),"%d",preset_id); select_monster_preset(d,choice);
+        assert(beast->monster_preset.id==preset_id && MOB_FLAGGED(beast,MOB_SENTINEL));
+        if (preset_id==42 || preset_id==44) assert(beast->monster_special[4].chance==100 && beast->monster_natural.bite);
+        if (preset_id==45) assert(beast->monster_pounce && beast->monster_rake_die==4);
+        if (preset_id==50) assert(beast->monster_poison.type==2 && beast->monster_grab_chance==100);
+        if (preset_id==57) assert(beast->monster_petrify.method==1 && beast->monster_petrify.dc==15);
+        if (preset_id==58) assert(beast->monster_ability_damage.ability==2 && beast->monster_petrify.method==3 && beast->monster_petrify.dc==12);
+        if (preset_id==59) assert(beast->monster_senses[0] && beast->monster_poison.type==5 && beast->monster_petrify.method==1 && beast->monster_petrify.dc==16);
+        if (preset_id==60) assert(beast->monster_poison.type==22 && beast->monster_rake_count==2);
+        if (preset_id==61) assert(beast->monster_fast_healing==5 && beast->monster_pounce);
+      }
+    }
+    select_monster_preset(d,six); assert(GET_REAL_RACE(beast)==RACE_TYPE_DRAGON && GET_SUBRACE(beast,0)==SUBRACE_FIRE &&
+      GET_RESISTANCES(beast,DAM_COLD)==-50 && (beast->monster_immunities & MON_IMM_FIRE) && beast->monster_breath.type==1);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterPreset: 6\n") && strstr(contents,"MonsterPresetChange: ")); free(contents);
+    /* Save and parse a full mobile record, then clear after reopening. */
+    beast->player.short_descr=strdup("a preset test mob"); beast->player.long_descr=strdup("A test mob is here.");
+    beast->player.description=strdup("A test mob.");
+    out=tmpfile(); assert(out); assert(write_mobile_record(900001,beast,out)); fputs("$\n",out); rewind(out);
+    { char header[64]; assert(fgets(header,sizeof(header),out)); }
+    mob_proto=calloc(9,sizeof(*mob_proto)); mob_index=calloc(9,sizeof(*mob_index)); assert(mob_proto && mob_index);
+    parse_mobile(out,900001); fclose(out);
+    assert(mob_proto[0].monster_preset.id==6 && mob_proto[0].monster_preset.count>0 && mob_proto[0].monster_breath.type==1);
+    OLC_MOB(d)=&mob_proto[0]; medit_parse(d,clear);
+    assert(GET_REAL_RACE(&mob_proto[0])==RACE_TYPE_ANIMAL && GET_ALIGNMENT(&mob_proto[0])==350 &&
+      GET_SUBRACE(&mob_proto[0],0)==SUBRACE_AQUATIC && GET_RESISTANCES(&mob_proto[0],DAM_FIRE)==35 &&
+      mob_proto[0].monster_grab_chance==40 && !mob_proto[0].monster_breath.type && mob_proto[0].monster_immunities==MON_IMM_FIRE);
+    /* New preset field keys also survive a full save and reload. */
+    OLC_MOB(d)=beast; { char gargoyle[]="17"; select_monster_preset(d,gargoyle); }
+    out=tmpfile(); assert(out); assert(write_mobile_record(900002,beast,out)); fputs("$\n",out); rewind(out);
+    { char header[64]; assert(fgets(header,sizeof(header),out)); }
+    parse_mobile(out,900002); fclose(out);
+    assert(mob_proto[1].monster_preset.id==17 && mob_proto[1].monster_anatomy[7]);
+    OLC_MOB(d)=&mob_proto[1]; medit_parse(d,clear);
+    assert(!mob_proto[1].monster_anatomy[7] && GET_REAL_RACE(&mob_proto[1])==RACE_TYPE_ANIMAL);
+    OLC_MOB(d)=beast; { char air[]="28"; select_monster_preset(d,air); }
+    out=tmpfile(); assert(out); assert(write_mobile_record(900003,beast,out)); fputs("$\n",out); rewind(out);
+    { char header[64]; assert(fgets(header,sizeof(header),out)); }
+    parse_mobile(out,900003); fclose(out);
+    assert(mob_proto[2].monster_preset.id==28 && mob_proto[2].monster_special[6].dc==11 && mob_proto[2].monster_fortification==100);
+    OLC_MOB(d)=&mob_proto[2]; medit_parse(d,clear);
+    assert(!mob_proto[2].monster_special[6].dc && !mob_proto[2].monster_fortification && GET_REAL_RACE(&mob_proto[2])==RACE_TYPE_ANIMAL);
+    OLC_MOB(d)=beast; { char black[]="19"; select_monster_preset(d,black); }
+    out=tmpfile(); assert(out); assert(write_mobile_record(900004,beast,out)); fputs("$\n",out); rewind(out);
+    { char header[64]; assert(fgets(header,sizeof(header),out)); }
+    parse_mobile(out,900004); fclose(out);
+    assert(mob_proto[3].monster_preset.id==19 && mob_proto[3].monster_anatomy[12]);
+    OLC_MOB(d)=&mob_proto[3]; medit_parse(d,clear);
+    assert(!mob_proto[3].monster_anatomy[12] && GET_REAL_RACE(&mob_proto[3])==RACE_TYPE_ANIMAL);
+    OLC_MOB(d)=beast; { char cube[]="32"; select_monster_preset(d,cube); }
+    out=tmpfile(); assert(out); assert(write_mobile_record(900005,beast,out)); fputs("$\n",out); rewind(out);
+    { char header[64]; assert(fgets(header,sizeof(header),out)); }
+    parse_mobile(out,900005); fclose(out);
+    assert(mob_proto[4].monster_preset.id==32 && mob_proto[4].monster_amorphous && mob_proto[4].monster_restriction[0].dc==13);
+    OLC_MOB(d)=&mob_proto[4]; mob_proto[4].monster_senses[2]=90; medit_parse(d,clear);
+    assert(!mob_proto[4].monster_amorphous && !mob_proto[4].monster_restriction[0].dc && mob_proto[4].monster_senses[2]==90 && GET_REAL_RACE(&mob_proto[4])==RACE_TYPE_ANIMAL);
+    OLC_MOB(d)=beast; GET_LEVEL(beast)=21; { char mummy[]="39"; select_monster_preset(d,mummy); }
+    out=tmpfile(); assert(out); assert(write_mobile_record(900006,beast,out)); fputs("$\n",out); rewind(out);
+    { char header[64]; assert(fgets(header,sizeof(header),out)); }
+    parse_mobile(out,900006); fclose(out);
+    assert(mob_proto[5].monster_preset.id==39 && mob_proto[5].monster_disease.type==DISEASE_MUMMY_ROT && mob_proto[5].monster_disease.dc==26);
+    OLC_MOB(d)=&mob_proto[5]; medit_parse(d,clear);
+    assert(!mob_proto[5].monster_disease.type && !mob_proto[5].monster_disease.dc && GET_REAL_RACE(&mob_proto[5])==RACE_TYPE_ANIMAL);
+    OLC_MOB(d)=beast; GET_LEVEL(beast)=1; { char scorpion[]="50"; select_monster_preset(d,scorpion); }
+    out=tmpfile(); assert(out); assert(write_mobile_record(900007,beast,out)); fputs("$\n",out); rewind(out);
+    { char header[64]; assert(fgets(header,sizeof(header),out)); }
+    parse_mobile(out,900007); fclose(out);
+    assert(mob_proto[6].monster_preset.id==50 && mob_proto[6].monster_constrict_die==6);
+    OLC_MOB(d)=&mob_proto[6]; medit_parse(d,clear);
+    assert(!mob_proto[6].monster_constrict_die && GET_REAL_RACE(&mob_proto[6])==RACE_TYPE_ANIMAL);
+    OLC_MOB(d)=beast; { char lion[]="45"; select_monster_preset(d,lion); }
+    out=tmpfile(); assert(out); assert(write_mobile_record(900008,beast,out)); fputs("$\n",out); rewind(out);
+    { char header[64]; assert(fgets(header,sizeof(header),out)); }
+    parse_mobile(out,900008); fclose(out);
+    assert(mob_proto[7].monster_preset.id==45 && mob_proto[7].monster_pounce && mob_proto[7].monster_rake_die==4);
+    OLC_MOB(d)=&mob_proto[7]; medit_parse(d,clear);
+    assert(!mob_proto[7].monster_pounce && !mob_proto[7].monster_rake_die);
+    OLC_MOB(d)=beast; GET_LEVEL(beast)=21; { char basilisk[]="57"; select_monster_preset(d,basilisk); }
+    assert(beast->monster_petrify.method==1 && beast->monster_petrify.dc==25);
+    out=tmpfile(); assert(out); assert(write_mobile_record(900009,beast,out)); fputs("$\n",out); rewind(out);
+    { char header[64]; assert(fgets(header,sizeof(header),out)); }
+    parse_mobile(out,900009); fclose(out);
+    assert(mob_proto[8].monster_preset.id==57 && mob_proto[8].monster_petrify.method==1 && mob_proto[8].monster_petrify.dc==25);
+    OLC_MOB(d)=&mob_proto[8]; medit_parse(d,clear); assert(!mob_proto[8].monster_petrify.method && !mob_proto[8].monster_petrify.dc);
+    OLC_MOB(d)=beast; free(mob_proto); free(mob_index); mob_proto=saved_proto; mob_index=saved_index;
+    medit_parse(d,quit); free(d->olc); d->olc=NULL;
   }
   puts("PASS: monster offenses, persistence, configuration and deletion");
   return 0;

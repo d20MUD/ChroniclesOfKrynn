@@ -781,6 +781,8 @@ ACMD_DECL(do_intimidate);
 ACMDCHECK(can_intimidate);
 ACMD_DECL(do_treatinjury);
 ACMD_DECL(do_rollfire);
+ACMD_DECL(do_blindfold);
+ACMD_DECL(do_unblindfold);
 ACMDCHECK(can_treatinjury);
 ACMD_DECL(do_emptybody);
 ACMDCHECK(can_emptybody);

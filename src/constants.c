@@ -1485,6 +1485,7 @@ const char *affected_bits[] = {"\0", /* DO NOT REMOVE!! */
                                "Nextattack-Stun",
                                "Hive-Marked",
                                "Perfect-Deflection",
+                               "Petrified",
                                "\n"};
 
 CHECK_TABLE_SIZE(affected_bits, NUM_AFF_FLAGS + 1);
@@ -1579,7 +1580,7 @@ const char *affected_bit_descs[] = {
     "Your legs are crippled! (50% movement speed, 50% movement fail chance)",
     "You are encased in ice and paralyzed! (Immune to cold, DR 5/-)",
     "Your next attack will carry overwhelming force!", "Hive marked for stun",
-    "Perfect deflection of attacks.", "\n"};
+    "Perfect deflection of attacks.", "You are petrified.", "\n"};
 CHECK_TABLE_SIZE(affected_bit_descs, NUM_AFF_FLAGS + 1);
 
 /** Second affect bit names.

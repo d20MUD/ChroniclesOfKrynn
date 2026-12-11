@@ -43,6 +43,7 @@ static const struct monster_reference_entry monster_reference_0[] = {
   {"Undersized Weapons", "Creatures can already wield weapons smaller than their size; normal weapon damage and grip rules apply.", 1},
   {"Web", "The monster shoots a web at its target. Reflex avoids the entanglement; freedom of movement and normal web removal apply. Die specifies duration in ticks.", 1},
   {"Whirlwind", "The creature becomes a flying vortex for three effect ticks and batters opponents in the room; Reflex halves damage. It retains normal movement and cannot lift creatures.", 1},
+  {"Petrify", "Gaze, breath or melee hits can turn a victim to stone on a failed configured save. Only flesh to stone, wish or death ends petrification.", 1},
 };
 static const struct monster_reference_entry monster_reference_1[] = {
   {"Amorphous", "A shapeless body is immune to critical hits and sneak attack precision damage.", 1},

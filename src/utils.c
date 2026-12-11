@@ -9577,7 +9577,7 @@ void remove_any_spell_with_aff_flag(struct char_data *ch, struct char_data *vict
   {
     next_af = af->next;
 
-    if (af->spell != AFFECT_DEMENTIA_SYMPTOMS && IS_SET_AR(af->bitvector, aff_flag))
+    if (af->spell != AFFECT_DEMENTIA_SYMPTOMS && af->spell != AFFECT_BLINDFOLD && IS_SET_AR(af->bitvector, aff_flag))
     {
       spell = af->spell;
       if (spell < 1 || spell >= TOP_SPELLS_POWERS_SKILLS_BOMBS)

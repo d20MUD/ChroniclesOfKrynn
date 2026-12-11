@@ -5246,6 +5246,12 @@ void mag_assign_spells(void)
   spell_info[SPELL_VINE_STRIKE_RESIST].no_player = true;
   spello(SPELL_DAZZLING_BLADE_FLASH, "dazzling blade flash", 0, 0, 1, POS_FIGHTING, TAR_CHAR_ROOM, TRUE, MAG_AFFECTS, "Your vision clears.", 1, 3, NOSCHOOL, FALSE);
   spell_info[SPELL_DAZZLING_BLADE_FLASH].no_player = true;
+  spello(SPELL_FLESH_TO_STONE, "flesh to stone", 60, 50, 1, POS_FIGHTING, TAR_CHAR_ROOM, FALSE, MAG_UNAFFECTS, NULL, 3, 12, TRANSMUTATION, FALSE);
+  spello(SPELL_WISH, "wish", 90, 80, 1, POS_FIGHTING, TAR_CHAR_ROOM, FALSE, MAG_UNAFFECTS, NULL, 3, 18, TRANSMUTATION, FALSE);
+  spello(AFFECT_MONSTER_PETRIFIED, "petrified", 0, 0, 0, POS_DEAD, TAR_IGNORE, FALSE, 0, NULL, 0, 0, NOSCHOOL, FALSE);
+  spell_info[AFFECT_MONSTER_PETRIFIED].no_player=TRUE;
+  spello(AFFECT_BLINDFOLD, "blindfolded", 0, 0, 0, POS_DEAD, TAR_IGNORE, FALSE, 0, NULL, 0, 0, NOSCHOOL, FALSE);
+  spell_info[AFFECT_BLINDFOLD].no_player=TRUE;
 
   /* Second mechanics-compatible batch. Touch attacks are resolved in mag_damage
    * so a missed touch cannot apply its associated condition. */

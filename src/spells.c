@@ -487,6 +487,14 @@ void effect_charm(struct char_data *ch, struct char_data *victim, int spellnum, 
 
 /* TODO:  add strength/etc to affection struct, that'd help a lot especially
    here */
+static struct affected_type *first_dispellable_affect(struct char_data *ch)
+{
+  struct affected_type *af;
+  for (af=ch->affected;af;af=af->next)
+    if (af->spell!=AFFECT_MONSTER_PETRIFIED && af->spell!=AFFECT_BLINDFOLD) return af;
+  return NULL;
+}
+
 void perform_dispel(struct char_data *ch, struct char_data *vict, struct obj_data *obj,
                     int spellnum)
 {
@@ -535,18 +543,19 @@ void perform_dispel(struct char_data *ch, struct char_data *vict, struct obj_dat
     religion_blessing_remove(ch);
     send_to_char(ch, "You dispel all your own magic!\r\n");
     act("$n dispels all $s magic!", FALSE, ch, 0, 0, TO_ROOM);
-    while (ch->affected)
+    while (first_dispellable_affect(ch))
     {
-      if (get_wearoff(ch->affected->spell))
-        send_to_char(ch, "%s\r\n", get_wearoff(ch->affected->spell));
-      affect_remove(ch, ch->affected);
+      struct affected_type *af=first_dispellable_affect(ch);
+      if (get_wearoff(af->spell)) send_to_char(ch,"%s\r\n",get_wearoff(af->spell));
+      affect_remove(ch,af);
     }
     if (AFF_FLAGGED(ch, AFF_WILD_SHAPE))
       wildshape = true;
     for (i = 0; i < AF_ARRAY_MAX; i++)
       AFF_FLAGS(ch)[i] = 0;
-    if (wildshape)
-      SET_BIT_AR(AFF_FLAGS(ch), AFF_WILD_SHAPE);
+    if (wildshape) SET_BIT_AR(AFF_FLAGS(ch), AFF_WILD_SHAPE);
+    if (affected_by_spell(ch,AFFECT_MONSTER_PETRIFIED)) SET_BIT_AR(AFF_FLAGS(ch),AFF_PETRIFIED);
+    if (affected_by_spell(ch,AFFECT_BLINDFOLD)) SET_BIT_AR(AFF_FLAGS(ch),AFF_BLIND);
     return;
   }
   else
@@ -564,16 +573,16 @@ void perform_dispel(struct char_data *ch, struct char_data *vict, struct obj_dat
         { // successful
           if (religion_blessing_value(vict, CHURCH_SAVE))
           { if (religion_blessing_remove(vict)) msg = TRUE; }
-          else if (vict->affected)
+          else if (first_dispellable_affect(vict))
           {
-            if (vict->affected[0].spell == WARLOCK_RETRIBUTIVE_INVISIBILITY)
+            if (first_dispellable_affect(vict)->spell == WARLOCK_RETRIBUTIVE_INVISIBILITY)
             {
               // this spell explodes.
               mag_areas(GET_WARLOCK_LEVEL(vict), vict, NULL, WARLOCK_RETRIBUTIVE_INVISIBILITY, 0,
                         SAVING_FORT, CAST_INNATE);
             }
             msg = TRUE;
-            affect_remove(vict, vict->affected);
+            affect_remove(vict, first_dispellable_affect(vict));
             if (spellnum == WARLOCK_VORACIOUS_DISPELLING)
             {
               damage(ch, vict, CASTER_LEVEL(ch) / 2, WARLOCK_VORACIOUS_DISPELLING, DAM_FORCE, 0);
@@ -609,8 +618,8 @@ void perform_dispel(struct char_data *ch, struct char_data *vict, struct obj_dat
         act("$n dispels some of $N's magic!", FALSE, ch, 0, vict, TO_ROOM);
         if (religion_blessing_value(vict, CHURCH_SAVE))
           religion_blessing_remove(vict);
-        else if (vict->affected)
-          affect_remove(vict, vict->affected);
+        else if (first_dispellable_affect(vict))
+          affect_remove(vict, first_dispellable_affect(vict));
       }
       else
       { // failed

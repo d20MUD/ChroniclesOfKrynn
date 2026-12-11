@@ -146,6 +146,8 @@ void mobile_activity(void)
     if (!IS_MOB(ch))
       continue;
 
+    if (AFF_FLAGGED(ch,AFF_PETRIFIED)) continue;
+
     if (MOB_FLAGGED(ch, MOB_NO_AI))
       continue;
 
@@ -235,6 +237,8 @@ void mobile_activity(void)
         used=monster_rock_trample_round(ch,0);
         if (find_char(source_id)!=ch || used) continue;
       }
+      if (monster_petrify_round(ch)) continue;
+      if (!FIGHTING(ch)) continue;
       monster_gaze_round(ch);
       monster_fear_round(ch, 0); /* Aura is a free action. */
       if (monster_fear_round(ch, 1)) continue;

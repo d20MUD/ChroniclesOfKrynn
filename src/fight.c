@@ -1019,7 +1019,7 @@ void monster_gaze_round(struct char_data *ch)
   struct affected_type af;
   if (!ch || !IS_NPC(ch) || !ch->monster_gaze.chance || !(victim=FIGHTING(ch)) ||
       IN_ROOM(ch)==NOWHERE || IN_ROOM(ch)!=IN_ROOM(victim) || !AWAKE(victim) ||
-      !CAN_SEE(victim,ch) || affected_by_spell(victim,SPELL_FEAR) ||
+      affected_by_spell(victim,AFFECT_BLINDFOLD) || !CAN_SEE(victim,ch) || affected_by_spell(victim,SPELL_FEAR) ||
       is_immune_fear(ch,victim,FALSE) || is_immune_mind_affecting(ch,victim,FALSE) ||
       rand_number(1,100)>ch->monster_gaze.chance ||
       savingthrow_destiny(ch,victim,SAVING_WILL,ch->monster_gaze.dc,SPELL_FEAR)) return;
@@ -1253,6 +1253,64 @@ void monster_paralysis_hit(struct char_data *ch, struct char_data *victim)
   send_to_char(victim,"Your muscles lock up in paralysis!\r\n");
 }
 
+/* Permanent petrification is its own affect, so ordinary paralysis and
+ * blindness cures do not remove it. */
+static void monster_petrify_target(struct char_data *ch, struct char_data *victim)
+{
+  struct affected_type af; struct char_data *person, *next;
+  if (!ch || !victim || ch==victim || AFF_FLAGGED(victim,AFF_PETRIFIED) ||
+      rand_number(1,100)>ch->monster_petrify.chance ||
+      savingthrow_destiny(ch,victim,ch->monster_petrify.save,ch->monster_petrify.dc,0)) return;
+  new_affect(&af); af.spell=AFFECT_MONSTER_PETRIFIED; af.duration=-1;
+  SET_BIT_AR(af.bitvector,AFF_PETRIFIED); affect_to_char(victim,&af);
+  resetCastingData(victim);
+  if (GET_QUEUE(victim)) clear_action_queue(GET_QUEUE(victim));
+  if (GET_ATTACK_QUEUE(victim)) clear_attack_queue(GET_ATTACK_QUEUE(victim));
+  if (GRAPPLE_TARGET(victim)) clear_grapple(victim,GRAPPLE_TARGET(victim));
+  else if (GRAPPLE_ATTACKER(victim)) clear_grapple(GRAPPLE_ATTACKER(victim),victim);
+  if (FIGHTING(victim)) stop_fighting(victim);
+  if (IN_ROOM(victim)!=NOWHERE) for (person=world[IN_ROOM(victim)].people;person;person=next) {
+    next=person->next_in_room;
+    if (FIGHTING(person)==victim) stop_fighting(person);
+  }
+  send_to_char(victim,"You turn to stone! You cannot act and gain DR 10. Only flesh to stone or wish can restore you; death also ends it. Type suicide, then suicide confirm, to die.\r\n");
+  act("$n turns to stone!",FALSE,victim,NULL,NULL,TO_ROOM);
+  if (!IS_NPC(victim)) save_char(victim,0);
+}
+
+void monster_petrify_hit(struct char_data *ch, struct char_data *victim)
+{
+  if (ch && IS_NPC(ch) && ch->monster_petrify.method==3)
+    monster_petrify_target(ch,victim);
+}
+
+bool monster_petrify_round(struct char_data *ch)
+{
+  struct char_data *victim; struct monster_area_context area; size_t i; long source_id;
+  if (!ch || !IS_NPC(ch) || !(victim=FIGHTING(ch)) || IN_ROOM(ch)==NOWHERE ||
+      IN_ROOM(ch)!=IN_ROOM(victim) || !ch->monster_petrify.chance || !ch->monster_petrify.dc ||
+      !AWAKE(ch) || AFF_FLAGGED(ch,AFF_PETRIFIED) || AFF_FLAGGED(ch,AFF_PARALYZED) ||
+      AFF_FLAGGED(ch,AFF_STUN) || AFF_FLAGGED(ch,AFF_DAZED) || MOB_FLAGGED(ch,MOB_NO_AI)) return FALSE;
+  if (ch->monster_petrify.method==1) {
+    if (!AFF_FLAGGED(victim,AFF_BLIND) && !affected_by_spell(victim,AFFECT_BLINDFOLD) &&
+        AWAKE(victim) && combat_distance(ch,victim)<=30 && CAN_SEE(victim,ch))
+      monster_petrify_target(ch,victim);
+    return FALSE;
+  }
+  if (ch->monster_petrify.method!=2 || !is_action_available(ch,atSTANDARD,FALSE) ||
+      !monster_area_begin(ch,victim,AFFECT_MONSTER_PETRIFIED,&area)) return FALSE;
+  source_id=GET_ID(ch); USE_STANDARD_ACTION(ch);
+  act("$n exhales a petrifying breath!",FALSE,ch,NULL,NULL,TO_ROOM);
+  for (i=0;i<area.count;i++) {
+    victim=find_char(area.target_ids[i]);
+    if (victim && victim!=ch && IN_ROOM(victim)==IN_ROOM(ch) && aoeOK(ch,victim,AFFECT_MONSTER_PETRIFIED))
+      monster_petrify_target(ch,victim);
+    if (find_char(source_id)!=ch) break;
+  }
+  monster_area_end(find_char(source_id)==ch ? ch : NULL,&area);
+  return TRUE;
+}
+
 /* Forced movement changes only the pair's separation and never moves rooms. */
 bool monster_displace_hit(struct char_data *ch, struct char_data *victim, int which)
 {
@@ -1411,7 +1469,7 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
   if (!ch || !victim || attack_type == ATTACK_TYPE_PSIONICS ||
       attack_type == ATTACK_TYPE_ELDRITCH_BLAST) return 0;
   if ((!IS_NPC(ch) || (!ch->monster_ability_damage.ability && !ch->monster_bleed.chance &&
-                       !ch->monster_displace[0].chance && !ch->monster_displace[1].chance && !ch->monster_special[4].chance && !ch->monster_attach_chance && !ch->monster_poison.type && !ch->monster_paralysis.chance && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
+                       !ch->monster_displace[0].chance && !ch->monster_displace[1].chance && !ch->monster_special[4].chance && !ch->monster_attach_chance && !ch->monster_poison.type && !ch->monster_paralysis.chance && !ch->monster_petrify.method && !ch->monster_grab_chance && !ch->monster_heat_die && !ch->monster_burn.die && !ch->monster_curse.chance && !ch->monster_disease.type && !ch->monster_energy_drain.levels && !ch->monster_restriction[1].chance)) &&
       (!IS_NPC(victim) || (!victim->monster_burn.die && !victim->monster_heat_die && !victim->monster_poison.type && !victim->monster_poisonous_blood.type))) return 0;
   attacker_id = GET_ID(ch); victim_id = GET_ID(victim);
   if (critical && !unarmed && IS_NPC(victim) && victim->monster_poisonous_blood.type &&
@@ -1452,6 +1510,7 @@ static int monster_weapon_hit_riders(struct char_data *ch, struct char_data *vic
     if (find_char(victim_id)!=victim) return 1;
     if (IS_NPC(ch) && !monster_displace_hit(ch,victim,0)) monster_displace_hit(ch,victim,1);
     monster_paralysis_hit(ch,victim);
+    monster_petrify_hit(ch,victim);
     if (IS_NPC(ch) && ch->monster_special[4].chance &&
         rand_number(1,100)<=ch->monster_special[4].chance)
       perform_knockdown(ch,victim,SKILL_TRIP,FALSE,TRUE);
@@ -3412,7 +3471,7 @@ bool set_fighting(struct char_data *ch, struct char_data *vict)
   struct char_data *current = NULL, *previous = NULL;
   int delay;
 
-  if (ch == vict)
+  if (ch == vict || AFF_FLAGGED(ch,AFF_PETRIFIED))
     return FALSE;
   if (affected_by_spell(ch,AFFECT_MONSTER_FREEZE)) affect_from_char(ch,AFFECT_MONSTER_FREEZE);
 
@@ -4231,6 +4290,9 @@ void raw_kill(struct char_data *ch, struct char_data *killer)
       affect_remove_no_total(ch, ch->affected);
   }
 
+  REMOVE_BIT_AR(AFF_FLAGS(ch),AFF_PETRIFIED);
+  ch->char_specials.petrify_suicide_pending=FALSE;
+
   /* Wipe character from the memory of hunters and other intelligent NPCs... */
   for (temp = character_list; temp; temp = temp->next)
   {
@@ -4474,7 +4536,6 @@ void die(struct char_data *ch, struct char_data *killer)
   if (!IS_NPC(ch)) oracle_bones_release_owned(ch);
   if (!killer)
     return;
-
   struct char_data *temp, *temp_next;
   struct descriptor_data *pt;
   int xp_to_lvl = level_exp(ch, GET_LEVEL(ch) + 1) - level_exp(ch, GET_LEVEL(ch));
@@ -12631,7 +12692,7 @@ static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *v
                                       struct obj_data *wielded, int dam, bool display,
                                       int attack_type, int *epic_credit, bool stone_allowed, bool monster_allowed)
 {
-  struct damage_reduction_type *dr = NULL, *cur = NULL, church = {0}, destiny = {0}, stone = {0}, monster = {0};
+  struct damage_reduction_type *dr = NULL, *cur = NULL, church = {0}, destiny = {0}, stone = {0}, monster = {0}, petrified = {0};
   int reduction = 0, church_amount = religion_blessing_value(victim, CHURCH_DR);
 
   if (church_amount) {
@@ -12663,6 +12724,13 @@ static int apply_damage_reduction_epic(struct char_data *ch, struct char_data *v
     stone.bypass_cat[1] = DR_BYPASS_CAT_UNUSED;
     stone.bypass_cat[2] = DR_BYPASS_CAT_UNUSED;
     if (!weapon_bypasses_dr(wielded, &stone, ch, attack_type) && (!dr || dr->amount < stone.amount)) dr = &stone;
+  }
+  if (stone_allowed && AFF_FLAGGED(victim,AFF_PETRIFIED)) {
+    int critical=HIT_BY_CRITICAL(victim), sneak=HIT_BY_SNEAK_ATTACK(victim);
+    petrified.amount=MAX(0,10-compute_damage_reduction(victim,0));
+    HIT_BY_CRITICAL(victim)=critical; HIT_BY_SNEAK_ATTACK(victim)=sneak;
+    petrified.max_damage=-1; petrified.bypass_cat[0]=DR_BYPASS_CAT_NONE;
+    if (petrified.amount && (!dr || dr->amount<petrified.amount)) dr=&petrified;
   }
   if (monster_allowed && IS_NPC(victim) && victim->monster_dr_amount>0)
   {
@@ -15148,6 +15216,8 @@ int attack_roll_with_critical(struct char_data *ch,     /* Attacker */
 int attack_of_opportunity(struct char_data *ch, struct char_data *victim, int penalty)
 {
   int max_aoo = 1; /* Base 1 AoO per round */
+
+  if (!ch || !victim || AFF_FLAGGED(ch,AFF_PETRIFIED)) return 0;
 
   /* Ghost perk: immune to attacks of opportunity */
   if (!IS_NPC(victim) && has_ghost(victim))
@@ -19053,7 +19123,7 @@ int perform_attacks(struct char_data *ch, int mode, int phase)
   int wpn_reload_status = 0;
 
   /* Check position..  we don't check < POS_STUNNED anymore */
-  if (GET_POS(ch) == POS_DEAD)
+  if (GET_POS(ch) == POS_DEAD || AFF_FLAGGED(ch,AFF_PETRIFIED))
     return (0);
 
   if (mode == NORMAL_ATTACK_ROUTINE && THROWING(ch) && FIGHTING(ch))
@@ -20421,6 +20491,8 @@ void perform_violence(struct char_data *ch, int phase)
   struct char_data *tch = NULL, *charmee;
   struct list_data *room_list = NULL;
   bool performed_spell_turn = FALSE;
+
+  if (AFF_FLAGGED(ch,AFF_PETRIFIED)) { if (FIGHTING(ch)) stop_fighting(ch); return; }
 
   /* Reset combat data */
   GET_TOTAL_AOO(ch) = 0;

@@ -32,6 +32,7 @@
 #include "feats.h"
 #include "modify.h" /* for smash_tilde */
 #include "spec_procs.h"
+#include "monster_presets.h"
 
 /* local functions */
 static void init_mobile(struct char_data *mob);
@@ -726,6 +727,7 @@ static void disp_align_menu(struct descriptor_data *d)
 
 /* Ability reference and editor. Most existing mechanics are configured elsewhere. */
 #include "medit_monster_reference.h"
+#define MEDIT_MONSTER_PETRIFY_EDIT 8925
 #define MEDIT_MONSTER_REFERENCE 8811
 #define MEDIT_MONSTER_CATEGORY_FIRST 8812
 #define MEDIT_MONSTER_DAMAGE_EDIT 8816
@@ -812,6 +814,7 @@ static bool medit_monster_ability_is_set(struct descriptor_data *d, int category
                            (index == 34 && OLC_MOB(d)->monster_restriction[3].chance != 0) ||
                            (index == 15 && OLC_MOB(d)->monster_fear[0].type != 0) ||
                            (index == 16 && OLC_MOB(d)->monster_fear[1].type != 0) ||
+                           (index == 40 && OLC_MOB(d)->monster_petrify.method) ||
                            (index == 17 && OLC_MOB(d)->monster_gaze.chance) ||
                            (index == 18 && OLC_MOB(d)->monster_grab_chance) ||
                            (index == 19 && OLC_MOB(d)->monster_heat_die) ||
@@ -867,6 +870,16 @@ static void medit_monster_reference_menu(struct descriptor_data *d, int category
 }
 
 static void medit_monster_ability_help(struct descriptor_data *d, int category, size_t index);
+static void medit_monster_petrify_menu(struct descriptor_data *d)
+{
+  struct char_data *mob=OLC_MOB(d); get_char_colors(d->character);
+  write_to_output(d,"\r\n%s--- Petrify ---%s\r\n%sMethod%s: %s%d%s  %sChance%s: %s%d%%%s  %sSave%s: %s%d%s  %sDC%s: %s%d%s\r\n"
+    "Method: 0 off, 1 gaze, 2 breath, 3 hit. Save: 0 Fortitude, 1 Reflex, 2 Will, 3 poison, 4 death.\r\n"
+    "Set method <0-3>, chance <1-100>, save <0-4>, dc <1-100>; Q returns: ",
+    cyn,nrm,grn,nrm,yel,mob->monster_petrify.method,nrm,grn,nrm,yel,mob->monster_petrify.chance,nrm,
+    grn,nrm,yel,mob->monster_petrify.save,nrm,grn,nrm,yel,mob->monster_petrify.dc,nrm);
+  OLC_MODE(d)=MEDIT_MONSTER_PETRIFY_EDIT;
+}
 static void medit_monster_contain_menu(struct descriptor_data *d, int which)
 {
   struct char_data *mob=OLC_MOB(d);
@@ -1801,6 +1814,7 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     for (n=0;n<23;n++) if ((*arg && strspn(arg,"0123456789")==strlen(arg) && atoi(arg)==(int)n+1) || !strcasecmp(arg,monster_reference_1[n].name))
     { medit_monster_defense_menu(d,(int)n); return; }
   }
+  if (category==0 && (!strcmp(arg,"41") || !strcasecmp(arg,"petrify"))) { medit_monster_petrify_menu(d); return; }
   if (category==0 && (!strcmp(arg,"32") || !strcasecmp(arg,"rock throwing"))) { medit_monster_rock_trample_menu(d,0); return; }
   if (category==0 && (!strcmp(arg,"36") || !strcasecmp(arg,"trample"))) { medit_monster_rock_trample_menu(d,1); return; }
   if (category==0 && (!strcmp(arg,"33") || !strcasecmp(arg,"smother"))) { medit_monster_rock_trample_menu(d,2); return; }
@@ -1925,6 +1939,7 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
       OLC_VAL(d)=1; medit_monster_reference_menu(d,category);
       write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
+    if (category==0 && choice==41) { memset(&OLC_MOB(d)->monster_petrify,0,sizeof(OLC_MOB(d)->monster_petrify)); OLC_VAL(d)=1; medit_monster_reference_menu(d,category); return; }
     if (category==0 && (choice==32 || choice==36 || choice==33 || choice==34 || choice==37 || choice==39 || choice==40))
     {
       int which=choice==32 ? 0 : choice==36 ? 1 : choice==33 ? 2 : choice==34 ? 3 : choice==37 ? 4 : choice==39 ? 5 : 6;
@@ -2161,6 +2176,7 @@ static void medit_disp_menu(struct descriptor_data *d)
       grn, nrm, cyn, flags, grn, nrm, cyn, flag2, grn, nrm, cyn, flag3, grn, nrm, cyn,
       OLC_SCRIPT(d) ? "Set." : "Not Set.", grn, nrm, cyn, path, nrm, grn, nrm, cyn,
       specname ? specname : "None", grn, nrm, grn, nrm, grn, nrm);
+  write_to_output(d, "\tCP\tn) Monster Presets...\r\n");
   write_to_output(d, "\r\n\tCclan\tn) Clan number       : %d\r\n"
                      "\tCrank\tn) Minimum clan rank : %d (1 is highest)\r\n"
                      "\tCfavor\tn) Minimum Favor rank: %d\r\n"
@@ -2333,6 +2349,46 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
+  if (OLC_MODE(d)==MEDIT_MONSTER_PETRIFY_EDIT) {
+    char field[32],extra; int value; struct char_data *mob=OLC_MOB(d);
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,0); return; }
+    if (sscanf(arg,"%31s %d %c",field,&value,&extra)!=2) { write_to_output(d,"Enter a field and value: "); return; }
+    if (!strcasecmp(field,"method") && value>=0 && value<=3) mob->monster_petrify.method=value;
+    else if (!strcasecmp(field,"chance") && value>=1 && value<=100) mob->monster_petrify.chance=value;
+    else if (!strcasecmp(field,"save") && value>=0 && value<=4) mob->monster_petrify.save=value;
+    else if (!strcasecmp(field,"dc") && value>=1 && value<=100) mob->monster_petrify.dc=value;
+    else { write_to_output(d,"Invalid field or value: "); return; }
+    if (mob->monster_petrify.method && !mob->monster_petrify.chance) mob->monster_petrify.chance=100;
+    if (mob->monster_petrify.method && !mob->monster_petrify.dc) mob->monster_petrify.dc=10;
+    OLC_VAL(d)=1; medit_monster_petrify_menu(d); return;
+  }
+  if (OLC_MODE(d)==MEDIT_MONSTER_PRESET_CONFIRM) {
+    if (!strcasecmp(arg,"y") || !strcasecmp(arg,"yes")) {
+      int preset=OLC(d)->monster_preset_pending;
+      if (preset>=1 && preset<=NUM_MONSTER_PRESETS) { monster_preset_apply(OLC_MOB(d),preset); OLC_VAL(d)=1; }
+      OLC(d)->monster_preset_pending=0; medit_monster_preset_menu(d); return;
+    }
+    if (!strcasecmp(arg,"n") || !strcasecmp(arg,"no") || !strcasecmp(arg,"q")) {
+      OLC(d)->monster_preset_pending=0; medit_monster_preset_menu(d); return;
+    }
+    write_to_output(d,"Please answer Y or N: "); return;
+  }
+  if (OLC_MODE(d)==MEDIT_MONSTER_PRESET) {
+    int choice; char extra;
+    if (!strcasecmp(arg,"q")) { medit_disp_menu(d); return; }
+    if (!strcasecmp(arg,"clear")) {
+      if (OLC_MOB(d)->monster_preset.id) { monster_preset_clear(OLC_MOB(d)); OLC_VAL(d)=1; }
+      medit_monster_preset_menu(d); return;
+    }
+    if (sscanf(arg,"help %d %c",&choice,&extra)==1 && choice>=1 && choice<=NUM_MONSTER_PRESETS) {
+      const struct monster_preset_info *info=&monster_presets[choice-1];
+      write_to_output(d,"\r\n%s%s%s\r\n%s\r\n%sSource:%s %s\r\nChoice: ",cyn,info->name,nrm,info->summary,grn,nrm,info->source); return;
+    }
+    if (sscanf(arg,"%d %c",&choice,&extra)==1 && choice>=1 && choice<=NUM_MONSTER_PRESETS) {
+      medit_monster_preset_preview(d,choice); return;
+    }
+    write_to_output(d,"Choose a preset number, help <number>, clear, or Q: "); return;
+  }
   if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) < MEDIT_MONSTER_ANATOMY_EDIT+13)
   {
     medit_monster_reference_parse(d, arg);
@@ -2497,6 +2553,9 @@ void medit_parse(struct descriptor_data *d, char *arg)
     i = 0;
     switch (*arg)
     {
+    case 'p':
+    case 'P':
+      medit_monster_preset_menu(d); return;
     case 't':
     case 'T':
       medit_monster_reference_menu(d, -1);

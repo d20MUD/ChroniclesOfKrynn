@@ -75,6 +75,25 @@
 #include "protocol.h"
 #include <json-c/json.h>
 
+/* A voluntary blindfold is distinct from magical blindness. */
+ACMD(do_blindfold)
+{
+  struct affected_type af;
+  if (affected_by_spell(ch,AFFECT_BLINDFOLD)) { send_to_char(ch,"You are already blindfolded.\r\n"); return; }
+  new_affect(&af); af.spell=AFFECT_BLINDFOLD; af.duration=-1;
+  SET_BIT_AR(af.bitvector,AFF_BLIND); affect_to_char(ch,&af);
+  send_to_char(ch,"You blindfold yourself. You cannot see, but gaze attacks cannot affect you.\r\n");
+  act("$n covers $s eyes with a blindfold.",FALSE,ch,NULL,NULL,TO_ROOM);
+}
+
+ACMD(do_unblindfold)
+{
+  if (!affected_by_spell(ch,AFFECT_BLINDFOLD)) { send_to_char(ch,"You are not wearing a blindfold.\r\n"); return; }
+  affect_from_char(ch,AFFECT_BLINDFOLD);
+  send_to_char(ch,"You remove your blindfold.\r\n");
+  act("$n removes $s blindfold.",FALSE,ch,NULL,NULL,TO_ROOM);
+}
+
 /* some defines for gain/respec */
 #define MODE_CLASSLIST_NORMAL 0
 #define MODE_CLASSLIST_RESPEC 1

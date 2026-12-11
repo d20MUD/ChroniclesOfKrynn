@@ -15,7 +15,7 @@ with database(('20261127_epic_destiny_v001.sql','20261201_epic_destiny_archmage_
     obj=tmp/'fixture.o';binary=tmp/'native'
     subprocess.run(['cc','-std=gnu99','-g',*definitions,*includes,'-c',str(ROOT/'tests/monster_ability_native.c'),'-o',str(obj)],check=True)
     cmd=shlex.split((build/'CMakeFiles/circle.dir/link.txt').read_text());cmd[cmd.index('-o')+1]=str(binary)
-    cmd.extend([str(obj),*['-Wl,--wrap='+name for name in ('main','time','mysql_pool_acquire','mysql_pool_release','send_to_char','act','write_to_output','save_char_checked','socket')]])
+    cmd.extend([str(obj),*['-Wl,--wrap='+name for name in ('main','time','mysql_pool_acquire','mysql_pool_release','send_to_char','act','write_to_output','save_char_checked','socket','die')]])
     subprocess.run(cmd,cwd=build,check=True)
     debug=tmp/'trace.gdb'
     debug.write_text('set debuginfod enabled off\nrun\nbt\n')

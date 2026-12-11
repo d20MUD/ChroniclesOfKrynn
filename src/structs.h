@@ -1717,7 +1717,8 @@ enum zone_terrain_type {
   126 // ready to deflect next attack (Psionicist Perfect Deflection)
 
 /*---*/
-#define NUM_AFF_FLAGS 127
+#define AFF_PETRIFIED 127 /* body transformed into stone */
+#define NUM_AFF_FLAGS 128
 
 // we've run out of AFF_ flag slots, caps at 128, so time to make AFF2_ flags
 /* Affect2 bits: used in char_data.char_specials.saved.affected2_by */
@@ -7146,6 +7147,7 @@ struct char_special_data
   int monster_rage_pending;
   time_t monster_breath_ready;
   time_t monster_paralysis_ready;
+  bool petrify_suicide_pending;
   bool monster_charge_pending, monster_charge_active;
   time_t monster_rake_ready, monster_rend_until;
   time_t monster_special_ready[7];
@@ -8400,6 +8402,14 @@ struct dialogue_quest_check
   bool pending;
 };
 
+/* Original and preset-assigned values, persisted so clearing is reversible. */
+#define MAX_MONSTER_PRESET_CHANGES 96
+struct monster_preset_change { int field, before, applied; };
+struct monster_preset_state {
+  int id, count;
+  struct monster_preset_change changes[MAX_MONSTER_PRESET_CHANGES];
+};
+
 struct char_data
 {
   struct clan_requirement clan_requirement; /* Builder-authored NPC guard requirements. */
@@ -8424,6 +8434,7 @@ struct char_data
   int monster_grab_chance, monster_heat_die, monster_multiweapon_mastery;
   struct { int bite, claw, gore; } monster_natural;
   struct { int chance, dc, duration, recharge; } monster_paralysis;
+  struct { int method, chance, save, dc; } monster_petrify;
   struct { int type, delivery, chance, save, dc; } monster_poison;
   int monster_pounce, monster_powerful_blows, monster_powerful_charge_die;
   struct { int chance, feet; } monster_displace[2]; /* pull, push */
@@ -8437,6 +8448,7 @@ struct char_data
   int monster_rock_catching, monster_spell_resistance, monster_split_types, monster_split_min_hp;
   int monster_sunlight_powerless, monster_water_dependency;
   bool monster_split_spawn;
+  struct monster_preset_state monster_preset;
   int monster_anatomy[13]; /* Movement and anatomy abilities. */
   int monster_senses[26]; /* Senses, preserving the unused historical index 3. */
   struct { int spell, cost; } monster_magic[4];

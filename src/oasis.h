@@ -97,6 +97,7 @@ struct oasis_olc_data
   zone_rnum zone_num;                 /* current zone */
   room_vnum number;                   /* vnum of subject */
   int value;                          /* mostly 'has changed' flag */
+  int monster_preset_pending;          /* medit confirmation selection */
   char *storage;                      /* used for 'tedit' */
   struct char_data *mob;              /* used for 'medit' */
   struct room_data *room;             /* used for 'redit' */

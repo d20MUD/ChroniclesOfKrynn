@@ -2567,6 +2567,8 @@ void perform_layonhands(struct char_data *ch, struct char_data *vict)
     {
       af_next = af->next;
 
+      /* A voluntary blindfold is equipment-like, not a magical affliction. */
+      if (af->spell == AFFECT_BLINDFOLD || af->spell == AFFECT_MONSTER_PETRIFIED) continue;
       /* Check for harmful affects (negative modifiers or harmful flags) */
       if (af->modifier < 0 || IS_SET_AR(af->bitvector, AFF_BLIND) ||
           IS_SET_AR(af->bitvector, AFF_CURSE) || IS_SET_AR(af->bitvector, AFF_POISON) ||

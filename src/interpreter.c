@@ -3779,6 +3779,8 @@ cpp_extern const struct command_info cmd_info[] = {
      {0, 0},
      NULL},
     {"rollfire", "rollfire", POS_RECLINING, do_rollfire, 0, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
+    {"blindfold", "blindfold", POS_RESTING, do_blindfold, 0, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
+    {"unblindfold", "unblindfold", POS_RESTING, do_unblindfold, 0, 0, FALSE, ACTION_NONE, {0, 0}, NULL},
     {"roomflags",
      "roomflags",
      POS_DEAD,
@@ -5629,6 +5631,20 @@ void command_interpreter(struct char_data *ch, char *argument)
   char *line = NULL;
   char arg[MAX_INPUT_LENGTH] = {'\0'};
 
+  if (AFF_FLAGGED(ch,AFF_PETRIFIED)) {
+    char command[MAX_INPUT_LENGTH], confirm[MAX_INPUT_LENGTH], extra[MAX_INPUT_LENGTH];
+    const char *rest=any_one_arg(argument,command);
+    rest=any_one_arg(rest,confirm); any_one_arg(rest,extra);
+    if (!strcasecmp(command,"suicide") && !*extra) {
+      if (!*confirm) { ch->char_specials.petrify_suicide_pending=TRUE;
+        send_to_char(ch,"This will kill you. Type suicide confirm to proceed.\r\n"); return; }
+      if (!strcasecmp(confirm,"confirm") && ch->char_specials.petrify_suicide_pending) {
+        ch->char_specials.petrify_suicide_pending=FALSE; die(ch,ch); return;
+      }
+    }
+    ch->char_specials.petrify_suicide_pending=FALSE;
+    send_to_char(ch,"You are petrified and cannot act. Flesh to stone or wish can restore you. Type suicide for the death option.\r\n"); return;
+  }
   if (!IS_NPC(ch) && ch->player_specials && ch->player_specials->restring_pending) {
     if (!estate_player_ready(ch)) return;
     ch->player_specials->restring_pending=false;
