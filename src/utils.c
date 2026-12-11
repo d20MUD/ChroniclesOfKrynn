@@ -9517,6 +9517,13 @@ void calculate_max_hp(struct char_data *ch, bool display)
 
   max_hp += religion_blessing_value(ch, CHURCH_HP);
   max_hp += epic_destiny_bonus(ch,ED_HP,0);
+  {
+    int destiny_hp_percent = epic_destiny_bonus(ch,ED_HP_PERCENT,0);
+    if (destiny_hp_percent && max_hp > 0) {
+      int64_t increased = (int64_t)max_hp * (100 + destiny_hp_percent) / 100;
+      max_hp = increased > INT_MAX ? INT_MAX : (int)increased;
+    }
+  }
 
   // Clamp to minimum 1 HP
   if (max_hp < 1)

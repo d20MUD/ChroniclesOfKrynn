@@ -7,7 +7,7 @@ struct char_data;
 enum destiny_benefit {
   ED_HP, ED_ATTACK, ED_DAMAGE, ED_AC, ED_SAVE_RESISTANCE, ED_SAVE_INSIGHT,
   ED_SKILL, ED_WALK_PERCENT, ED_DR, ED_PENETRATION, ED_DC,
-  ED_DAMAGE_PERCENT, ED_HEAL_PERCENT, ED_MANEUVER, ED_WEAPON_PERCENT
+  ED_DAMAGE_PERCENT, ED_HEAL_PERCENT, ED_MANEUVER, ED_WEAPON_PERCENT, ED_HP_PERCENT
 };
 int epic_destiny_maneuver(struct char_data *,int maneuver);
 int epic_destiny_merge_ac(struct char_data *,int type,int existing,bool dexterity);
@@ -22,6 +22,7 @@ void epic_destiny_companion_refresh(struct char_data *);
 void epic_destiny_effect_add(struct char_data *,struct char_data *,int milestone,int seconds,int pool);
 void epic_destiny_equipment_changed(struct char_data *,int slot);
 void epic_destiny_effects_cancel(struct char_data *);
+void epic_destiny_lycan_cancel_windows(struct char_data *);
 void epic_destiny_effects_cancel_owned(struct char_data *);
 void epic_destiny_effects_pulse(void);
 void epic_destiny_alignment_refresh(struct char_data *);

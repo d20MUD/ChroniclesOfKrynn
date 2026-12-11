@@ -514,7 +514,7 @@ void sivak_form_command(struct char_data *ch, const char *argument)
     send_to_char(ch, "Usage: disguise form <number|remove>\r\n");
     return;
   }
-  if (IS_ALTER_SELF(ch) || IS_IRDA_FORM(ch) || IS_WILDSHAPED(ch) || IS_MORPHED(ch) ||
+  if (ch->destiny_hybrid || IS_ALTER_SELF(ch) || IS_IRDA_FORM(ch) || IS_WILDSHAPED(ch) || IS_MORPHED(ch) ||
       GET_DISGUISE_RACE(ch) || affected_by_spell(ch, SPELL_POLYMORPH))
   {
     send_to_char(ch, "End your other transformation before assuming a Sivak form.\r\n");
@@ -1446,9 +1446,19 @@ char *show_pers(struct char_data *ch, struct char_data *vict)
 {
   static char buffers[16][MAX_STRING_LENGTH];
   static unsigned int next_buffer;
-  char *desc, *result;
+  char *desc=NULL, *result;
   if (!ch || !vict || !CAN_SEE(vict, ch))
     return "someone";
+  if (!IS_NPC(ch) && ch->destiny_hybrid && ch->player_specials && EPIC_DESTINY(ch).destiny==DESTINY_LYCANTHROPE && EPIC_DESTINY(ch).choices[1].branch>=1 && EPIC_DESTINY(ch).choices[1].branch<=4) {
+    static const char *const kinds[]={"", "werebear", "wererat", "weretiger", "werewolf"};
+    const char *name;
+    if (identity_known(vict,ch)) name=GET_NAME(ch);
+    else name=desc=which_desc(vict,ch);
+    result=buffers[next_buffer++ % 16];
+    snprintf(result,MAX_STRING_LENGTH,"%s (%s hybrid)",name,kinds[EPIC_DESTINY(ch).choices[1].branch]);
+    if(name==desc) free(desc);
+    return result;
+  }
   if (identity_known(vict, ch))
     return GET_NAME(ch);
   desc = which_desc(vict, ch);

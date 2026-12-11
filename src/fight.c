@@ -17028,7 +17028,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
         if (rider < 0) return dam;
         if (rider > 0) victim_is_dead = TRUE;
       }
-      if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged && destiny_strike)
+      if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged && (destiny_strike || epic_destiny_effect_active(ch,1203)))
         epic_destiny_champion_debuff(ch,victim);
       if (!victim_is_dead && !native_survival && !DEAD(ch) && !ch->epic_attack_dodged && death_knight_hit_packets(ch,victim,attack_type,&native_survival))
         victim_is_dead = TRUE;
@@ -17055,7 +17055,7 @@ int handle_successful_attack(struct char_data *ch, struct char_data *victim,
         if (rider > 0) victim_is_dead = TRUE;
       }
 
-      if (!victim_is_dead && !native_survival && !DEAD(ch) && destiny_strike)
+      if (!victim_is_dead && !native_survival && !DEAD(ch) && (destiny_strike || epic_destiny_effect_active(ch,1203)))
         epic_destiny_champion_debuff(ch,victim);
       if (!victim_is_dead && !native_survival && !DEAD(ch) && death_knight_hit_packets(ch,victim,attack_type,&native_survival))
         victim_is_dead = TRUE;

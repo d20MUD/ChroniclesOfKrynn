@@ -3917,7 +3917,7 @@ ACMDU(do_gen_cast)
       send_to_char(ch, "Usage: cast 'alter self' <player-selectable race>\r\n");
       return;
     }
-    if (IS_WILDSHAPED(ch) || IS_MORPHED(ch) || affected_by_spell(ch, SPELL_POLYMORPH))
+    if (ch->destiny_hybrid || IS_WILDSHAPED(ch) || IS_MORPHED(ch) || affected_by_spell(ch, SPELL_POLYMORPH))
     {
       send_to_char(ch, "Return to your normal form before changing your magical appearance.\r\n");
       return;

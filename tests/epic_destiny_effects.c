@@ -47,6 +47,9 @@ bool room_is_dark(room_rnum room) { (void)room;return false; }
 bool char_has_ultra(struct char_data *ch) { (void)ch;return false; }
 bool char_has_infra(struct char_data *ch) { (void)ch;return false; }
 bool is_outdoors(struct char_data *ch) { (void)ch;return false; }
+bool can_monster_precise_sense(struct char_data *ch,struct char_data *target) { (void)ch;(void)target;return false; }
+bool can_blindsight_creature(struct char_data *ch,struct char_data *target) { (void)ch;(void)target;return false; }
+const char *act(const char *str,int hide,struct char_data *ch,struct obj_data *obj,void *vict,int type) { (void)hide;(void)ch;(void)obj;(void)vict;(void)type;return str; }
 bool has_true_sight(struct char_data *ch) { (void)ch;return false; }
 bool can_see_hidden(struct char_data *ch,struct char_data *target) { (void)ch;(void)target;return true; }
 struct config_data config_info;
@@ -177,6 +180,52 @@ static void check_cross_class_paths(struct char_data *ch)
  #include "epic_destiny_undead_checks.h"
 #include "epic_destiny_ui_checks.h"
 #include "epic_destiny_phase7a_checks.h"
+static void check_lycanthrope_passives(struct char_data *ch)
+{
+  int b,l;
+  for(b=1;b<=4;++b) {
+    configure(ch,DESTINY_LYCANTHROPE,b);ch->destiny_hybrid=1;
+    for(l=1;l<=10;++l) {
+      phase7a_level(ch,l,0);
+      assert(epic_destiny_bonus(ch,ED_ATTACK,0)==(l>=6 ? 4:2));
+      assert(epic_destiny_bonus(ch,ED_DAMAGE,0)==(l>=6 ? 8:4));
+      assert(epic_destiny_bonus(ch,ED_HP_PERCENT,0)==0);
+      assert(epic_destiny_bonus(ch,ED_DR,0)==(l>=8 ? 8:l>=4 ? 5:0));
+      assert(epic_destiny_bonus(ch,ED_AC,BONUS_TYPE_NATURALARMOR)==(l>=8 ? 6:l>=4 ? 4:0));
+      assert(epic_destiny_bonus(ch,ED_SKILL,ABILITY_PERCEPTION)==(l>=5 ? 12:8));
+      assert(epic_destiny_bonus(ch,ED_SAVE_RESISTANCE,SAVING_FORT)==(l>=8 ? 4:l>=5 ? 2:0));
+      assert(epic_destiny_bonus(ch,ED_SAVE_INSIGHT,SAVING_FORT)==(l>=6 && b==1 ? 4:0));
+      assert(epic_destiny_bonus(ch,ED_SKILL,ABILITY_STEALTH)==(l>=6 && b==2 ? 4:0));
+      assert(epic_destiny_bonus(ch,ED_SKILL,ABILITY_ACROBATICS)==(l>=6 && b==3 ? 4:0));
+      assert(epic_destiny_bonus(ch,ED_SKILL,ABILITY_SURVIVAL)==(l>=6 && b==4 ? 12:l>=5 ? 8:0));
+    }
+  }
+  configure(ch,DESTINY_LYCANTHROPE,1);ch->destiny_hybrid=0;
+  assert(!epic_destiny_bonus(ch,ED_ATTACK,0) && !epic_destiny_bonus(ch,ED_HP_PERCENT,0));
+}
+static void check_lycanthrope_abilities(struct char_data *ch)
+{
+  static const int races[]={0,RACE_BROWN_BEAR,RACE_RAT,RACE_TIGER,RACE_WOLF};
+  int b,used;
+  for(b=1;b<=4;++b) {
+    configure(ch,DESTINY_LYCANTHROPE,b);GET_HIT(ch)=50;GET_MAX_HIT(ch)=500;
+    used=action_uses;
+    epic_destiny_use(ch,"1 hybrid");assert(ch->destiny_hybrid && action_uses==used+1);
+    epic_destiny_use(ch,"1 animal");assert(!ch->destiny_hybrid && ch->destiny_form && GET_DISGUISE_RACE(ch)==races[b]);
+    epic_destiny_use(ch,"1 humanoid");assert(!ch->destiny_hybrid && !ch->destiny_form && !GET_DISGUISE_RACE(ch));
+    epic_destiny_use(ch,"3");assert(!epic_destiny_effect_active(ch,1203));
+    epic_destiny_use(ch,"1 hybrid");
+    epic_destiny_use(ch,"2");assert(epic_destiny_effect_active(ch,1202) && epic_destiny_bonus(ch,ED_HP_PERCENT,0)==50 && EPIC_DESTINY(ch).ready[2]==epic_destiny_now()+300);
+    epic_destiny_use(ch,"3");assert(epic_destiny_effect_active(ch,1203));
+    assert(epic_destiny_bonus(ch,ED_DAMAGE,0)==88);
+    assert(EPIC_DESTINY(ch).ready[3]==epic_destiny_now()+30);
+    epic_destiny_use(ch,"10");assert(epic_destiny_effect_active(ch,1210));
+    assert(epic_destiny_bonus(ch,ED_DAMAGE,0)==100 && epic_destiny_bonus(ch,ED_DR,0)==15);
+    epic_destiny_use(ch,"7");assert(GET_HIT(ch)==195);
+    epic_destiny_use(ch,"1 humanoid");assert(!epic_destiny_effect_active(ch,1202) && !epic_destiny_effect_active(ch,1203) && !epic_destiny_bonus(ch,ED_DAMAGE,0));
+    epic_destiny_effects_cancel(ch);
+  }
+}
 static void check_staged_passive_boundaries(struct char_data *ch)
 {
   int level,t;
@@ -966,6 +1015,8 @@ int main(int argc,char **argv)
   configure(&ch,DESTINY_SEEKER,3);choose(&ch,4,1);choose(&ch,7,4);choose(&ch,9,1);
   assert(epic_destiny_bonus(&ch,ED_HP,0)==160 && epic_destiny_bonus(&ch,ED_ATTACK,0)==2);
   check_undead(&ch,&ally);
+  check_lycanthrope_passives(&ch);
+  check_lycanthrope_abilities(&ch);
   check_destiny_interface();
   check_phase7a_milestones(&ch,&ally);
   check_staged_passive_boundaries(&ch);

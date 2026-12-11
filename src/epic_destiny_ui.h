@@ -32,6 +32,9 @@ bool epic_destiny_archmage_slot_eligible(struct char_data *,int casting_class,in
 #define EPIC_DESTINY_SEEKER_ENABLED 1
 #endif
 /* Independently gated to allow an operator to stage the path if needed. */
+#ifndef EPIC_DESTINY_LYCANTHROPE_ENABLED
+#define EPIC_DESTINY_LYCANTHROPE_ENABLED 1
+#endif
 #ifndef EPIC_DESTINY_DEATH_KNIGHT_ENABLED
 #define EPIC_DESTINY_DEATH_KNIGHT_ENABLED 1
 #endif

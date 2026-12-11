@@ -1,0 +1,76 @@
+LYCANTHROPE EPIC DESTINY — DESIGN AND IMPLEMENTATION PLAN
+
+Status: Enabled. Balance remains subject to playtesting against other epic
+destinies.
+
+The player keeps their original race and chooses one permanent heritage at
+rank 1: werebear, wererat, weretiger, or werewolf. All ranks require the
+normal destiny XP thresholds; study feats use the existing destiny system.
+All destiny combat benefits and abilities require animal or hybrid form.
+Only Change Shape is usable in humanoid form. Returning to humanoid form
+ends active lycanthrope windows; their cooldowns continue. Typed bonuses
+follow the existing stacking rules. A pending heritage choice grants nothing.
+
+Rank 1 — Lycanthropic Heritage and Change Shape
+  Choose heritage. Gain +2 attack, +4 physical weapon/unarmed damage, and
+  +8 competence Perception. As a standard action, change to your heritage's
+  animal form, hybrid form, or your original humanoid form. No cooldown;
+  forms last until changed, removed, or logout. Changing form must not heal,
+  duplicate equipment or stack with other shapechanges. Animal forms use
+  native animal restrictions; hybrid retains humanoid equipment and casting.
+  The appearance must clearly identify both heritage and hybrid form.
+
+Rank 2 — Beast's Vitality
+  Standard action, 300-second cooldown, 120-second duration: increase calculated
+  maximum HP by 50% (rounded down), before existing legendary and company HP
+  adjustments. On activation increase current HP by 50% (rounded down), capped
+  at the new maximum. When the window ends, clamp HP to the new maximum.
+  Cooldown persists through logout and form changes; the window ends on logout
+  or return to humanoid form and is not reapplied on reconnect.
+
+Rank 3 — Savage Strike
+  Standard action, 30-second cooldown: for two combat rounds (12 seconds),
+  each legal weapon or unarmed hit deals +40 physical damage once per hit.
+  The window persists through misses and ends when its duration expires.
+
+Rank 4 — Thick Hide
+  +4 natural armor and DR 5/--, using native typed stacking and DR selection.
+
+Rank 5 — Heightened Senses
+  +8 competence Survival and a further +4 competence Perception (total +12).
+  +2 resistance to all saving throws.
+
+Rank 6 — Greater Heritage
+  Rank 1 attack and damage bonuses increase to +4 and +8. Heritage grants:
+  werebear +4 insight Fortitude saves; wererat +4 competence Stealth;
+  weretiger +4 competence Acrobatics; werewolf +12 competence Survival (replacing rank 5).
+  Skill bonuses use the higher applicable competence bonus, not their sum.
+
+Rank 7 — Predatory Recovery
+  Standard action, 120-second cooldown: heal self 120 through native healing
+  rules. Reject an entirely wasted use before spending the action or cooldown.
+
+Rank 8 — Primal Resilience
+  Thick Hide increases to +6 natural armor and DR 8/--. Rank 5 resistance
+  increases to +4. These replace the earlier values rather than stacking.
+
+Rank 9 — Improved Savage Strike
+  Savage Strike increases to +80 damage per hit during its two-round window.
+  Each hit also causes the target to attempt a
+  Fortitude save (DC 10 + half character level capped at 30 + highest
+  permanent attribute modifier, minimum 0); failure gives -2 attack for 12s.
+  Damage is unaffected by the save. Cooldown remains 30 seconds.
+
+Rank 10 — Apex Predator
+  Swift action, 300-second cooldown, 24-second duration: +4 attack and +12
+  physical weapon/unarmed damage in addition to the heritage bonuses, and
+  DR 15/-- replacing lower destiny DR during the window. No extra attack.
+
+Implementation and operational notes
+  Heritage uses the existing durable rank-1 branch choice. Forms are transient:
+  returning to humanoid form, logout, death, or a destiny change clears them.
+  Active windows are transient; their durable cooldowns continue after logout.
+  Bonuses use the existing native stacking and combat systems. The help entry
+  is installed with sql/20261211_epic_destiny_lycanthrope_help.sql.
+  Native and synthetic tests cover four form choices, rank boundaries,
+  activation, expiry, and the vitality cooldown.

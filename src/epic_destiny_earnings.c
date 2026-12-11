@@ -225,6 +225,7 @@ const char *epic_destiny_reward_name(int destiny, int level)
     {"Signature Creation", "Master's Resilience", "Ingenious Device", "Expert Craft", "Empowered Creation", "Emergency Repairs", "Shared Ingenuity", "Perfected Device", "Masterwork Defenses", "Magnum Opus"},
     {"First Discovery", "Adaptable", "Borrowed Technique", "Second Discovery", "Versatile Recovery", "Improved Technique", "Third Discovery", "Prepared for Anything", "Master Seeker", "Unbound Potential"},
     {"Oath of the Death Knight", "Grave-Forged Body", "Death Strike", "Aura of Dread", "Unholy Bulwark", "Improved Death Strike", "Dread Command", "Grave Ward", "Tyrant's Presence", "Deathless Champion"},
+    {"Lycanthropic Heritage", "Beast's Vitality", "Savage Strike", "Thick Hide", "Heightened Senses", "Greater Heritage", "Predatory Recovery", "Primal Resilience", "Improved Savage Strike", "Apex Predator"},
   };
   return destiny > 0 && destiny < DESTINY_COUNT && level > 0 && level <= 10 ? names[destiny-1][level-1] : "Unknown milestone";
 }

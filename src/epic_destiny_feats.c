@@ -266,7 +266,7 @@ bool epic_destiny_respec_recover(struct char_data *ch)
 
 void epic_destiny_respec_command(struct char_data *ch,const char *argument)
 {
-  static const char *const aliases[]={"none","lich","vampire","champion","divine","archmage","primal","trickster","mind","creation","seeker","deathknight"};
+  static const char *const aliases[]={"none","lich","vampire","champion","divine","archmage","primal","trickster","mind","creation","seeker","deathknight","lycanthrope"};
   char arg[MAX_INPUT_LENGTH],option[MAX_INPUT_LENGTH],confirm[MAX_INPUT_LENGTH],extra[MAX_INPUT_LENGTH],uid[33],receipt[64],payload[DESTINY_FEAT_RECORD_SIZE];
   int destiny=0,i,deity=0,energy=0;struct epic_destiny_state prepared;
   struct epic_destiny_actor actor;MYSQL_POOL_CONN *connection;enum epic_destiny_store_result r;

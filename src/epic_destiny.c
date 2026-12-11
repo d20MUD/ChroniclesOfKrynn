@@ -14,7 +14,8 @@ const struct epic_destiny_catalog_entry epic_destiny_catalog[DESTINY_COUNT] = {
   {DESTINY_MIND, "Ascendant Mind", {0,3,0,0,0,2,0,0,0,0,0}},
   {DESTINY_CREATION, "Master of Creation", {0,3,0,3,0,0,0,0,0,0,0}},
   {DESTINY_SEEKER, "Eternal Seeker", {0,6,0,4,6,3,0,6,3,3,2}},
-  {DESTINY_DEATH_KNIGHT, "Death Knight", {0}}
+  {DESTINY_DEATH_KNIGHT, "Death Knight", {0}},
+  {DESTINY_LYCANTHROPE, "Lycanthrope", {0,4,0,0,0,0,0,0,0,0,0}}
 };
 
 static bool bad(char *error, size_t size, const char *reason)

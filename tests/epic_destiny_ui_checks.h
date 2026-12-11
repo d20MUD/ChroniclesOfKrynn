@@ -56,6 +56,7 @@ static void check_destiny_interface(void)
   messages[0]=0;epic_destiny_interface(&player,"help");check_destiny_display_width(messages);
   messages[0]=0;epic_destiny_interface(&player,"status");check_destiny_display_width(messages);
   messages[0]=0;epic_destiny_interface(&player,"respec");check_destiny_display_width(messages);
+  assert(epic_destiny_lookup("lycanthrope")==DESTINY_LYCANTHROPE && epic_destiny_selectable(DESTINY_LYCANTHROPE));
   assert(epic_destiny_lookup("deathknight")==DESTINY_DEATH_KNIGHT &&
          epic_destiny_lookup("11")==DESTINY_DEATH_KNIGHT && epic_destiny_selectable(DESTINY_DEATH_KNIGHT));
   messages[0]=0;epic_destiny_interface(&player,"select vampire");assert(!EPIC_DESTINY((&player)).destiny && strstr(messages,"repeat: destiny select vampire confirm"));

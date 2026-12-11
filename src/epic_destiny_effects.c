@@ -113,13 +113,14 @@ int epic_destiny_sneak_dice(struct char_data *ch)
 static struct char_data *effect_owner(struct affected_type *af)
 {
   struct char_data *owner;int milestone;
-  if(af->destiny_source < -(DESTINY_DEATH_KNIGHT*100+10) ||
-      af->destiny_source > DESTINY_DEATH_KNIGHT*100+10 || !af->destiny_source) return NULL;
+  if(af->destiny_source < -(DESTINY_LYCANTHROPE*100+10) ||
+      af->destiny_source > DESTINY_LYCANTHROPE*100+10 || !af->destiny_source) return NULL;
   milestone=abs(af->destiny_source);
   for(owner=character_list;owner;owner=owner->next)
     if(!IS_NPC(owner) && GET_IDNUM(owner)==af->epic_source && owner->desc &&
         STATE(owner->desc)==CON_PLAYING && GET_HIT(owner)>0 &&
         epic_destiny_effects_eligible(owner) &&
+        (milestone!=1209 || owner->destiny_form || owner->destiny_hybrid) &&
         epic_destiny_has_milestone(&EPIC_DESTINY(owner),milestone)) return owner;
   return NULL;
 }
@@ -142,10 +143,12 @@ void epic_destiny_champion_debuff(struct char_data *ch,struct char_data *vict)
 {
   struct affected_type af,*at,*next;int source,seconds;bool blind=false;
   if(!ch || !vict || !epic_destiny_effects_eligible(ch)) return;
+  if(EPIC_DESTINY(ch).destiny==DESTINY_LYCANTHROPE && !ch->destiny_form && !ch->destiny_hybrid) return;
   if(EPIC_DESTINY(ch).destiny==DESTINY_CHAMPION && epic_destiny_ability_available(&EPIC_DESTINY(ch),309))
     source=309,seconds=12;
   else if(EPIC_DESTINY(ch).destiny==DESTINY_PRIMAL && EPIC_DESTINY(ch).choices[1].branch==1 &&
       epic_destiny_ability_available(&EPIC_DESTINY(ch),609)) source=609,seconds=12;
+  else if(EPIC_DESTINY(ch).destiny==DESTINY_LYCANTHROPE && active(ch,1203) && epic_destiny_ability_available(&EPIC_DESTINY(ch),1209)) source=1209,seconds=12;
   else if(EPIC_DESTINY(ch).destiny==DESTINY_TRICKSTER && epic_destiny_ability_available(&EPIC_DESTINY(ch),703)) {
     source=703;seconds=epic_destiny_ability_available(&EPIC_DESTINY(ch),709) ? 12:6;blind=true;
     if(!can_blind(vict)) return;
@@ -320,6 +323,23 @@ int epic_destiny_bonus(struct char_data *ch,enum destiny_benefit what,int detail
         if(s->choices[8].branch==3 && what==ED_SKILL && detail==ABILITY_ACROBATICS) v=MAX(v,10);
       }
       break;
+    case DESTINY_LYCANTHROPE:
+      /* No heritage benefits while the rank-one choice is pending. */
+      if(!b || (!ch->destiny_form && !ch->destiny_hybrid)) break;
+      if(what==ED_ATTACK) v+=(d>=6 ? 4:2)+(active(ch,1210) ? 4:0);
+      if(what==ED_DAMAGE) v+=(d>=6 ? 8:4)+(active(ch,1210) ? 12:0)+(active(ch,1203) ? (d>=9 ? 80:40):0);
+      if(what==ED_HP_PERCENT && active(ch,1202)) v=50;
+      if(what==ED_AC && detail==BONUS_TYPE_NATURALARMOR && d>=4) v=MAX(v,d>=8 ? 6:4);
+      if(what==ED_DR && d>=4) v=MAX(v,active(ch,1210) ? 15:d>=8 ? 8:5);
+      if(what==ED_SAVE_RESISTANCE && d>=5) v=MAX(v,d>=8 ? 4:2);
+      if(what==ED_SAVE_INSIGHT && d>=6 && b==1 && detail==SAVING_FORT) v=MAX(v,4);
+      if(what==ED_SKILL) {
+        if(detail==ABILITY_PERCEPTION) v=MAX(v,d>=5 ? 12:8);
+        if(d>=5 && detail==ABILITY_SURVIVAL) v=MAX(v,8);
+        if(d>=6 && ((b==2 && detail==ABILITY_STEALTH) || (b==3 && detail==ABILITY_ACROBATICS))) v=MAX(v,4);
+        if(d>=6 && b==4 && detail==ABILITY_SURVIVAL) v=MAX(v,12);
+      }
+      break;
     case DESTINY_DEATH_KNIGHT:
       if(what==ED_HP && d>=2) v+=100;
       if(what==ED_DR && d>=2) v=MAX(v,(active(ch,1108) || active(ch,1110)) ? 10:5);
@@ -382,7 +402,19 @@ int epic_destiny_temporary_absorb(struct char_data *ch,int damage)
 static void destiny_remove(struct char_data *ch,struct affected_type *af)
 {
   if(af->destiny_source==206 && ch->master && GET_IDNUM(ch->master)==af->epic_source) stop_follower(ch);
-  affect_remove(ch,af);
+  { int vitality=af->destiny_source==1202;
+    affect_remove(ch,af);
+    if(vitality) GET_HIT(ch)=MIN(GET_HIT(ch),GET_MAX_HIT(ch));
+  }
+}
+void epic_destiny_lycan_cancel_windows(struct char_data *ch)
+{
+  struct affected_type *af,*next;
+  if(!ch) return;
+  for(af=ch->affected;af;af=next) {
+    next=af->next;
+    if(af->spell==AFFECT_EPIC_DESTINY && (af->destiny_source==1202 || af->destiny_source==1203 || af->destiny_source==1210)) destiny_remove(ch,af);
+  }
 }
 static void cancel_effects(struct char_data *owner,bool remove_incoming)
 {
@@ -439,6 +471,7 @@ void epic_destiny_effects_pulse(void)
   for(ch=character_list;ch;ch=ch->next) {
     epic_destiny_alignment_refresh(ch);
     epic_destiny_undead_check_equipment(ch);
+    if(!IS_NPC(ch) && ch->player_specials && EPIC_DESTINY(ch).destiny==DESTINY_LYCANTHROPE && !ch->destiny_form && !ch->destiny_hybrid) epic_destiny_lycan_cancel_windows(ch);
   }
   for(ch=character_list;ch;ch=ch->next) for(af=ch->affected;af;af=next) {
     struct char_data *owner;

@@ -20,7 +20,7 @@
 #include "mob_utils.h"
 #include <errno.h>
 
-static const char *const aliases[]={"none","lich","vampire","champion","divine","archmage","primal","trickster","mind","creation","seeker","deathknight"};
+static const char *const aliases[]={"none","lich","vampire","champion","divine","archmage","primal","trickster","mind","creation","seeker","deathknight","lycanthrope"};
 /* Catalog descriptions are prose, not terminal-width-aware output. Wrap them
  * independently of the player's terminal size, keeping room for indentation. */
 static void display_prose(struct char_data *ch,const char *text)
@@ -50,6 +50,7 @@ static bool number(const char *s,long min,long max,long *out)
 const char *epic_destiny_branch_help(int d,int l)
 {
   switch(d*100+l) {
+    case 1201:return "1 Werebear; 2 Wererat; 3 Weretiger; 4 Werewolf";
     case 107:return "1 Grave Scholar (requires known/prepared Necromancy); 2 Death's Hand";
     case 210:return "1 Blood Drain; 2 Domination; 3 Children of the Night";
     case 301:return "1 Assault; 2 Bastion; 3 Pursuit";
@@ -309,7 +310,7 @@ void epic_destiny_interface(struct char_data *ch,const char *argument)
   } else if(!str_cmp(cmd,"list")) {
     send_to_char(ch,"\r\n  \tYDestiny paths\tn\r\n  \tC------------------------------------------------------------\tn\r\n");
     for(d=1;d<DESTINY_COUNT;++d) send_to_char(ch,"  \tY%2d.\tn %-20s %-12s %s%s\tn\r\n",d,epic_destiny_catalog[d].name,aliases[d],epic_destiny_selectable(d) ? "\tGavailable":"\tystaged",(d==DESTINY_LICH || d==DESTINY_DEATH_KNIGHT) ? ", evil only":"");
-    send_to_char(ch,"\r\n  Level-30 characters can earn destiny XP before choosing a path.\r\n  XP and levels bank until a path is selected; no destiny benefits apply before then.\r\n  Selection costs no gold or ordinary XP. Inspect a path before selecting.\r\n");
+    send_to_char(ch,"\r\n  Level-30 characters can earn destiny XP before choosing a path.\r\n  XP and levels bank until a path is selected. Destiny benefits apply\r\n  after selection.\r\n  Selection costs no gold or ordinary XP. Inspect a path first.\r\n");
   } else if(!str_cmp(cmd,"inspect")) {
     argument=one_argument(argument,arg,sizeof(arg));one_argument(argument,extra,sizeof(extra));d=*arg ? epic_destiny_lookup(arg):EPIC_DESTINY(ch).destiny;
     if(d && !*extra) inspect(ch,d);else send_to_char(ch,"Use destiny inspect <id|alias>.\r\n");

@@ -128,6 +128,17 @@ static const char *const details[DESTINY_COUNT][11]={
   "Grave Ward: DR 10/-- and 100 temporary HP for 60s; the DR replaces Grave-Forged Body.",
   "Tyrant's Presence: Dread lasts 18s, cooldown 90s; targets resisting fear separately save Will against -2 attack for 12s.",
   "Deathless Champion: an eligible hostile lethal hit leaves you at 1 HP and grants Grave Ward for 30s, with up to 100 temporary HP."},
+ {0,
+  "Choose werebear, wererat, weretiger, or werewolf. Gain animal, hybrid, and humanoid forms. In animal or hybrid form, gain +2 attack, +4 physical weapon/unarmed damage, and +8 competence Perception; all later benefits also require animal or hybrid form.",
+  "Beast's Vitality: for 120 seconds, increase maximum HP by 50% and immediately increase current HP by 50%, capped at the new maximum. Requires animal or hybrid form.",
+  "Savage Strike: for two combat rounds, each weapon or unarmed hit adds 40 physical damage.",
+  "+4 natural armor and DR 5/--.",
+  "+8 competence Survival, Perception increases to +12, and +2 resistance all saves.",
+  "Heritage attack/damage increase to +4/+8. Bear +4 insight Fortitude; rat +4 competence Stealth; tiger +4 competence Acrobatics; wolf +12 competence Survival.",
+  "Predatory Recovery: heal self 120 using normal healing rules.",
+  "Natural armor increases to +6, DR to 8/--, and resistance saves to +4.",
+  "Savage Strike adds 80 damage per hit during its window; each hit causes a Fortitude save or -2 attack for 12s.",
+  "Apex Predator: for 24s, +4 attack and +12 physical damage beyond heritage, and DR 15/--."}
 };
 static const char *const actions[DESTINY_COUNT][11]={
  {0},
@@ -242,11 +253,12 @@ static const char *const actions[DESTINY_COUNT][11]={
   "P",
   "P choice + technique activation"},
  {0,"P","P","S/30/0","S/120/12","P","P upgrade","S/180/60","S/300/60","P upgrade","R/600"},
+ {0,"P + S/0/per form","S/300/120","S/30/12","P","P","P","S/120/0","P","P upgrade","W/300/24"}
 };
 const char *epic_destiny_reward_detail(int d,int l) { return d>0 && d<DESTINY_COUNT && l>0 && l<=10 ? details[d][l]:""; }
 const char *epic_destiny_reward_action(int d,int l) { return d>0 && d<DESTINY_COUNT && l>0 && l<=10 ? actions[d][l]:""; }
 
-static const char *const aliases[]={"none","lich","vampire","champion","divine","archmage","primal","trickster","mind","creation","seeker","deathknight"};
+static const char *const aliases[]={"none","lich","vampire","champion","divine","archmage","primal","trickster","mind","creation","seeker","deathknight","lycanthrope"};
 int epic_destiny_lookup(const char *s)
 {
   int d;long n;char *end;
@@ -258,7 +270,8 @@ int epic_destiny_lookup(const char *s)
 }
 bool epic_destiny_selectable(int d)
 {
-  return d>0 && d<DESTINY_COUNT && (d==DESTINY_DEATH_KNIGHT ? EPIC_DESTINY_DEATH_KNIGHT_ENABLED:
+  return d>0 && d<DESTINY_COUNT && (d==DESTINY_LYCANTHROPE ? EPIC_DESTINY_LYCANTHROPE_ENABLED:
+    d==DESTINY_DEATH_KNIGHT ? EPIC_DESTINY_DEATH_KNIGHT_ENABLED:
     (d==DESTINY_LICH || d==DESTINY_VAMPIRE) ? EPIC_DESTINY_UNDEAD_ENABLED:
     (d==DESTINY_CHAMPION || d==DESTINY_DIVINE) ? EPIC_DESTINY_PHASE_7A_ENABLED:
     d==DESTINY_ARCHMAGE ? EPIC_DESTINY_ARCHMAGE_ENABLED:

@@ -13,6 +13,7 @@
 #define __ACT_OTHER_C__
 
 #include "conf.h"
+#include "epic_destiny_effects.h"
 #include "sysdep.h"
 #include "legendary_techniques.h"
 #include "legendary_transaction.h"
@@ -5066,6 +5067,10 @@ int display_eligible_wildshape_races(struct char_data *ch, const char *argument,
       if (i != RACE_WOLF && i != RACE_BAT)
         continue;
     }
+    else if (mode == 3)
+    {
+      if (i != RACE_BROWN_BEAR && i != RACE_RAT && i != RACE_TIGER && i != RACE_WOLF) continue;
+    }
     else if (mode == 0)
     { /*druid*/
       switch (race_list[i].family)
@@ -5709,7 +5714,7 @@ bool wildshape_engine(struct char_data *ch, const char *argument, int mode)
 
   skip_spaces_c(&argument);
 
-  if (AFF_FLAGGED(ch, AFF_WILD_SHAPE))
+  if (AFF_FLAGGED(ch, AFF_WILD_SHAPE) || ch->destiny_hybrid)
   {
     send_to_char(ch, "You must return to your normal shape before assuming a new form.\r\n");
     return FALSE;
@@ -5838,6 +5843,15 @@ ACMD(do_wildshape)
 
   if (!strcmp(argument, "return"))
   {
+    if (ch->destiny_form) {
+      if (!is_action_available(ch,atSTANDARD,TRUE)) return;
+      USE_STANDARD_ACTION(ch);
+      wildshape_return(ch);
+      epic_destiny_lycan_cancel_windows(ch);
+      GET_HIT(ch)=MIN(GET_HIT(ch),GET_MAX_HIT(ch));
+      send_to_char(ch,"You return to your normal form.\r\n");
+      return;
+    }
     if (!AFF_FLAGGED(ch, AFF_WILD_SHAPE) /*&& !GET_DISGUISE_RACE(ch)*/)
     {
       send_to_char(ch, "You are not wild shaped.\r\n");
@@ -5912,7 +5926,7 @@ void perform_shapechange(struct char_data *ch, char *arg, int mode)
 {
   int form = -1;
 
-  if (HAS_DISGUISE(ch) || IS_ALTER_SELF(ch) || IS_IRDA_FORM(ch) || IS_SIVAK_FORM(ch))
+  if (ch->destiny_hybrid || HAS_DISGUISE(ch) || IS_ALTER_SELF(ch) || IS_IRDA_FORM(ch) || IS_SIVAK_FORM(ch))
   {
     send_to_char(ch, "Remove your disguise or alter self before changing form.\r\n");
     return;
@@ -5966,7 +5980,7 @@ void perform_wildshape(struct char_data *ch, int form_num, int spellnum)
   int i = 0;
 
   /* some dummy checks */
-  if (!ch)
+  if (!ch || ch->destiny_hybrid)
     return;
   if (spellnum <= 0 || spellnum >= NUM_SKILLS)
     return;
@@ -6191,7 +6205,7 @@ ACMD(do_disguise)
     }
     if (!is_action_available(ch, atSTANDARD, TRUE))
       return;
-    if (IS_ALTER_SELF(ch) || IS_WILDSHAPED(ch) || IS_MORPHED(ch) || GET_DISGUISE_RACE(ch) ||
+    if (ch->destiny_hybrid || IS_ALTER_SELF(ch) || IS_WILDSHAPED(ch) || IS_MORPHED(ch) || GET_DISGUISE_RACE(ch) ||
         affected_by_spell(ch, SPELL_POLYMORPH))
     {
       send_to_char(ch, "Return to your natural form before changing humanoid form.\r\n");
@@ -6306,7 +6320,7 @@ ACMD(do_disguise)
     send_to_char(ch, "You do not have the ability to disguise!\r\n");
     return;
   }
-  if (IS_WILDSHAPED(ch) || IS_MORPHED(ch) || GET_DISGUISE_RACE(ch))
+  if (ch->destiny_hybrid || IS_WILDSHAPED(ch) || IS_MORPHED(ch) || GET_DISGUISE_RACE(ch))
   {
     send_to_char(ch, "Return to your normal form before applying a disguise.\r\n");
     return;

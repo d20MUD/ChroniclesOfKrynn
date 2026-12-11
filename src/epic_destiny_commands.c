@@ -88,6 +88,10 @@ static bool describe(struct char_data *ch,int level,struct shared_activation *a)
       else if(b==3) a->heal=120;else return false;
       a->cooldown=180;break;
     case 1008:if(!b) return false;a->flee=b==3;a->cooldown=180;a->seconds=18;a->swift=true;break;
+    case 1202:if(!s->choices[1].branch) return false;a->cooldown=300;a->seconds=120;break;
+    case 1203:if(!s->choices[1].branch) return false;a->cooldown=30;a->seconds=12;break;
+    case 1207:if(!s->choices[1].branch) return false;a->heal=120;a->cooldown=120;break;
+    case 1210:if(!s->choices[1].branch) return false;a->seconds=24;a->cooldown=300;a->swift=true;break;
     case 1103:a->cooldown=30;a->damage=d>=6 ? 70:40;a->hostile=true;a->strike=true;break;
     case 1104:a->cooldown=d>=9 ? 90:120;a->seconds=d>=9 ? 18:12;a->hostile=true;a->area=true;break;
     case 1107:a->cooldown=180;a->seconds=60;break;
@@ -182,9 +186,47 @@ static int death_knight_dread_target(struct char_data *ch,struct char_data *vict
   affect_to_char(vict,&af);
   return 1;
 }
+static bool lycanthrope_shape(struct char_data *ch,const char *argument)
+{
+  static const char *const animals[]={"", "brown bear", "rat", "tiger", "wolf"};
+  static const char *const hybrids[]={"", "werebear", "wererat", "weretiger", "werewolf"};
+  char level[MAX_INPUT_LENGTH],form[MAX_INPUT_LENGTH],extra[MAX_INPUT_LENGTH];int b;
+  struct affected_type *af;
+  if(!ch || IS_NPC(ch) || !ch->player_specials || EPIC_DESTINY(ch).destiny!=DESTINY_LYCANTHROPE) return false;
+  argument=one_argument(argument,level,sizeof(level));argument=one_argument(argument,form,sizeof(form));one_argument(argument,extra,sizeof(extra));
+  if(str_cmp(level,"1")) return false;
+  if(!epic_destiny_flush(ch) || !epic_destiny_effects_eligible(ch) ||
+     EPIC_DESTINY(ch).choices[1].branch<1 || EPIC_DESTINY(ch).choices[1].branch>4 || !ch->desc || STATE(ch->desc)!=CON_PLAYING ||
+     GET_HIT(ch)<=0 || GET_POS(ch)<POS_FIGHTING || AFF_FLAGGED(ch,AFF_STUN) || AFF_FLAGGED(ch,AFF_PARALYZED) || AFF_FLAGGED(ch,AFF_DAZED) || *extra ||
+     (str_cmp(form,"animal") && str_cmp(form,"hybrid") && str_cmp(form,"humanoid") && str_cmp(form,"return"))) {
+    send_to_char(ch,"Use destiny use 1 animal, hybrid, or humanoid when able to change shape.\r\n");return true;
+  }
+  b=EPIC_DESTINY(ch).choices[1].branch;
+  if(!ch->destiny_form && !ch->destiny_hybrid && (IS_WILDSHAPED(ch) || GET_DISGUISE_RACE(ch) || IS_MORPHED(ch) || HAS_DISGUISE(ch) || IS_ALTER_SELF(ch) || IS_IRDA_FORM(ch) || IS_SIVAK_FORM(ch))) {
+    send_to_char(ch,"Return to your normal shape first.\r\n");return true;
+  }
+  if(!is_action_available(ch,atSTANDARD,TRUE)) return true;
+  USE_STANDARD_ACTION(ch);
+  if(ch->destiny_form) wildshape_return(ch);
+  ch->destiny_hybrid=0;
+  if(!str_cmp(form,"hybrid")) {
+    ch->destiny_hybrid=1;
+    send_to_char(ch,"You assume your %s hybrid form.\r\n",hybrids[b]);
+    act("$n assumes a beastlike hybrid form.",FALSE,ch,0,0,TO_ROOM);
+  } else if(!str_cmp(form,"animal")) {
+    ch->destiny_form=1;
+    if(!wildshape_engine(ch,animals[b],3)) ch->destiny_form=0;
+    else for(af=ch->affected;af;af=af->next) if(af->spell==SKILL_WILDSHAPE) { af->duration=-1;af->destiny_source=1201;af->destiny_expiry=EPIC_DESTINY_MAX_TIME;af->epic_source=GET_IDNUM(ch); }
+  } else {
+    epic_destiny_lycan_cancel_windows(ch);
+    send_to_char(ch,"You return to your humanoid form.\r\n");act("$n returns to humanoid form.",FALSE,ch,0,0,TO_ROOM);
+  }
+  affect_total(ch);GET_HIT(ch)=MIN(GET_HIT(ch),GET_MAX_HIT(ch));
+  return true;
+}
 void epic_destiny_use(struct char_data *ch,const char *argument)
 {
-  if(epic_destiny_undead_use(ch,argument)) return;
+  if(lycanthrope_shape(ch,argument) || epic_destiny_undead_use(ch,argument)) return;
   char levelarg[MAX_INPUT_LENGTH],targetarg[MAX_INPUT_LENGTH],extra[MAX_INPUT_LENGTH],uid[33],receipt[64],*end;
   struct shared_activation a;struct char_data *targets[6];struct epic_destiny_state prepared;
   enum epic_destiny_store_result result;int level,cooldown_level,i,n=1;long parsed;int64_t now;
@@ -201,6 +243,7 @@ void epic_destiny_use(struct char_data *ch,const char *argument)
             EPIC_DESTINY(ch).ready[EPIC_DESTINY(ch).destiny==DESTINY_SEEKER && level==10 ? 3:level]-epic_destiny_now():0));
         ++shown;
       }
+    if(EPIC_DESTINY(ch).destiny==DESTINY_LYCANTHROPE && EPIC_DESTINY(ch).choices[1].branch) { send_to_char(ch,"  1. Change shape: destiny use 1 animal|hybrid|humanoid\r\n");++shown; }
     if(!shown) send_to_char(ch,"  No active abilities are currently available.\r\n");
     return;
   }
@@ -212,6 +255,9 @@ void epic_destiny_use(struct char_data *ch,const char *argument)
       GET_POS(ch)<POS_FIGHTING || AFF_FLAGGED(ch,AFF_STUN) || AFF_FLAGGED(ch,AFF_PARALYZED) || AFF_FLAGGED(ch,AFF_DAZED) ||
       !epic_destiny_ability_available(&EPIC_DESTINY(ch),EPIC_DESTINY(ch).destiny*100+level) || !describe(ch,level,&a)) {
     send_to_char(ch,"That destiny ability is unavailable. Choose its required branch\r\nand meet its conditions first.\r\n");return;
+  }
+  if(EPIC_DESTINY(ch).destiny==DESTINY_LYCANTHROPE && !ch->destiny_form && !ch->destiny_hybrid) {
+    send_to_char(ch,"You must be in animal or hybrid form to use that ability.\r\n");return;
   }
   if(EPIC_DESTINY(ch).destiny==DESTINY_DIVINE &&
       (!religion_deity_valid(EPIC_DESTINY(ch).deity) || GET_DEITY(ch)!=EPIC_DESTINY(ch).deity)) {
@@ -312,9 +358,13 @@ void epic_destiny_use(struct char_data *ch,const char *argument)
     epic_destiny_hostile_packet(ch,targets[0],amount,TYPE_UNDEFINED,type,FALSE);
     return;
   }
+  { int vitality_hp=GET_HIT(ch);
   for(i=0;i<n;++i) {
     if(a.seconds) epic_destiny_effect_add(ch,targets[i],EPIC_DESTINY(ch).destiny*100+level,a.seconds,a.pool);
     if(a.heal || a.psp || a.move) process_destiny_healing(ch,targets[i],a.heal,a.move,a.psp);
+  }
+  if(EPIC_DESTINY(ch).destiny==DESTINY_LYCANTHROPE && level==2)
+    GET_HIT(ch)=(int)MIN((int64_t)GET_MAX_HIT(ch),(int64_t)vitality_hp+vitality_hp/2);
   }
   if(EPIC_DESTINY(ch).destiny==DESTINY_DIVINE && level==3 &&
       EPIC_DESTINY(ch).choices[1].branch==2 && IN_ROOM(ch)!=NOWHERE && epic_destiny_effect_active(ch,410)) {

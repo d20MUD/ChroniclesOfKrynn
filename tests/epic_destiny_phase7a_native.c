@@ -1952,5 +1952,46 @@ int __wrap_main(int argc,char **argv)
     assert(GET_HIT(vict)==2 && EPIC_DESTINY(vict).ready[10]==fixture_time+900);
     puts("PASS: one physical hit cannot trigger survival and then apply a Death Knight packet");
   }
+  {
+    const int races[]={0,RACE_BROWN_BEAR,RACE_RAT,RACE_TIGER,RACE_WOLF};
+    struct epic_destiny_state next;struct epic_destiny_actor actor={false,false,30};
+    int b;
+    for(b=1;b<=4;++b) {
+      ch=fixture(++id,false);
+      assert(epic_destiny_prepare_selection(&EPIC_DESTINY(ch),&actor,DESTINY_LYCANTHROPE,fixture_time,0,0,&next));
+      next.xp=EPIC_DESTINY_MAX_XP;next.choices[1].branch=b;
+      assert(epic_destiny_player_commit(ch,&next,"native:lycan-form")==DESTINY_STORE_COMMITTED);
+      epic_destiny_use(ch,"1 hybrid");assert(ch->destiny_hybrid && !IS_WILDSHAPED(ch));
+      event_cancel_specific(ch,eSTANDARDACTION);
+      epic_destiny_use(ch,"1 animal");assert(!ch->destiny_hybrid && ch->destiny_form && GET_DISGUISE_RACE(ch)==races[b]);
+      event_cancel_specific(ch,eSTANDARDACTION);
+      epic_destiny_use(ch,"1 humanoid");assert(!ch->destiny_form && !ch->destiny_hybrid && !GET_DISGUISE_RACE(ch));
+    }
+    puts("PASS: four lycanthrope animal and hybrid form transitions");
+  }
+  {
+    struct epic_destiny_state next;struct epic_destiny_actor actor={false,false,30};
+    int oldmax;
+    ch=fixture(++id,false);
+    assert(epic_destiny_prepare_selection(&EPIC_DESTINY(ch),&actor,DESTINY_LYCANTHROPE,fixture_time,0,0,&next));
+    next.xp=epic_destiny_threshold(2);
+    assert(epic_destiny_player_commit(ch,&next,"native:lycan-vitality")==DESTINY_STORE_COMMITTED);
+    affect_total(ch);oldmax=GET_MAX_HIT(ch);GET_HIT(ch)=oldmax/2;
+    base=GET_HIT(ch);
+    epic_destiny_interface(ch,"choice 1 1 confirm");
+    assert(EPIC_DESTINY(ch).choices[1].branch==1);
+    assert(GET_MAX_HIT(ch)==oldmax && GET_HIT(ch)==base);
+    epic_destiny_use(ch,"1 hybrid");event_cancel_specific(ch,eSTANDARDACTION);
+    epic_destiny_use(ch,"2");
+    assert(GET_MAX_HIT(ch)==oldmax+oldmax/2 && GET_HIT(ch)==base+base/2);
+    assert(EPIC_DESTINY(ch).ready[2]==fixture_time+300);
+    affect_total(ch);assert(GET_HIT(ch)==base+base/2 && GET_MAX_HIT(ch)==oldmax+oldmax/2);
+    GET_HIT(ch)=GET_MAX_HIT(ch);fixture_time+=120;epic_destiny_effects_pulse();
+    assert(GET_MAX_HIT(ch)==oldmax && GET_HIT(ch)==oldmax && !epic_destiny_effect_active(ch,1202));
+    assert(EPIC_DESTINY(ch).ready[2]==fixture_time+180);
+    event_cancel_specific(ch,eSTANDARDACTION);epic_destiny_use(ch,"1 humanoid");
+    assert(GET_MAX_HIT(ch)==oldmax && !epic_destiny_bonus(ch,ED_ATTACK,0));
+    puts("PASS: lycanthrope vitality activates once, expires and preserves cooldown");
+  }
   mysql_close(connection.conn);return 0;
 }

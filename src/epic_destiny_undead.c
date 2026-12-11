@@ -321,6 +321,7 @@ void epic_destiny_undead_cancel(struct char_data *owner)
   if(!owner) return;
   owner->destiny_drain_end=owner->destiny_drain_tick=owner->destiny_drain_target=0;
   if(owner->destiny_form) wildshape_return(owner);
+  owner->destiny_hybrid=0;
   if(IS_NPC(owner) || GET_IDNUM(owner)<=0) return;
   for(pet=character_list;pet;pet=next) { next=pet->next;if(IS_NPC(pet) && pet->destiny_summon_owner==GET_IDNUM(owner)) extract_char(pet); }
 }
@@ -335,7 +336,9 @@ void epic_destiny_undead_pulse(void)
   }
   for(ch=character_list;ch;ch=next) {
     next=ch->next;while(next && IS_NPC(next)) next=next->next;
-    if(ch->destiny_form && epic_destiny_undead_level(ch,DESTINY_VAMPIRE)<4) wildshape_return(ch);
+    if(ch->destiny_form && epic_destiny_undead_level(ch,DESTINY_VAMPIRE)<4 &&
+       (!epic_destiny_effects_eligible(ch) || EPIC_DESTINY(ch).destiny!=DESTINY_LYCANTHROPE || !EPIC_DESTINY(ch).choices[1].branch || GET_HIT(ch)<=0 || !ch->desc || STATE(ch->desc)!=CON_PLAYING)) wildshape_return(ch);
+    if(ch->destiny_hybrid && (!epic_destiny_effects_eligible(ch) || EPIC_DESTINY(ch).destiny!=DESTINY_LYCANTHROPE || !EPIC_DESTINY(ch).choices[1].branch || GET_HIT(ch)<=0 || !ch->desc || STATE(ch->desc)!=CON_PLAYING)) ch->destiny_hybrid=0;
     if(IS_NPC(ch) || !epic_destiny_undead_level(ch,DESTINY_VAMPIRE) || !ch->desc || STATE(ch->desc)!=CON_PLAYING || GET_HIT(ch)<=0) continue;
     if(ch->destiny_drain_end) {
       struct char_data *vict=FIGHTING(ch);

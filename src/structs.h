@@ -8496,7 +8496,8 @@ struct char_data
 
   int64_t destiny_undead_tick, destiny_drain_tick, destiny_drain_end, destiny_summon_end;
   long destiny_drain_target, destiny_summon_owner, destiny_slam_target;
-  int destiny_form; /* Native vampire form owned by this destiny; transient. */
+  int destiny_form; /* Transient native animal form owned by a destiny. */
+  int destiny_hybrid; /* Transient lycanthrope hybrid form. */
   int destiny_champion_strike; /* Scoped to one committed native attack. */
   int destiny_death_strike; /* Negative-energy bonus for one committed hit. */
   int destiny_hostile_depth; /* Scoped to audited direct hostile damage. */

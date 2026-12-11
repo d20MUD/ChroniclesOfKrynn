@@ -67,7 +67,7 @@ void obj_from_obj(struct obj_data *obj) { (void)obj; }
 void obj_to_room(struct obj_data *obj,room_rnum room) { (void)obj;(void)room; }
 void extract_obj(struct obj_data *obj) { (void)obj;undead_corpse_consumed=true;world[0].contents=NULL; }
 bool wildshape_engine(struct char_data *ch,const char *name,int mode)
-{ struct affected_type af={0};assert(mode==2);(void)name;GET_DISGUISE_RACE(ch)=RACE_WOLF;IS_MORPHED(ch)=RACE_TYPE_ANIMAL;SET_BIT_AR(AFF_FLAGS(ch),AFF_WILD_SHAPE);af.spell=SKILL_WILDSHAPE;affect_to_char(ch,&af);return true; }
+{ struct affected_type af={0};assert(mode==2 || mode==3);GET_DISGUISE_RACE(ch)=mode==2 ? RACE_WOLF:!strcmp(name,"brown bear") ? RACE_BROWN_BEAR:!strcmp(name,"rat") ? RACE_RAT:!strcmp(name,"tiger") ? RACE_TIGER:RACE_WOLF;IS_MORPHED(ch)=RACE_TYPE_ANIMAL;SET_BIT_AR(AFF_FLAGS(ch),AFF_WILD_SHAPE);af.spell=SKILL_WILDSHAPE;affect_to_char(ch,&af);return true; }
 void wildshape_return(struct char_data *ch)
 { struct affected_type *af,*next;for(af=ch->affected;af;af=next) {next=af->next;if(af->spell==SKILL_WILDSHAPE) affect_remove(ch,af);}ch->destiny_form=0;GET_DISGUISE_RACE(ch)=0;IS_MORPHED(ch)=0;REMOVE_BIT_AR(AFF_FLAGS(ch),AFF_WILD_SHAPE); }
 
