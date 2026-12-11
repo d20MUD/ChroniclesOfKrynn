@@ -2077,7 +2077,7 @@ void affect_update(void)
       } else if (affected_by_spell(i,AFFECT_MONSTER_SUNLIGHT)) affect_from_char(i,AFFECT_MONSTER_SUNLIGHT);
     }
     if (IS_NPC(i) && i->monster_water_dependency && IN_ROOM(i)!=NOWHERE && GET_POS(i)>POS_DEAD) {
-      if (IN_WATER(i)) {
+      if (IN_WATER(i) || i->monster_anatomy[0] || i->monster_anatomy[10]) {
         if (i->char_specials.monster_water_stage && GET_HIT(i)<=0) {
           GET_HIT(i)=1; change_position(i,POS_RESTING);
           send_to_char(i,"The water lets you breathe again.\r\n");
@@ -2164,7 +2164,7 @@ void affect_update(void)
           send_to_char(i, "The choking hold releases you.\r\n");
           continue;
         }
-        if (IS_LIVING(i) && !IS_OOZE(i) && !IS_ELEMENTAL(i))
+        if (IS_LIVING(i) && !IS_OOZE(i) && !IS_ELEMENTAL(i) && !monster_no_breath(i))
         {
           af->epic_cl++;
           if (af->epic_save_type == 2)
@@ -2179,8 +2179,8 @@ void affect_update(void)
             af->epic_save_type = 2;
             update_pos(i);
           }
-          else if (af->epic_cl > 2 * MAX(1, GET_CON(i)) &&
-                   d20(i) + GET_CON_BONUS(i) < 10 + af->epic_cl - 2 * MAX(1, GET_CON(i)) - 1)
+          else if (af->epic_cl > monster_breath_limit(i) &&
+                   d20(i) + GET_CON_BONUS(i) < 10 + af->epic_cl - monster_breath_limit(i) - 1)
           {
             GET_HIT(i) = MIN(GET_HIT(i), 0);
             af->epic_save_type = 1;
@@ -2208,7 +2208,7 @@ void affect_update(void)
           send_to_char(i, "You are released from the creature.\r\n");
           continue;
         }
-        if (af->specific == 1 && IS_LIVING(i) && !IS_OOZE(i) && !IS_ELEMENTAL(i))
+        if (af->specific == 1 && IS_LIVING(i) && !IS_OOZE(i) && !IS_ELEMENTAL(i) && !monster_no_breath(i))
         {
           af->epic_cl++;
           if (af->epic_save_type == 2)
@@ -2223,8 +2223,8 @@ void affect_update(void)
             af->epic_save_type = 2;
             update_pos(i);
           }
-          else if (af->epic_cl > 2 * MAX(1, GET_CON(i)) &&
-                   d20(i) + GET_CON_BONUS(i) < 10 + af->epic_cl - 2 * MAX(1, GET_CON(i)) - 1)
+          else if (af->epic_cl > monster_breath_limit(i) &&
+                   d20(i) + GET_CON_BONUS(i) < 10 + af->epic_cl - monster_breath_limit(i) - 1)
           {
             GET_HIT(i) = MIN(GET_HIT(i), 0);
             af->epic_save_type = 1;
@@ -2639,6 +2639,7 @@ int mag_damage(int level, struct char_data *ch, struct char_data *victim, struct
 
   if (victim == NULL || ch == NULL)
     return (0);
+  if (spellnum==SPELL_GAS_BREATHE && monster_no_breath(victim)) return 0;
   if (ch!=victim && IS_NPC(ch) && ch->monster_sunlight_powerless &&
       IN_ROOM(ch)!=NOWHERE && IN_SUNLIGHT(ch)) return 0;
 

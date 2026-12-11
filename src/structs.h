@@ -7160,6 +7160,7 @@ struct char_special_data
   bool monster_rend_used;
   time_t monster_fear_ready[2], monster_empathy_ready;
   time_t monster_magic_reset, monster_summon_ready;
+  time_t monster_breath_since, monster_jet_ready;
   bool monster_special_summoned;
   int monster_psychic_spent;
   bool monster_psychic_casting;
@@ -8436,6 +8437,7 @@ struct char_data
   int monster_rock_catching, monster_spell_resistance, monster_split_types, monster_split_min_hp;
   int monster_sunlight_powerless, monster_water_dependency;
   bool monster_split_spawn;
+  int monster_anatomy[13]; /* Movement and anatomy abilities. */
   int monster_senses[26]; /* Senses, preserving the unused historical index 3. */
   struct { int spell, cost; } monster_magic[4];
   struct { int vnum, chance, count, duration; } monster_summon;

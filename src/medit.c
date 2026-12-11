@@ -755,6 +755,7 @@ static void disp_align_menu(struct descriptor_data *d)
 #define MEDIT_MONSTER_ROCK_TRAMPLE_EDIT 8848
 #define MEDIT_MONSTER_DEFENSE_EDIT 8855
 #define MEDIT_MONSTER_SENSE_EDIT 8878
+#define MEDIT_MONSTER_ANATOMY_EDIT 8910
 
 /* Saved sense indices 3, 12 and 18 are retired; menu numbers stay contiguous. */
 static int medit_sense_storage_index(size_t index)
@@ -762,9 +763,13 @@ static int medit_sense_storage_index(size_t index)
   return (int)(index + (index >= 3) + (index >= 11) + 2*(index >= 16));
 }
 
+/* Preserve saved indices after removing four abilities from this menu. */
+static const int monster_anatomy_menu_indices[] = {0,3,4,6,7,8,9,10,12};
+
 /* These offenses have settings in this menu. */
 static bool medit_monster_ability_is_set(struct descriptor_data *d, int category, size_t index)
 {
+  if (category==3 && index<9) return OLC_MOB(d)->monster_anatomy[monster_anatomy_menu_indices[index]]!=0;
   if (category==2 && index<22) {
     if (index==17) return OLC_MOB(d)->monster_summon.vnum!=0;
     if (index==14) {
@@ -851,7 +856,7 @@ static void medit_monster_reference_menu(struct descriptor_data *d, int category
     {
       bool is_set = medit_monster_ability_is_set(d, category, n);
       write_to_output(d, "%s%2zu%s) %s%s%s%s%s\r\n", grn, n + 1, nrm,
-                      cat->entries[n].name, cat->entries[n].implemented ? "" : " (not implemented)",
+                      cat->entries[n].name, cat->entries[n].implemented==2 ? " (limited)" : cat->entries[n].implemented ? "" : " (not implemented)",
                       is_set ? yel : "", is_set ? " (set)" : "", is_set ? nrm : "");
     }
     write_to_output(d, "\r\nType help <number or ability name> for a description; Q to go back.\r\n"
@@ -1349,11 +1354,36 @@ static void medit_monster_sense_menu(struct descriptor_data *d, int which)
   OLC_MODE(d)=MEDIT_MONSTER_SENSE_EDIT+which;
 }
 
+static void medit_monster_anatomy_menu(struct descriptor_data *d, int which)
+{
+  const char *field=(which==3 || which==6 || which==9) ? "speed" : which==8 ? "factor" : "enabled";
+  int index;
+  for (index=0;index<9 && monster_anatomy_menu_indices[index]!=which;index++) {}
+  if (index==9) return;
+  get_char_colors(d->character); medit_monster_ability_help(d,3,index);
+  write_to_output(d,"%s%s%s: %s%d%s\r\nSet %s <%s>; %sQ%s to return: ",grn,field,nrm,yel,
+    OLC_MOB(d)->monster_anatomy[which],nrm,field,which==8 ? "0-10" :
+    (which==3 || which==6 || which==9) ? "0-500 feet" : "0-1",grn,nrm);
+  OLC_MODE(d)=MEDIT_MONSTER_ANATOMY_EDIT+which;
+}
+
 static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
 {
   int category = OLC_MODE(d) - MEDIT_MONSTER_CATEGORY_FIRST;
   size_t n;
   while (*arg && isspace((unsigned char)*arg)) arg++;
+  if (OLC_MODE(d)>=MEDIT_MONSTER_ANATOMY_EDIT && OLC_MODE(d)<MEDIT_MONSTER_ANATOMY_EDIT+13) {
+    int which=OLC_MODE(d)-MEDIT_MONSTER_ANATOMY_EDIT, number,used=0;
+    bool speed=which==3 || which==6 || which==9;
+    const char *expected=speed ? "speed" : which==8 ? "factor" : "enabled";
+    char field[32];
+    if (!strcasecmp(arg,"q")) { medit_monster_reference_menu(d,3); return; }
+    if (sscanf(arg,"%31s %d %n",field,&number,&used)!=2 || arg[used] || strcasecmp(field,expected) || number<0 ||
+        number>(speed ? 500 : which==8 ? 10 : 1))
+    { write_to_output(d,"Invalid field or value: "); return; }
+    OLC_MOB(d)->monster_anatomy[which]=number; OLC_VAL(d)=1;
+    medit_monster_anatomy_menu(d,which); return;
+  }
   if (OLC_MODE(d)>=MEDIT_MONSTER_SENSE_EDIT && OLC_MODE(d)<=MEDIT_MONSTER_SENSE_EDIT+25) {
     int which=OLC_MODE(d)-MEDIT_MONSTER_SENSE_EDIT, number,limit;
     char field[32],value[32],extra[2]; bool range=which==1 || which==2 || which==7 || which==9 || which==10 || which==11 || which==15 || which==17 || which>=22;
@@ -1759,6 +1789,10 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     return;
   }
   if (!strcasecmp(arg, "q") || !strcmp(arg, "0")) { medit_monster_reference_menu(d, -1); return; }
+  if (category==3) {
+    for (n=0;n<9;n++) if ((*arg && strspn(arg,"0123456789")==strlen(arg) && atoi(arg)==(int)n+1) || !strcasecmp(arg,monster_reference_3[n].name))
+    { medit_monster_anatomy_menu(d,monster_anatomy_menu_indices[n]); return; }
+  }
   if (category==2) {
     for (n=0;n<22;n++) if ((*arg && strspn(arg,"0123456789")==strlen(arg) && atoi(arg)==(int)n+1) || !strcasecmp(arg,monster_reference_2[n].name))
     { medit_monster_sense_menu(d,medit_sense_storage_index(n)); return; }
@@ -1850,6 +1884,10 @@ static void medit_monster_reference_parse(struct descriptor_data *d, char *arg)
     {
       write_to_output(d, "That ability has no setting to clear in this menu: ");
       return;
+    }
+    if (category==3 && choice<=9) {
+      OLC_MOB(d)->monster_anatomy[monster_anatomy_menu_indices[choice-1]]=0; OLC_VAL(d)=1;
+      medit_monster_reference_menu(d,category); write_to_output(d,"\r\nAbility cleared. Save the mob to keep this change.\r\nEnter choice: "); return;
     }
     if (category==2 && choice<=22) {
       OLC_MOB(d)->monster_senses[medit_sense_storage_index(choice-1)]=0;
@@ -2295,7 +2333,7 @@ void medit_parse(struct descriptor_data *d, char *arg)
   char *oldtext = NULL;
   char t_buf[200];
 
-  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) <= MEDIT_MONSTER_SENSE_EDIT+25)
+  if (OLC_MODE(d) >= MEDIT_MONSTER_REFERENCE && OLC_MODE(d) < MEDIT_MONSTER_ANATOMY_EDIT+13)
   {
     medit_monster_reference_parse(d, arg);
     return;

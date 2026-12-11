@@ -361,7 +361,7 @@ unittests/CuTest/AllTests.c: $(cutest_test_files) unittests/CuTest/make-tests.sh
 BUILT_SOURCES = unittests/CuTest/AllTests.c
 
 # Clean up generated files
-CLEANFILES = unittests/CuTest/AllTests.c
+CLEANFILES = unittests/CuTest/AllTests.c .char-layout-stamp
 
 # Install to local bin directory
 bindir = $(top_builddir)/bin
@@ -369,6 +369,17 @@ bindir = $(top_builddir)/bin
 # After installation, remove the executable from the source directory
 install-exec-hook:
 	rm -f $(bin_PROGRAMS)
+
+# Every object that uses char_data must agree on its layout. Compare contents
+# as well as timestamps: restored checkouts and clock skew can otherwise leave
+# a mixture of objects built against different versions of structs.h.
+.PHONY: check-char-layout
+check-char-layout:
+
+.char-layout-stamp: check-char-layout
+	@cksum $(srcdir)/src/structs.h | cmp -s - $@ || cksum $(srcdir)/src/structs.h > $@
+
+$(circle_OBJECTS): .char-layout-stamp
 
 # Ensure constants.c is rebuilt when other sources change
 src/constants.c: $(filter-out src/constants.c,$(circle_SOURCES))

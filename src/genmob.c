@@ -440,6 +440,7 @@ int write_mobile_espec(mob_vnum mvnum, struct char_data *mob, FILE *fd)
   if (mob->monster_rake_count) fprintf(fd,"MonsterRake: %d\n",mob->monster_rake_count);
   if (mob->monster_rake_die) fprintf(fd,"MonsterRakeDie: %d\n",mob->monster_rake_die);
   if (mob->monster_rend_die) fprintf(fd,"MonsterRend: %d\n",mob->monster_rend_die);
+  for (i=0;i<13;i++) if (i!=1 && i!=2 && i!=5 && i!=11 && mob->monster_anatomy[i]) fprintf(fd,"MonsterAnatomy: %d %d\n",i,mob->monster_anatomy[i]);
   for (i=0;i<26;i++) if (i!=12 && i!=18 && i!=19 && mob->monster_senses[i]) fprintf(fd,"MonsterSenses: %d %d\n",i,mob->monster_senses[i]);
   if (mob->monster_summon.vnum && mob->monster_summon.chance && mob->monster_summon.count && mob->monster_summon.duration)
     fprintf(fd,"MonsterSummon: %d %d %d %d\n",mob->monster_summon.vnum,mob->monster_summon.chance,mob->monster_summon.count,mob->monster_summon.duration);

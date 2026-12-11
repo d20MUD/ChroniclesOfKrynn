@@ -290,6 +290,16 @@ void hazard_tick(struct char_data *ch)
     act("$n has just realized $e has no visible means of support!", FALSE, ch, 0, 0, TO_ROOM);
   }
 
+  if (IS_NPC(ch) && ch->monster_anatomy[8]) {
+    if (SECT(IN_ROOM(ch))!=SECT_UNDERWATER || IS_UNDEAD(ch) || IS_CONSTRUCT(ch) ||
+        ch->monster_anatomy[0] || ch->monster_anatomy[10] ||
+        ch->monster_anatomy[12] || AFF_FLAGGED(ch,AFF_WATER_BREATH) || ROOM_FLAGGED(IN_ROOM(ch),ROOM_AIRY))
+      ch->char_specials.monster_breath_since=0;
+    else if (!ch->char_specials.monster_breath_since) ch->char_specials.monster_breath_since=time(NULL);
+    else if (time(NULL)-ch->char_specials.monster_breath_since>=6*monster_breath_limit(ch))
+      if (damage(ch,ch,rand_number(1,65),TYPE_DROWNING,DAM_WATER,FALSE)<0) return;
+  }
+
   if (!IS_NPC(ch))
   {
     switch (SECT(IN_ROOM(ch)))

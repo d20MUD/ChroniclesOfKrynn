@@ -174,6 +174,8 @@ int has_scuba(struct char_data *ch, room_rnum destination)
   if (GET_LEVEL(ch) >= LVL_IMMORT)
     return (1);
 
+  if (IS_NPC(ch) && (ch->monster_anatomy[0] || ch->monster_anatomy[10] || ch->monster_anatomy[12])) return TRUE;
+  if (AFF_FLAGGED(ch,AFF_WATER_BREATH)) return TRUE;
   if (epic_summon_doctrine(ch,1) || HAS_EVOLUTION(ch,EVOLUTION_GILLS)) return TRUE;
   if (ORACLE_WAVES_FINAL(ch) || AFF_FLAGGED(ch, AFF_SCUBA))
     return (1);
@@ -206,6 +208,7 @@ int can_climb(struct char_data *ch)
   if (has_flight(ch))
     return 1;
 
+  if (IS_NPC(ch) && ch->monster_anatomy[3]) return 1;
   if (AFF_FLAGGED(ch, AFF_CLIMB))
     return (1);
 

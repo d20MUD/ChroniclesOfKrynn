@@ -907,6 +907,23 @@ bool monster_energy_drain_hit(struct char_data *ch, struct char_data *victim, bo
   return FALSE;
 }
 
+bool monster_jet_round(struct char_data *ch)
+{
+  struct char_data *target; struct combat_distance_data *entry; int distance;
+  if (!ch || !IS_NPC(ch) || !ch->monster_anatomy[9] || !(target=FIGHTING(ch)) ||
+      IN_ROOM(ch)==NOWHERE || SECT(IN_ROOM(ch))!=SECT_UNDERWATER ||
+      IN_ROOM(ch)!=IN_ROOM(target) || GET_HIT(ch)>GET_MAX_HIT(ch)/2 ||
+      ch->char_specials.monster_jet_ready>time(NULL) || AFF_FLAGGED(ch,AFF_GRAPPLED) ||
+      AFF_FLAGGED(ch,AFF_ENTANGLED) || legendary_grounded(ch) ||
+      !is_action_available(ch,atMOVE,FALSE) || !is_action_available(ch,atSTANDARD,FALSE)) return FALSE;
+  distance=combat_distance(ch,target);
+  if (distance<0 || distance>=ROOM_SIZE(IN_ROOM(ch))) return FALSE;
+  start_combat_distance(ch,target); entry=find_combat_distance(ch,target); if (!entry) return FALSE;
+  entry->distance=MIN(ROOM_SIZE(IN_ROOM(ch)),distance+ch->monster_anatomy[9]);
+  ch->char_specials.monster_jet_ready=time(NULL)+30; USE_MOVE_ACTION(ch); USE_STANDARD_ACTION(ch);
+  act("$n jets backward through the water!",FALSE,ch,NULL,target,TO_ROOM); return TRUE;
+}
+
 void monster_stench_round(struct char_data *ch)
 {
   struct char_data *victim, *next;
@@ -914,7 +931,7 @@ void monster_stench_round(struct char_data *ch)
   if (!ch || !IS_NPC(ch) || !ch->monster_senses[20] || IN_ROOM(ch)==NOWHERE) return;
   for (victim=world[IN_ROOM(ch)].people;victim;victim=next) {
     next=victim->next_in_room;
-    if (victim==ch || !IS_LIVING(victim) || combat_distance(ch,victim)>30 ||
+    if (victim==ch || !IS_LIVING(victim) || monster_no_breath(victim) || combat_distance(ch,victim)>30 ||
         !aoeOK(ch,victim,AFFECT_MONSTER_STENCH)) continue;
     for (old=victim->affected;old;old=old->next)
       if (old->spell==AFFECT_MONSTER_STENCH_IMMUNITY && old->epic_source==GET_ID(ch)) break;
@@ -3397,6 +3414,7 @@ bool set_fighting(struct char_data *ch, struct char_data *vict)
 
   if (ch == vict)
     return FALSE;
+  if (affected_by_spell(ch,AFFECT_MONSTER_FREEZE)) affect_from_char(ch,AFFECT_MONSTER_FREEZE);
 
   if (FIGHTING(ch))
   {

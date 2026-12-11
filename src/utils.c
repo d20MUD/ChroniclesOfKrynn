@@ -2578,6 +2578,8 @@ bool can_see_hidden(struct char_data *ch, struct char_data *hider)
   if (AFF_FLAGGED(ch, AFF_SPOT))
     challenge += 10;
 
+  if (affected_by_spell(hider,AFFECT_MONSTER_FREEZE)) dc+=8;
+
   // hider bonus/penalties (vict)
   if (!IS_NPC(hider))
   {
@@ -7843,11 +7845,22 @@ bool are_grouped(struct char_data *ch, struct char_data *target)
   return FALSE;
 }
 
+bool monster_no_breath(struct char_data *ch)
+{
+  return ch && IS_NPC(ch) && ch->monster_anatomy[10];
+}
+
+int monster_breath_limit(struct char_data *ch)
+{
+  return 2*MAX(1,GET_CON(ch))*(IS_NPC(ch) && ch->monster_anatomy[8] ? ch->monster_anatomy[8] : 1);
+}
+
 bool can_fly(struct char_data *ch)
 {
   if (!ch)
     return FALSE;
 
+  if (IS_NPC(ch) && ch->monster_anatomy[6]) return TRUE;
   if (HAS_FEAT(ch, FEAT_WINGS))
     return TRUE;
 
@@ -7886,6 +7899,7 @@ bool is_flying(struct char_data *ch)
 {
   if (!ch)
     return FALSE;
+  if (IS_NPC(ch) && ch->monster_anatomy[6]) return TRUE;
   if (HAS_EVOLUTION(ch,EVOLUTION_FLIGHT)) return TRUE;
   if (bloodline_elemental_movement(ch, BLOODLINE_ELEMENT_AIR))
     return TRUE;

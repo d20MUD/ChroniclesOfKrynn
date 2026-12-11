@@ -702,7 +702,8 @@ int do_simple_move(struct char_data *ch, int dir, int need_specials_check)
     if (affected_by_spell(ch, SPELL_GRASP))
       climb_dc -= 2;
     send_to_char(ch, "Climb DC: %d - ", climb_dc);
-    if (!skill_check(ch, ABILITY_CLIMB, climb_dc) && !AFF_FLAGGED(ch, AFF_FLYING))
+    if (!(IS_NPC(ch) && ch->monster_anatomy[3]) && !AFF_FLAGGED(ch, AFF_FLYING) &&
+        !skill_check(ch, ABILITY_CLIMB, climb_dc))
     {
       send_to_char(ch, "You attempt to climb to that area, but fall and get hurt!\r\n");
       int climb_dam = dice(climb_dc - 10, 4);

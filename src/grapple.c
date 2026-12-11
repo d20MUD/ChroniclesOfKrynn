@@ -314,7 +314,7 @@ ACMD(do_grapple)
       (AFF_FLAGGED(ch, AFF_GRAPPLED) || vict->char_specials.grapple_attached))
   {
     /* cmb, escape artist: check which is better is done in compute_cmb() */
-    if (combat_maneuver_check(ch, vict, COMBAT_MANEUVER_TYPE_REVERSAL, grapple_mod) > 0)
+    if (combat_maneuver_check(ch, vict, COMBAT_MANEUVER_TYPE_REVERSAL, grapple_mod + (IS_NPC(ch) && ch->monster_anatomy[4] ? 4 : 0)) > 0)
     {
       /* reversal! */
       if (AFF_FLAGGED(ch, AFF_PINNED))
@@ -484,7 +484,7 @@ ACMD(do_struggle)
       { affect_remove(ch,binding); send_to_char(ch,"You are released.\r\n"); return; }
       if (!is_action_available(ch,atSTANDARD,TRUE)) return;
       USE_STANDARD_ACTION(ch);
-      if (combat_maneuver_check(ch,owner,COMBAT_MANEUVER_TYPE_REVERSAL,0)>0)
+      if (combat_maneuver_check(ch,owner,COMBAT_MANEUVER_TYPE_REVERSAL,IS_NPC(ch) && ch->monster_anatomy[4] ? 4 : 0)>0)
       {
         int kind=binding->specific;
         affect_remove(ch,binding);
@@ -532,7 +532,7 @@ ACMD(do_struggle)
   else if (HAS_EVOLUTION(ch, EVOLUTION_TENTACLE))
     grapple_mod = 4;
 
-  if (combat_maneuver_check(ch, vict, COMBAT_MANEUVER_TYPE_REVERSAL, grapple_mod) > 0)
+  if (combat_maneuver_check(ch, vict, COMBAT_MANEUVER_TYPE_REVERSAL, grapple_mod + (IS_NPC(ch) && ch->monster_anatomy[4] ? 4 : 0)) > 0)
   {
     /* success, defender escapes! */
     act("\tyYou succeed in escaping the grapple from $N!\tn", FALSE, ch, NULL, vict, TO_CHAR);

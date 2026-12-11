@@ -5,6 +5,7 @@
 #include "oasis.h"
 #include "grapple.h"
 #include "movement.h"
+#include "movement_validation.h"
 #include "mob_act.h"
 #include "mob_spells.h"
 #include "actions.h"
@@ -1265,6 +1266,38 @@ int __wrap_main(int argc, char **argv)
     for (j=0;j<6;j++) { char command[32]; snprintf(command,sizeof(command),"delete %s",choices[j]); medit_parse(d,command); }
     assert(!beast->monster_senses[20] && !beast->monster_summon.vnum && !beast->monster_senses[22] &&
       !beast->monster_senses[23] && !beast->monster_senses[24] && !beast->monster_senses[25]);
+    free(d->olc); d->olc=NULL;
+  }
+  {
+    struct char_data *beast=fixture(8000251,true), *victim=fixture(8000252,false);
+    struct descriptor_data *d=victim->desc; char open[]="t",category[]="4",quit[]="q";
+    char enabled[]="enabled 1",speed[]="speed 60",factor[]="factor 4";
+    int anatomy_indices[]={0,3,4,6,7,8,9,10,12};
+    char *contents=NULL; size_t length=0; FILE *out; int j; char choice[8];
+    d->olc=calloc(1,sizeof(*d->olc)); OLC_MOB(d)=beast; OLC_MODE(d)=MEDIT_MAIN_MENU;
+    medit_parse(d,open); medit_parse(d,category);
+    for (j=0;j<9;j++) {
+      snprintf(choice,sizeof(choice),"%d",j+1); medit_parse(d,choice);
+      medit_parse(d,j==5 ? factor : j==1 || j==3 || j==6 ? speed : enabled);
+      medit_parse(d,quit);
+    }
+    for (j=0;j<9;j++) assert(beast->monster_anatomy[anatomy_indices[j]]);
+    out=open_memstream(&contents,&length); assert(out); assert(write_mobile_espec(1,beast,out)>=0); fclose(out);
+    assert(strstr(contents,"MonsterAnatomy: 0 1\n") && strstr(contents,"MonsterAnatomy: 6 60\n") &&
+      strstr(contents,"MonsterAnatomy: 8 4\n") && strstr(contents,"MonsterAnatomy: 12 1\n")); free(contents);
+    assert(has_scuba(beast,0) && can_climb(beast) && is_flying(beast) && get_speed(beast,FALSE)>=60 &&
+      monster_no_breath(beast) && monster_breath_limit(beast)==8*GET_CON(beast));
+    monster_update_freeze(beast); assert(affected_by_spell(beast,AFFECT_MONSTER_FREEZE) && AFF_FLAGGED(beast,AFF_HIDE));
+    FIGHTING(beast)=victim; monster_update_freeze(beast);
+    assert(!affected_by_spell(beast,AFFECT_MONSTER_FREEZE)); FIGHTING(beast)=NULL;
+    assert(mag_damage(10,victim,beast,NULL,SPELL_GAS_BREATHE,0,SAVING_FORT,CAST_INNATE)==0);
+    FIGHTING(beast)=victim;
+    beast->monster_anatomy[6]=0; world[0].sector_type=SECT_UNDERWATER; GET_HIT(beast)=1;
+    assert(monster_jet_round(beast)); assert(combat_distance(beast,victim)>0);
+    FIGHTING(beast)=NULL; world[0].sector_type=SECT_INSIDE;
+    beast->monster_anatomy[6]=60;
+    for (j=0;j<9;j++) { char command[24]; snprintf(command,sizeof(command),"delete %d",j+1); medit_parse(d,command); }
+    for (j=0;j<13;j++) assert(!beast->monster_anatomy[j]);
     free(d->olc); d->olc=NULL;
   }
   puts("PASS: monster offenses, persistence, configuration and deletion");

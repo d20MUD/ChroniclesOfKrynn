@@ -1647,6 +1647,8 @@ void char_from_room(struct char_data *ch)
     exit(1);
   }
 
+  if (affected_by_spell(ch,AFFECT_MONSTER_FREEZE)) affect_from_char(ch,AFFECT_MONSTER_FREEZE);
+
   /* An attachment cannot survive separation or leave dangling pointers. */
   if (GRAPPLE_TARGET(ch) && ch->char_specials.grapple_attached)
     clear_grapple(GRAPPLE_TARGET(ch), ch);

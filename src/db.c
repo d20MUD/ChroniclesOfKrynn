@@ -2991,6 +2991,14 @@ static void interpret_espec(const char *keyword, const char *value, int i, int n
     { mob_proto[i].monster_displace[which].chance=chance; mob_proto[i].monster_displace[which].feet=feet; }
     else log("SYSERR: Invalid %s on mob #%d",keyword,nr);
   }
+  if (value && !matched && !str_cmp(keyword,"MonsterAnatomy")) {
+    int index,amount,used=0; matched=TRUE;
+    if (sscanf(value,"%d %d %n",&index,&amount,&used)==2 && !value[used] && index>=0 && index<13 && amount>=0 &&
+        (index==2 ? amount<=100000000 : index==8 ? amount<=10 :
+         (index==1 || index==3 || index==5 || index==6 || index==9) ? amount<=500 : amount<=1))
+      { if (index!=1 && index!=2 && index!=5 && index!=11) mob_proto[i].monster_anatomy[index]=amount; } /* Retired abilities. */
+    else log("SYSERR: Invalid MonsterAnatomy on mob #%d",nr);
+  }
   if (value && !matched && !str_cmp(keyword,"MonsterSenses")) {
     int index,amount,used=0; matched=TRUE;
     if (sscanf(value,"%d %d %n",&index,&amount,&used)==2 && !value[used] && index>=0 && index<26 && amount>=0 && amount<=500)

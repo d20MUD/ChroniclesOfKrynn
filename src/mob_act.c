@@ -109,6 +109,16 @@ bool mob_try_monster_summon(struct char_data *ch)
   return TRUE;
 }
 
+void monster_update_freeze(struct char_data *ch)
+{
+  if (!ch || !IS_NPC(ch)) return;
+  if (ch->monster_anatomy[7] && !FIGHTING(ch) && AWAKE(ch) && !AFF_FLAGGED(ch,AFF_HIDE)) {
+    struct affected_type frozen; new_affect(&frozen); frozen.spell=AFFECT_MONSTER_FREEZE;
+    frozen.duration=-1; SET_BIT_AR(frozen.bitvector,AFF_HIDE); affect_to_char(ch,&frozen);
+  } else if ((!ch->monster_anatomy[7] || FIGHTING(ch) || !AWAKE(ch)) && affected_by_spell(ch,AFFECT_MONSTER_FREEZE))
+    affect_from_char(ch,AFFECT_MONSTER_FREEZE);
+}
+
 void mobile_activity(void)
 {
   struct char_data *ch = NULL, *next_ch = NULL, *vict = NULL, *tmp_char = NULL;
@@ -183,6 +193,7 @@ void mobile_activity(void)
     if (!AWAKE(ch) || IS_CASTING(ch))
       continue;
 
+    monster_update_freeze(ch);
     monster_stench_round(ch); /* The aura remains active outside combat. */
     if (FIGHTING(ch))
     {
@@ -193,6 +204,7 @@ void mobile_activity(void)
       }
       monster_frightful_presence(ch);
       if (mob_try_monster_summon(ch)) continue;
+      if (monster_jet_round(ch)) continue;
       if (mob_animal_empathy(ch,FIGHTING(ch))) continue;
       if (ch->monster_restriction[2].chance && GRAPPLE_TARGET(ch))
       {
@@ -553,7 +565,7 @@ void mobile_activity(void)
 
     /* random movement */
     if (!rand_number(0, 2)) // customize frequency
-      if (!MOB_FLAGGED(ch, MOB_SENTINEL) && (GET_POS(ch) == POS_STANDING) &&
+      if (!affected_by_spell(ch,AFFECT_MONSTER_FREEZE) && !MOB_FLAGGED(ch, MOB_SENTINEL) && (GET_POS(ch) == POS_STANDING) &&
           ((door = rand_number(0, 18)) < DIR_COUNT) && CAN_GO(ch, door) &&
           !ROOM_FLAGGED(EXIT(ch, door)->to_room, ROOM_NOMOB) &&
           !ROOM_FLAGGED(EXIT(ch, door)->to_room, ROOM_DEATH) &&

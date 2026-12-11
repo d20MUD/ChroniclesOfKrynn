@@ -468,3 +468,6 @@ unittests/CuTest/vessel_stress_test
 !lib/text/help/oracle_curse_restless.hlp
 !lib/text/help/oracle_curse_marked.hlp
 !lib/text/help/oracle_curse_prophecy.hlp
+
+# Build-time ABI layout fingerprint
+.char-layout-stamp

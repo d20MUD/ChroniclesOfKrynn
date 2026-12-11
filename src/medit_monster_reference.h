@@ -94,19 +94,15 @@ static const struct monster_reference_entry monster_reference_2[] = {
   {"Unnatural Aura", "Wild animals will not initiate attacks against the creature within range and break off such attacks.", 1},
 };
 static const struct monster_reference_entry monster_reference_3[] = {
-  {"Amphibious", "An aquatic creature can survive indefinitely on land as well as in water.", 0},
-  {"Burrow", "The creature moves through earth or other material at its burrow speed.", 0},
-  {"Change Shape", "The creature assumes one or more specified alternative forms.", 0},
-  {"Climb", "The creature has a climb speed and is adept at climbing surfaces.", 0},
-  {"Compression", "The creature can squeeze through unusually small spaces.", 0},
-  {"Earth Glide", "The creature moves through earth and stone without leaving a tunnel.", 0},
-  {"Flight", "The creature moves through the air at its listed speed and maneuverability.", 1},
-  {"Freeze", "The creature can remain motionless to resemble an ordinary object.", 0},
-  {"Hold Breath", "The creature can hold its breath longer than normal.", 0},
-  {"Jet", "The creature rapidly moves through water in a straight line.", 0},
-  {"No Breath", "The creature does not need to breathe and is immune to related hazards.", 0},
-  {"Sound Mimicry", "The creature imitates sounds or voices it has heard.", 0},
-  {"Water Breathing", "The creature can breathe underwater.", 1},
+  {"Amphibious", "Breathes air and water and is exempt from water dependency.", 1},
+  {"Climb", "A natural climb speed permits climbing without movement skill checks.", 2},
+  {"Compression", "Gains +4 on grapple escape and reversal checks. The room system has no size-based openings.", 2},
+  {"Flight", "Flies at the configured speed and follows normal no-flight restrictions.", 2},
+  {"Freeze", "Remains hidden and gains +8 to its hide check while motionless; moving or entering combat ends the effect.", 2},
+  {"Hold Breath", "Multiplies its breath-holding time for drowning and suffocation by the configured factor.", 1},
+  {"Jet", "When badly hurt underwater, uses a full round to increase separation from its opponent by the configured distance.", 2},
+  {"No Breath", "Does not drown or suffocate, ignores stench and poison gas, and is exempt from water dependency.", 2},
+  {"Water Breathing", "Breathes underwater but does not remove a separate water-dependency requirement.", 1},
 };
 struct monster_reference_category { const char *title; const struct monster_reference_entry *entries; size_t count; };
 static const struct monster_reference_category monster_reference_categories[] = {

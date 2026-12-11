@@ -62,10 +62,17 @@ int get_speed(struct char_data *ch, sbyte to_display)
 
   if (is_flying(ch))
   {
-    if (HAS_FEAT(ch, FEAT_FAE_FLIGHT))
+    if (IS_NPC(ch) && ch->monster_anatomy[6])
+      speed = ch->monster_anatomy[6];
+    else if (HAS_FEAT(ch, FEAT_FAE_FLIGHT))
       speed = 60;
     else
       speed = 50;
+  }
+
+  if (IS_NPC(ch) && !is_flying(ch) && IN_ROOM(ch)!=NOWHERE) {
+    int sector=SECT(IN_ROOM(ch));
+    if (sector==SECT_HIGH_MOUNTAIN) speed=MAX(speed,ch->monster_anatomy[3]);
   }
 
   if (bloodline_elemental_movement(ch, BLOODLINE_ELEMENT_AIR) ||

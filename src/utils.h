@@ -311,6 +311,8 @@ int get_random_skill(void);
 size_t sprintbit(bitvector_t vektor, const char *names[], char *result, size_t reslen);
 size_t sprinttype(int type, const char *names[], char *result, size_t reslen);
 bool is_flying(struct char_data *ch);
+bool monster_no_breath(struct char_data *ch);
+int monster_breath_limit(struct char_data *ch);
 bool can_flee_speed(struct char_data *ch);
 void proc_d20_round(void);
 bool can_fly(struct char_data *ch);
